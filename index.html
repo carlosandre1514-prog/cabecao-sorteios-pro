@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="img/icon-192.png">
     <meta name="theme-color" content="#0f1214">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=62fde3bb67">
-    <link rel="stylesheet" href="css/base.css?v=62fde3bb67">
+    <link rel="stylesheet" href="css/style.css?v=98b2621946">
+    <link rel="stylesheet" href="css/base.css?v=98b2621946">
 </head>
 <body data-aba="tab-jogadores">
     <!-- ÍCONES (um traço só, 24px). Uso: <svg class="i"><use href="#i-nome"/></svg> -->
@@ -160,6 +160,7 @@
 
         <!-- ABA 1: JOGADORES -->
         <section id="tab-jogadores" class="tab-content active" data-title="Elenco">
+            <div class="resumo-cards" id="cards-elenco" role="group" aria-label="Resumo do racha"></div>
             <label class="busca">
                 <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
                 <input type="search" id="busca-elenco" placeholder="Buscar jogador" autocomplete="off" enterkeyhint="search" aria-label="Buscar jogador">
@@ -344,12 +345,12 @@
 
         <!-- MAIS: telas e ajustes que não cabem no menu de baixo -->
         <section id="tab-mais" class="tab-content" data-title="Mais">
-            <div class="lista">
+            <div class="lista bento bento-2">
                 <button type="button" class="lista-item" data-ir="tab-historico"><svg class="i"><use href="#i-clock"/></svg><span class="li-txt"><span class="li-titulo">Histórico</span><span class="li-sub">Campeonatos encerrados</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item" data-ir="tab-ranking"><svg class="i"><use href="#i-podium"/></svg><span class="li-txt"><span class="li-titulo">Ranking</span><span class="li-sub">Artilharia somada de todos os campeonatos</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
             </div>
             <p class="lista-rotulo">Racha</p>
-            <div class="lista">
+            <div class="lista bento bento-3">
                 <button type="button" class="lista-item" data-mais="personalizar"><svg class="i"><use href="#i-palette"/></svg><span class="li-txt"><span class="li-titulo">Cara do racha</span><span class="li-sub">Nome, escudo e cor</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item" data-mais="rachas"><svg class="i"><use href="#i-users"/></svg><span class="li-txt"><span class="li-titulo">Meus rachas</span><span class="li-sub" id="mais-racha-ativo">Racha principal</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item" data-mais="plano"><svg class="i"><use href="#i-crown"/></svg><span class="li-txt"><span class="li-titulo">Meu plano</span><span class="li-sub" id="mais-plano">Plano grátis</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
@@ -668,11 +669,11 @@
     </div>
 
     <!-- MENU INFERIOR -->
-    <nav class="nav-tabs">
+    <nav class="nav-tabs" aria-label="Menu principal">
         <div class="nav-tabs-inner">
             <button class="tab-btn active" data-tab="tab-jogadores"><svg class="i"><use href="#i-users"/></svg>Elenco</button>
-            <button class="tab-btn" data-tab="tab-sorteio"><svg class="i"><use href="#i-shuffle"/></svg>Sorteio</button>
             <button class="tab-btn" data-tab="tab-campeonato"><svg class="i"><use href="#i-whistle"/></svg>Jogo</button>
+            <button class="tab-btn tab-centro" data-tab="tab-sorteio"><span class="tab-centro-bola"><svg class="i"><use href="#i-shuffle"/></svg></span>Sorteio</button>
             <button class="tab-btn" data-tab="tab-financeiro"><svg class="i"><use href="#i-wallet"/></svg>Caixa</button>
             <button class="tab-btn" data-tab="tab-mais"><svg class="i"><use href="#i-grid"/></svg>Mais</button>
         </div>
@@ -726,17 +727,17 @@
     </script>
     <!-- ordem importa: logica -> remoto -> auth -> app -> monetizacao -->
     <link rel="modulepreload" href="js/vendor/three.module.min.js">
-    <script type="module" src="js/futebol3d.js?v=62fde3bb67"></script>
-    <script src="js/painel.js?v=62fde3bb67"></script>
-    <script src="js/logica.js?v=62fde3bb67"></script>
-    <script src="js/ui.js?v=62fde3bb67"></script>
-    <script src="js/apito.js?v=62fde3bb67"></script>
-    <script src="js/remoto.js?v=62fde3bb67"></script>
-    <script src="js/auth.js?v=62fde3bb67"></script>
-    <script src="js/app.js?v=62fde3bb67"></script>
-    <script src="js/monetizacao.js?v=62fde3bb67"></script>
-    <script src="js/metricas.js?v=62fde3bb67"></script>
-    <script src="js/imagem-times.js?v=62fde3bb67"></script>
+    <script type="module" src="js/futebol3d.js?v=98b2621946"></script>
+    <script src="js/painel.js?v=98b2621946"></script>
+    <script src="js/logica.js?v=98b2621946"></script>
+    <script src="js/ui.js?v=98b2621946"></script>
+    <script src="js/apito.js?v=98b2621946"></script>
+    <script src="js/remoto.js?v=98b2621946"></script>
+    <script src="js/auth.js?v=98b2621946"></script>
+    <script src="js/app.js?v=98b2621946"></script>
+    <script src="js/monetizacao.js?v=98b2621946"></script>
+    <script src="js/metricas.js?v=98b2621946"></script>
+    <script src="js/imagem-times.js?v=98b2621946"></script>
     <script>
         // Funciona sem internet: guarda o app no aparelho (sw.js)
         if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

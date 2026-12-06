@@ -1474,6 +1474,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const goleiros = jogadores.filter(j => j.isGoleiro).length;
         if (resumo) resumo.textContent = !jogadores.length ? 'Nenhum jogador'
             : `${jogadores.length} jogador${jogadores.length > 1 ? 'es' : ''}${goleiros ? ` · ${goleiros} goleiro${goleiros > 1 ? 's' : ''}` : ''}`;
+        // 3 cards de números no topo (tocar em "Presentes" abre o Sorteio; em "Campeonatos", o Histórico)
+        const cards = document.getElementById('cards-elenco');
+        if (cards) {
+            const presentesN = jogadores.filter(j => j.presente).length;
+            const card = (ir, icone, n, rotulo) => `<button type="button" class="resumo-card"${ir ? ` data-ir="${ir}"` : ' tabindex="-1"'}>
+                <span class="resumo-ic">${ic(icone)}</span><strong>${n}</strong><small>${rotulo}</small></button>`;
+            cards.innerHTML = card('', 'users', jogadores.length, 'Jogadores')
+                + card('tab-sorteio', 'check', presentesN, 'Presentes')
+                + card('tab-historico', 'trophy', historico.length, 'Campeonatos');
+            cards.onclick = (e) => { const b = e.target.closest('[data-ir]'); if (b) irParaAba(b.dataset.ir); };
+        }
 
         if (jogadores.length === 0) {
             container.innerHTML = `<div class="vazio">${ic('users')}
