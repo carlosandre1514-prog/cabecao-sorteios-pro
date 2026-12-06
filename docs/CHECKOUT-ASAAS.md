@@ -53,7 +53,7 @@ Arquivos: `checkout/worker.js` (o robô) e `checkout/teste.mjs` (testes: `node c
    | `ASAAS_API_KEY` | a chave do passo 1 (`$aact_...`) |
    | `ASAAS_WEBHOOK_TOKEN` | um texto comprido inventado por você (ex.: 30 letras e números misturados) |
    | `FIREBASE_SERVICE_ACCOUNT` | o texto inteiro do arquivo `.json` do passo 2 |
-   | `PAINEL_CHAVE` | (opcional) a chave `pnl_...` do Cabeção no painel de métricas |
+   | `PAINEL_CHAVE` | (opcional) a chave `pk_...` do Cabeção no Painel Admin: registra cada venda e assinatura |
 
 5. Anote o endereço do Worker, algo como `https://cabecao-checkout.SEUNOME.workers.dev`.
    Abrindo esse endereço no navegador tem que aparecer **ok**.

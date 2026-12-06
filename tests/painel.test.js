@@ -1,4 +1,4 @@
-// Testa js/painel.js (painel de métricas) num ambiente falso: fila, lotes, usuário anônimo -> uid, saiu,
+// Testa js/painel.js (Painel Admin, função ingest) num ambiente falso: tradução dos eventos, usuário anônimo -> uid,
 // filtro de dados pessoais, rede caindo e chave recusada. Nada é enviado de verdade.
 'use strict';
 const fs = require('fs');
@@ -8,7 +8,7 @@ const vm = require('vm');
 let falhas = 0, total = 0;
 function ok(cond, msg) { total++; if (cond) console.log('✅ ' + msg); else { falhas++; console.log('❌ ' + msg); } }
 
-function ambiente({ chave = 'pnl_teste', respostas = [], ua = 'Mozilla/5.0 (Linux; Android 14)', guardado = {} } = {}) {
+function ambiente({ chave = 'pk_teste', respostas = [], ua = 'Mozilla/5.0 (Linux; Android 14)', guardado = {} } = {}) {
     const fonte = fs.readFileSync(path.join(__dirname, '..', 'js', 'painel.js'), 'utf8')
         .replace(/const CHAVE = '[^']*';/, `const CHAVE = '${chave}';`);
     const pedidos = [], ouvintes = {}, timers = [];
@@ -24,7 +24,8 @@ function ambiente({ chave = 'pnl_teste', respostas = [], ua = 'Mozilla/5.0 (Linu
             pedidos.push({ url, op, corpo: JSON.parse(op.body) });
             const r = respostas.length ? respostas.shift() : 200;
             if (r === 'rede') throw new Error('sem rede');
-            return { status: r, ok: r < 300 };
+            if (r === 'chave') return { status: 400, ok: false, text: async () => '{"message":"chave invalida"}' };
+            return { status: r, ok: r < 300, text: async () => '' };
         },
         Date, Math, JSON, String, Number, Object, Array, Error, RegExp, Promise,
     };
@@ -38,71 +39,97 @@ function ambiente({ chave = 'pnl_teste', respostas = [], ua = 'Mozilla/5.0 (Linu
 }
 
 (async () => {
-    // 1) primeira vez no aparelho
+    const tipos = a => a.pedidos.flatMap(p => p.corpo.lote).map(e => e.type);
+
+    // 1) primeira vez no aparelho: só "instalar" vira log; "abrir" não existe no painel novo
     let a = ambiente();
     await a.enviar();
     let c = a.pedidos[0] && a.pedidos[0].corpo;
-    ok(a.pedidos.length === 1 && a.pedidos[0].url.endsWith('/rpc/painel_enviar'), 'manda para painel_enviar');
+    ok(a.pedidos.length === 1 && a.pedidos[0].url.endsWith('/rpc/ingest'), 'manda para a função ingest');
     ok(a.pedidos[0].op.headers.apikey && a.pedidos[0].op.headers['Content-Type'] === 'application/json', 'cabeçalhos apikey e Content-Type');
-    ok(c.chave === 'pnl_teste', 'corpo leva a chave');
-    ok(c.eventos.map(e => e.tipo).join(',') === 'instalar,abrir', 'primeira vez: instalar e abrir');
-    ok(/^anon_/.test(c.eventos[0].usuario), 'antes do login: id anônimo do aparelho');
-    ok(c.eventos[1].dados.icone.startsWith('https://') && c.eventos[1].dados.pagina === 'presenca', 'abrir leva o ícone público e a página');
-    ok(c.eventos[0].plataforma === 'Android', 'plataforma Android');
-    ok(a.timers.some(t => t.rep && t.ms === 60000) && a.timers.some(t => t.rep && t.ms === 2000), 'ping a cada 60 s e lote a cada 2 s');
+    ok(c.chave === 'pk_teste' && Array.isArray(c.lote), 'corpo: chave pk_ e lote');
+    ok(c.lote.length === 1 && c.lote[0].type === 'log' && c.lote[0].data.nivel === 'info' && /Android/.test(c.lote[0].data.mensagem), 'primeira vez: log "Novo aparelho (Android)"');
+    ok(a.timers.some(t => t.rep && t.ms === 2000), 'lote a cada 2 s');
 
-    // 2) segunda vez: não repete instalar; login troca o usuário; nome de exibição
-    a = ambiente({ guardado: { painel_instalado: '1', painel_aparelho: 'anon_x' }, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)' });
-    a.P.usuario('uid123'); a.P.nome('Carlos');
+    // 2) segunda vez: sem instalar -> nada a enviar; login com conta vira usuário (sem dados pessoais)
+    a = ambiente({ guardado: { painel_instalado: '1', painel_aparelho: 'anon_x' } });
+    await a.enviar();
+    ok(a.pedidos.length === 0, 'segunda vez: abrir/ping não são enviados (nada a mandar)');
+    a.P.usuario('uid123456'); a.P.nome('Carlos');
     a.P.ev('login', { metodo: 'google', email: 'a@b.com', senha: 'x', chave_pix: '123' });
     await a.enviar();
     c = a.pedidos[0].corpo;
-    ok(!c.eventos.some(e => e.tipo === 'instalar'), 'segunda vez: sem instalar');
-    ok(c.eventos.every(e => e.usuario === 'uid123' && e.nome === 'Carlos'), 'depois do login: uid e nome de exibição');
-    const login = c.eventos.find(e => e.tipo === 'login');
-    ok(login && login.dados.metodo === 'google' && !('email' in login.dados) && !('senha' in login.dados) && !('chave_pix' in login.dados), 'login com método, sem e-mail, senha ou Pix');
-    ok(c.eventos[0].plataforma === 'iOS', 'plataforma iOS');
+    const us = c.lote.find(e => e.type === 'usuario');
+    ok(us && us.ref === 'uid123456' && us.data.nome === 'Carlos' && us.data.ativo === true, 'login: usuário com ref = uid e nome de exibição');
+    ok(!JSON.stringify(c).match(/a@b\.com|senha|chave_pix|"x"/), 'nenhum e-mail, senha ou Pix no envio');
 
-    // 3) assinatura liberada pelo admin vai com o uid de quem recebeu
-    a.P.ev('assinatura', { plano: 'anual', valor: 59.9, status: 'ativa' }, { usuario: 'outro' });
+    // 3) antes do login (id anônimo): cadastro não vira usuário
+    a = ambiente({ guardado: { painel_instalado: '1' } });
+    a.P.ev('cadastro', { metodo: 'email' });
     await a.enviar();
-    const ass = a.pedidos[1].corpo.eventos[0];
-    ok(ass.usuario === 'outro' && ass.dados.valor === 59.9 && !ass.nome, 'assinatura com o uid de quem recebeu e valor em número');
+    ok(a.pedidos.length === 0, 'id anônimo não vira usuário no painel');
 
-    // 4) minimizou: saiu na hora; voltou: ping
-    a.doc.hidden = true; a.disparar('doc:visibilitychange'); await a.esperar?.();
-    await new Promise(r => setImmediate(r));
-    ok(a.pedidos.at(-1).corpo.eventos.some(e => e.tipo === 'saiu'), 'minimizou: manda "saiu" na hora');
-    ok(a.pedidos.at(-1).op.keepalive === true, 'saiu usa keepalive (termina de mandar mesmo fechando)');
-    a.doc.hidden = false; a.disparar('doc:visibilitychange');
-    ok(a.P._fila.some(e => e.tipo === 'ping'), 'voltou: ping (online de novo)');
+    // 4) assinatura liberada pelo admin: receita + assinatura com o uid de quem recebeu
+    a = ambiente({ guardado: { painel_instalado: '1' } });
+    a.P.usuario('adm'); a.P.nome('Admin'); await a.enviar();   // o perfil do admin sai primeiro
+    a.P.ev('assinatura', { plano: 'anual', valor: 59.9, status: 'ativa', origem: 'manual', expira_em: '2027-12-06T10:00:00.000Z' }, { usuario: 'outroUid1' });
+    await a.enviar();
+    const [tr, as] = a.pedidos[1].corpo.lote;
+    ok(tr.type === 'transacao' && tr.data.tipo === 'receita' && tr.data.valor === 59.9 && tr.data.plano === 'anual' && tr.data.canal === 'manual', 'assinatura gera a receita (valor em número)');
+    ok(as.type === 'assinatura' && as.ref === 'outroUid1' && as.data.status === 'ativa' && as.data.proxima_cobranca === '2027-12-06', 'e a assinatura com ref = uid de quem recebeu e data AAAA-MM-DD');
+    ok(!/Admin/.test(JSON.stringify(a.pedidos[1].corpo)), 'o nome do admin não vai junto');
 
-    // 5) erro não tratado vira evento
+    // 5) minimizou: "saiu" não existe no painel novo; voltou: ping interno não é enviado
+    a = ambiente({ guardado: { painel_instalado: '1' } });
+    a.doc.hidden = true; a.disparar('doc:visibilitychange'); await new Promise(r => setImmediate(r));
+    ok(a.pedidos.length === 0, 'minimizar não gera envio (painel novo ignora saiu/ping)');
+
+    // 6) erro não tratado vira log de erro
+    a = ambiente({ guardado: { painel_instalado: '1' } });
     a.disparar('error', { message: 'x is not defined', filename: 'https://site/js/app.js?v=1', lineno: 10 });
-    const er = a.P._fila.find(e => e.tipo === 'erro');
-    ok(er && er.dados.mensagem === 'x is not defined' && er.dados.onde === 'app.js:10', 'erro não tratado vira evento "erro"');
+    await a.enviar();
+    const er = a.pedidos[0].corpo.lote[0];
+    ok(er.type === 'log' && er.data.nivel === 'erro' && er.data.mensagem === 'x is not defined (app.js:10)', 'erro não tratado vira log de erro com arquivo e linha');
 
-    // 6) rede caiu: o lote volta para a fila; 401 desliga
+    // 7) conta excluída: usuário inativo + log de aviso
+    a = ambiente({ guardado: { painel_instalado: '1' } });
+    a.P.usuario('uidDel99'); a.P.ev('conta_excluida'); await a.enviar();
+    const l7 = a.pedidos[0].corpo.lote;
+    ok(l7[0].type === 'usuario' && l7[0].data.ativo === false && l7[1].type === 'log' && l7[1].data.nivel === 'aviso', 'conta excluída: usuário inativo + log de aviso');
+
+    // 8) rede caiu: volta para a fila; 5xx idem; chave inválida desliga
     a = ambiente({ respostas: ['rede', 200] });
     await a.enviar();
-    ok(a.P._fila.length === 2, 'sem rede: os eventos voltam para a fila');
+    ok(a.P._fila.length === 1, 'sem rede: o evento volta para a fila');
     await a.enviar();
-    ok(a.P._fila.length === 0 && a.pedidos.length === 2, 'na próxima tentativa sai tudo');
-    a = ambiente({ respostas: [401] });
+    ok(a.P._fila.length === 0 && a.pedidos.length === 2, 'na próxima tentativa sai');
+    a = ambiente({ respostas: ['chave'] });
     await a.enviar();
-    a.P.ev('sorteio', {}); await a.enviar();
-    ok(a.pedidos.length === 1 && a.P._fila.length === 0, 'chave recusada (401): para de enviar e não acumula');
+    a.P.ev('erro', { mensagem: 'm' }); await a.enviar();
+    ok(a.pedidos.length === 1 && a.P._fila.length === 0, '"chave invalida": para de enviar e não acumula');
+    a = ambiente({ respostas: [403] });
+    await a.enviar();
+    a.P.ev('erro', { mensagem: 'm' }); await a.enviar();
+    ok(a.pedidos.length === 1, '403: para de enviar');
 
-    // 7) lotes de até 200
+    // 9) lote nunca passa de 100 eventos (limite do painel), mesmo com assinaturas (2 por evento)
     a = ambiente({ guardado: { painel_instalado: '1' } });
-    for (let i = 0; i < 450; i++) a.P.ev('sorteio', { i });
+    for (let i = 0; i < 120; i++) a.P.ev('assinatura', { plano: 'mensal', valor: 9.9 }, { usuario: 'u' + i });
     await a.enviar();
-    ok(a.pedidos[0].corpo.eventos.length === 200, 'no máximo 200 eventos por envio');
+    ok(a.pedidos[0].corpo.lote.length <= 100 && a.pedidos[0].corpo.lote.length > 0, 'no máximo 100 eventos por envio');
 
-    // 8) sem chave: desligado, nada é enviado
+    // 10) sem chave ou com a chave de exemplo: desligado
     a = ambiente({ chave: '' });
-    a.P.ev('sorteio', {}); await a.enviar();
+    a.P.ev('erro', { mensagem: 'm' }); await a.enviar();
     ok(a.pedidos.length === 0, 'sem chave: não envia nada');
+    a = ambiente({ chave: 'pk_COLE_AQUI_A_CHAVE_DO_CABECAO' });
+    a.P.ev('erro', { mensagem: 'm' }); await a.enviar();
+    ok(a.pedidos.length === 0, 'chave de exemplo não preenchida: não envia nada');
+
+    // 11) "Desligar estatísticas" do usuário
+    a = ambiente({ guardado: { cabecao_sem_estatisticas: '1' } });
+    a.P.ev('erro', { mensagem: 'm' }); await a.enviar();
+    ok(a.pedidos.length === 0, 'estatísticas desligadas pelo usuário: nada é enviado');
 
     console.log(`\n${total - falhas}/${total} testes do painel passaram.`);
     if (falhas) process.exit(1);

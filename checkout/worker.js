@@ -14,7 +14,7 @@
 //   ASAAS_API_KEY             chave da API do Asaas ($aact_...)
 //   ASAAS_WEBHOOK_TOKEN       o "token de autenticação" que você escreve no webhook do Asaas
 //   FIREBASE_SERVICE_ACCOUNT  o JSON inteiro da conta de serviço do Firebase
-//   PAINEL_CHAVE              (opcional) chave do painel de métricas: manda o evento "assinatura"
+//   PAINEL_CHAVE              (opcional) chave pk_ do projeto no Painel Admin: registra a venda e a assinatura
 // Variáveis (opcionais):
 //   ASAAS_URL     padrão https://api.asaas.com/v3  (teste: https://api-sandbox.asaas.com/v3)
 //
@@ -23,8 +23,8 @@
 // =====================================================================
 const PROJETO = 'studio-7737408264-35a36';
 const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com';
-const PAINEL_URL = 'https://pxtxcbqqbjtmsmwbcise.supabase.co/rest/v1/rpc/painel_enviar';
-const PAINEL_APIKEY = 'sb_publishable_URNeHmQn-EuIyqXbkbMSag_gWTtX2rf';
+const PAINEL_URL = 'https://cmnxouapbbwhpycnrkgz.supabase.co/rest/v1/rpc/ingest';
+const PAINEL_APIKEY = 'sb_publishable_0w8y2rvFoXrXiSt0R6Rp2g_Es4p1-mH';
 const DIA = 24 * 60 * 60 * 1000;
 const DIAS_PLANO = { mensal: 31, trimestral: 92, anual: 366 };   // um dia de folga para o pagamento cair
 const PRECO_PADRAO = { mensal: 9.9, trimestral: 24.9, anual: 59.9 };
@@ -140,10 +140,10 @@ async function asaas(env, buscar, metodo, caminho, dados) {
     if (!r.ok) { const e = new Error('asaas ' + caminho + ': ' + r.status + ' ' + JSON.stringify(j.errors || j).slice(0, 200)); e.status = r.status; e.erros = j.errors; throw e; }
     return j;
 }
-async function painel(env, buscar, evento) {
+async function painel(env, buscar, lote) {
     if (!env.PAINEL_CHAVE) return;
     try {
-        await buscar(PAINEL_URL, { method: 'POST', headers: { apikey: PAINEL_APIKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: env.PAINEL_CHAVE, eventos: [evento] }) });
+        await buscar(PAINEL_URL, { method: 'POST', headers: { apikey: PAINEL_APIKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: env.PAINEL_CHAVE, lote }) });
     } catch (e) { /* o pagamento não depende do painel */ }
 }
 
@@ -208,7 +208,12 @@ async function webhook(req, env, buscar) {
     const ate = novoVencimento(ateAtual, agora, r.plano);
     await banco(env, buscar, 'PUT', 'planos/' + r.uid, { ativo: true, plano: r.plano, ate, origem: 'asaas', pagamento: id, atualizado: agora });
     await banco(env, buscar, 'PUT', 'pagamentos_asaas/' + id, { uid: r.uid, plano: r.plano, valor: Number(pag.value), forma: pag.billingType || '', em: agora });
-    await painel(env, buscar, { tipo: 'assinatura', usuario: r.uid, dados: { plano: r.plano, valor: Number(pag.value), status: ateAtual > agora ? 'renovada' : 'ativa', expira_em: new Date(ate).toISOString(), forma: pag.billingType || '', origem: 'asaas' } });
+    // venda confirmada pelo Asaas -> Painel Admin (receita + assinatura; o uid é o "cliente", sem nome nem CPF)
+    const cliente = 'Conta ' + String(r.uid).slice(0, 6), valor = Number(pag.value) || 0;
+    await painel(env, buscar, [
+        { type: 'transacao', data: { descricao: 'Cabeção Pro ' + r.plano, valor, tipo: 'receita', plano: r.plano, canal: 'Asaas ' + (pag.billingType || ''), cliente, produto: 'Pro' } },
+        { type: 'assinatura', ref: r.uid, data: { cliente, plano: r.plano, valor, status: 'ativa', proxima_cobranca: new Date(ate).toISOString().slice(0, 10), inicio: new Date(agora).toISOString().slice(0, 10) } }
+    ]);
     return json({ ok: true, liberado: r.uid, ate });
 }
 

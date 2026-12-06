@@ -55,10 +55,10 @@ function mundo() {
             const m = u.pathname.match(/^\/v3\/payments\/(.+)$/);
             if (m) return asaas.pagamentos[m[1]] ? resp(asaas.pagamentos[m[1]]) : resp({ errors: [{ code: 'not_found' }] }, 404);
         }
-        if (u.host === 'pxtxcbqqbjtmsmwbcise.supabase.co') { painel.push(...corpo.eventos); return resp({ ok: true }); }
+        if (u.host === 'cmnxouapbbwhpycnrkgz.supabase.co') { assert.ok(u.pathname.endsWith('/rpc/ingest') && corpo.chave === 'pk_x'); painel.push(...corpo.lote); return resp(2); }
         throw new Error('URL inesperada: ' + url);
     };
-    const env = { ASAAS_API_KEY: 'chave-asaas', ASAAS_WEBHOOK_TOKEN: 'segredo-webhook', FIREBASE_SERVICE_ACCOUNT: CONTA, PAINEL_CHAVE: 'pnl_x' };
+    const env = { ASAAS_API_KEY: 'chave-asaas', ASAAS_WEBHOOK_TOKEN: 'segredo-webhook', FIREBASE_SERVICE_ACCOUNT: CONTA, PAINEL_CHAVE: 'pk_x' };
     const chamar = async (caminho, { metodo = 'POST', corpo, cab = {} } = {}) => {
         const r = await worker.fetch(new Request('https://robo.workers.dev' + caminho, { method: metodo, headers: { 'Content-Type': 'application/json', ...cab }, body: corpo ? JSON.stringify(corpo) : undefined }), env, {}, buscar);
         return { status: r.status, j: await r.json().catch(() => ({})) };
@@ -142,7 +142,7 @@ await t('webhook: token errado é recusado e nada é liberado', async () => {
     assert.ok(!db.planos);
 });
 
-await t('webhook: pagamento confirmado libera o Pro uma vez só, e manda "assinatura" ao painel', async () => {
+await t('webhook: pagamento confirmado libera o Pro uma vez só, e manda a venda e a assinatura ao painel', async () => {
     const { chamar, asaas, db, painel } = mundo();
     const cab = { Authorization: 'Bearer ' + await tokenLogin('uidteste1') };
     const c = await chamar('/checkout', { corpo: { plano: 'anual', nome: 'Carlos Teste', cpf: CPF }, cab });
@@ -157,7 +157,10 @@ await t('webhook: pagamento confirmado libera o Pro uma vez só, e manda "assina
     assert.ok(p.ativo && p.plano === 'anual' && p.origem === 'asaas');
     assert.ok(Math.abs(p.ate - (Date.now() + 366 * DIA)) < 5000);
     assert.strictEqual(db.pagamentos_asaas[c.j.id].forma, 'PIX');
-    assert.strictEqual(painel.length, 1); assert.strictEqual(painel[0].tipo, 'assinatura'); assert.strictEqual(painel[0].dados.valor, 59.9);
+    assert.strictEqual(painel.length, 2);
+    assert.ok(painel[0].type === 'transacao' && painel[0].data.tipo === 'receita' && painel[0].data.valor === 59.9 && painel[0].data.plano === 'anual');
+    assert.ok(painel[1].type === 'assinatura' && painel[1].ref === 'uidteste1' && painel[1].data.status === 'ativa');
+    assert.ok(!/@|529|Carlos/.test(JSON.stringify(painel)), 'sem e-mail, CPF ou nome no painel');
     const ate = p.ate;
     r = await chamar('/webhook', { corpo: { event: 'PAYMENT_CONFIRMED', payment: { id: c.j.id } }, cab: wh });
     assert.strictEqual(r.j.ignorado, 'já liberado');
@@ -167,7 +170,7 @@ await t('webhook: pagamento confirmado libera o Pro uma vez só, e manda "assina
     asaas.pagamentos[c2.j.id].status = 'CONFIRMED';
     await chamar('/webhook', { corpo: { event: 'PAYMENT_CONFIRMED', payment: { id: c2.j.id } }, cab: wh });
     assert.strictEqual(db.planos.uidteste1.ate, ate + 31 * DIA);
-    assert.strictEqual(painel.at(-1).dados.status, 'renovada');
+    assert.ok(painel.at(-2).type === 'transacao' && painel.at(-2).data.plano === 'mensal' && painel.at(-1).data.proxima_cobranca > painel[1].data.proxima_cobranca);
 });
 
 await t('webhook: outros eventos são aceitos e ignorados (o Asaas não pausa a fila)', async () => {
