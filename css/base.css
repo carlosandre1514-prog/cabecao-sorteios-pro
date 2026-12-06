@@ -933,3 +933,4 @@ label.lista-item[for="chk-estatisticas"] .switch { margin-left: auto; flex: none
 .resumo-card:nth-child(3) .resumo-ic { background: rgba(221, 180, 60, 0.16); color: var(--ouro); }
 .resumo-card strong { font-size: 1.5rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.5px; }
 .resumo-card small { font-size: var(--t-xs); color: var(--c-texto-2); font-weight: 600; }
+.pro-valor-pix { text-align: center; font-size: var(--t-md); color: var(--c-texto); margin: 0 0 var(--e-3); }

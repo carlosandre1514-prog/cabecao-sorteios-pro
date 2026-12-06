@@ -255,6 +255,12 @@
         </div>`;
     }
 
+    function textoValorPix() {
+        const v = Number(config['preco_' + planoEscolhido]) || 0;
+        const nome = { mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' }[planoEscolhido] || planoEscolhido;
+        return v > 0 ? `Plano <strong>${nome}</strong>: pague <strong>${Logica.reais(v)}</strong>` : '';
+    }
+
     function abrirModal(motivo) {
         criarModal();
         if (window.Metricas) Metricas.evento(isPro() ? 'pro_detalhes' : 'pro_aberto');
@@ -277,13 +283,16 @@
                     <p class="pro-sem-cartao">Sem cartão e sem compromisso. Depois você decide.</p>
                     <div class="pro-ou">ou assine agora</div>`;
             }
+            const temPreco = ['mensal', 'trimestral', 'anual'].some(q => Number(config['preco_' + q]) > 0);
+            const soPix = !temCompra && !!config.chave_pix && !urlSegura(config.checkout_api);
+            if (temCompra || (soPix && temPreco)) h += htmlPlanos();
             if (temCompra) {
-                h += htmlPlanos();
                 h += `<button class="btn ${podeTestar() ? 'btn-secondary' : 'btn-primary'}" data-acao-pro="assinar">Assinar plano ${planoEscolhido}</button>
                     <p class="pro-sem-cartao">${urlSegura(config.checkout_api) ? 'Pix ou cartão de crédito, em página segura. O Pro libera sozinho quando o pagamento entra. Pagamento único por período, sem renovação automática. Desistiu em até 7 dias? Devolvemos tudo.' : 'Pix ou cartão. Depois do pagamento o Pro é liberado. Sem renovação automática; desistiu em até 7 dias, devolvemos tudo.'}</p>`;
             }
             if (config.chave_pix && !urlSegura(config.checkout_api)) {
-                h += `<details class="pro-pix-det"><summary>Prefere Pix direto?</summary><div class="pro-pix">
+                h += `<details class="pro-pix-det" ${soPix ? 'open' : ''}><summary>${soPix ? 'Pagar por Pix' : 'Prefere Pix direto?'}</summary><div class="pro-pix">
+                    ${temPreco ? `<p class="pro-valor-pix" id="pro-valor-pix">${textoValorPix()}</p>` : ''}
                     <small>Pix${config.nome_pix ? ' para ' + esc(config.nome_pix) : ''}:</small><code>${esc(config.chave_pix)}</code>
                     <button class="btn btn-success" data-acao-pro="pix">Copiar chave Pix</button>
                     ${String(config.whatsapp_suporte || '').replace(/\D/g, '') ? '<button class="btn btn-secondary" data-acao-pro="comprovante">Já paguei, enviar comprovante</button>' : ''}
@@ -301,6 +310,7 @@
                 acoes.querySelectorAll('[data-plano]').forEach(b => b.classList.toggle('on', b === pl));
                 const ba = acoes.querySelector('[data-acao-pro="assinar"]');
                 if (ba) ba.textContent = 'Assinar plano ' + planoEscolhido;
+                const vp = acoes.querySelector('#pro-valor-pix'); if (vp) vp.innerHTML = textoValorPix();
                 return;
             }
             const b = e.target.closest('[data-acao-pro]');
