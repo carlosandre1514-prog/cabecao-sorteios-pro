@@ -934,3 +934,8 @@ label.lista-item[for="chk-estatisticas"] .switch { margin-left: auto; flex: none
 .resumo-card strong { font-size: 1.5rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.5px; }
 .resumo-card small { font-size: var(--t-xs); color: var(--c-texto-2); font-weight: 600; }
 .pro-valor-pix { text-align: center; font-size: var(--t-md); color: var(--c-texto); margin: 0 0 var(--e-3); }
+
+/* No app do celular (APK): sem barras de rolagem de site e sem rolagem para os lados */
+html.no-app, html.no-app body { overflow-x: hidden; overscroll-behavior: none; }
+html.no-app * { scrollbar-width: none; -ms-overflow-style: none; }
+html.no-app *::-webkit-scrollbar { display: none; width: 0; height: 0; }
