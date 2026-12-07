@@ -63,7 +63,6 @@
             if (!b) return;
             const a = b.dataset.mais;
             if (a === 'personalizar') abrirPersonalizar();
-            if (a === 'rachas') toggleDrawer();
             if (a === 'plano' && window.Monetizacao) window.Monetizacao.abrirModal();
             if (a === 'suporte') abrirSuporte();
             if (a === 'meus-dados') baixarMeusDados();

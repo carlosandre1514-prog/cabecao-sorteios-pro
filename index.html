@@ -9,8 +9,8 @@
     <meta name="theme-color" content="#0f1214">
     <script>if (/CabecaoApp\//.test(navigator.userAgent || '')) document.documentElement.classList.add('no-app');</script>
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=82d28b143f">
-    <link rel="stylesheet" href="css/base.css?v=82d28b143f">
+    <link rel="stylesheet" href="css/style.css?v=63ada59274">
+    <link rel="stylesheet" href="css/base.css?v=63ada59274">
 </head>
 <body data-aba="tab-jogadores">
     <!-- ÍCONES (um traço só, 24px). Uso: <svg class="i"><use href="#i-nome"/></svg> -->
@@ -122,31 +122,9 @@
         </div>
     </div>
 
-    <!-- MENU LATERAL -->
-    <div id="drawer-overlay" class="drawer-overlay hidden"></div>
-    <aside id="side-drawer" class="side-drawer" aria-label="Menu">
-        <div class="drawer-header">
-            <button type="button" class="icon-btn drawer-close-btn" id="btn-fechar-menu" aria-label="Fechar menu"><svg class="i"><use href="#i-x"/></svg></button>
-            <div class="drawer-profile-container">
-                <div class="drawer-profile-icon" id="perfil-avatar" title="Trocar foto" role="button" tabindex="0"><svg class="i"><use href="#i-users"/></svg><img id="perfil-foto" class="hidden" alt="Foto de perfil"></div>
-                <input type="file" id="perfil-arq" accept="image/*" class="hidden">
-                <div class="perfil-dados"><button type="button" id="perfil-apelido" class="perfil-apelido">Definir apelido</button><p id="drawer-user-email" class="drawer-user-info">Carregando...</p></div>
-            </div>
-        </div>
-        <div class="drawer-links">
-            <div class="drawer-section" id="drawer-rachas">
-                <h4>Meus rachas</h4>
-                <div id="lista-rachas"></div>
-                <button type="button" id="btn-novo-racha" class="btn btn-secondary"><svg class="i i-sm"><use href="#i-plus"/></svg>Novo racha</button>
-                <button type="button" id="btn-personalizar" class="btn btn-texto"><svg class="i i-sm"><use href="#i-palette"/></svg>Cara do racha</button>
-            </div>
-        </div>
-    </aside>
-
     <div class="app-container">
         <header class="app-header">
             <div class="header-content">
-                <button type="button" class="icon-btn" id="btn-menu" aria-label="Abrir menu"><svg class="i"><use href="#i-menu"/></svg></button>
                 <button type="button" class="icon-btn hidden" id="btn-voltar" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
                 <div class="header-titulos">
                     <h1 id="titulo-tela">Elenco</h1>
@@ -344,8 +322,28 @@
             <div id="lista-ranking"></div>
         </section>
 
+        <!-- MEU PERFIL (era o topo do menu lateral) -->
+        <section id="tab-perfil" class="tab-content" data-title="Meu perfil" data-pai="tab-mais">
+            <div class="perfil-tela">
+                <div class="drawer-profile-icon" id="perfil-avatar" title="Trocar foto" role="button" tabindex="0"><svg class="i"><use href="#i-users"/></svg><img id="perfil-foto" class="hidden" alt="Foto de perfil"></div>
+                <input type="file" id="perfil-arq" accept="image/*" class="hidden">
+                <div class="perfil-dados"><button type="button" id="perfil-apelido" class="perfil-apelido">Definir apelido</button><p id="drawer-user-email" class="drawer-user-info">Carregando...</p></div>
+            </div>
+            <p class="lista-rotulo">Toque na foto para trocar a imagem e no apelido para mudar o nome que aparece no app.</p>
+        </section>
+
+        <!-- MEUS RACHAS (era a lista do menu lateral) -->
+        <section id="tab-rachas" class="tab-content" data-title="Meus rachas" data-pai="tab-mais">
+            <p class="lista-rotulo">Cada racha tem os próprios jogadores, ranking e histórico. Toque num racha para entrar nele.</p>
+            <div id="lista-rachas"></div>
+            <button type="button" id="btn-novo-racha" class="btn btn-secondary"><svg class="i i-sm"><use href="#i-plus"/></svg>Novo racha</button>
+        </section>
+
         <!-- MAIS: telas e ajustes que não cabem no menu de baixo -->
         <section id="tab-mais" class="tab-content" data-title="Mais">
+            <div class="lista">
+                <button type="button" class="lista-item" data-ir="tab-perfil"><svg class="i"><use href="#i-users"/></svg><span class="li-txt"><span class="li-titulo">Meu perfil</span><span class="li-sub">Foto e apelido</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+            </div>
             <div class="lista bento bento-2">
                 <button type="button" class="lista-item" data-ir="tab-historico"><svg class="i"><use href="#i-clock"/></svg><span class="li-txt"><span class="li-titulo">Histórico</span><span class="li-sub">Campeonatos encerrados</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item" data-ir="tab-ranking"><svg class="i"><use href="#i-podium"/></svg><span class="li-txt"><span class="li-titulo">Ranking</span><span class="li-sub">Artilharia somada de todos os campeonatos</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
@@ -353,7 +351,7 @@
             <p class="lista-rotulo">Racha</p>
             <div class="lista bento bento-3">
                 <button type="button" class="lista-item" data-mais="personalizar"><svg class="i"><use href="#i-palette"/></svg><span class="li-txt"><span class="li-titulo">Cara do racha</span><span class="li-sub">Nome, escudo e cor</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
-                <button type="button" class="lista-item" data-mais="rachas"><svg class="i"><use href="#i-users"/></svg><span class="li-txt"><span class="li-titulo">Meus rachas</span><span class="li-sub" id="mais-racha-ativo">Racha principal</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+                <button type="button" class="lista-item" data-ir="tab-rachas"><svg class="i"><use href="#i-users"/></svg><span class="li-txt"><span class="li-titulo">Meus rachas</span><span class="li-sub" id="mais-racha-ativo">Racha principal</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item" data-mais="plano"><svg class="i"><use href="#i-crown"/></svg><span class="li-txt"><span class="li-titulo">Meu plano</span><span class="li-sub" id="mais-plano">Plano grátis</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
             </div>
             <p class="lista-rotulo">Ajuda</p>
@@ -393,6 +391,7 @@
                 <h2 id="t-novo-jogador">Novo jogador</h2>
                 <button type="button" class="icon-btn" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
             </div>
+            <p class="lista-rotulo" style="margin:0 0 10px;">Cadastre só o nome ou apelido, e avise a pessoa que ela está na lista. Para menores de 18 anos, use só o primeiro nome.</p>
             <div class="seg seg-alvo" id="seg-novo-modo" role="tablist">
                 <button type="button" class="on" data-modo="um" role="tab">Um jogador</button>
                 <button type="button" data-modo="lista" role="tab">Colar lista</button>
@@ -728,17 +727,17 @@
     </script>
     <!-- ordem importa: logica -> remoto -> auth -> app -> monetizacao -->
     <link rel="modulepreload" href="js/vendor/three.module.min.js">
-    <script type="module" src="js/futebol3d.js?v=82d28b143f"></script>
-    <script src="js/painel.js?v=82d28b143f"></script>
-    <script src="js/logica.js?v=82d28b143f"></script>
-    <script src="js/ui.js?v=82d28b143f"></script>
-    <script src="js/apito.js?v=82d28b143f"></script>
-    <script src="js/remoto.js?v=82d28b143f"></script>
-    <script src="js/auth.js?v=82d28b143f"></script>
-    <script src="js/app.js?v=82d28b143f"></script>
-    <script src="js/monetizacao.js?v=82d28b143f"></script>
-    <script src="js/metricas.js?v=82d28b143f"></script>
-    <script src="js/imagem-times.js?v=82d28b143f"></script>
+    <script type="module" src="js/futebol3d.js?v=63ada59274"></script>
+    <script src="js/painel.js?v=63ada59274"></script>
+    <script src="js/logica.js?v=63ada59274"></script>
+    <script src="js/ui.js?v=63ada59274"></script>
+    <script src="js/apito.js?v=63ada59274"></script>
+    <script src="js/remoto.js?v=63ada59274"></script>
+    <script src="js/auth.js?v=63ada59274"></script>
+    <script src="js/app.js?v=63ada59274"></script>
+    <script src="js/monetizacao.js?v=63ada59274"></script>
+    <script src="js/metricas.js?v=63ada59274"></script>
+    <script src="js/imagem-times.js?v=63ada59274"></script>
     <script>
         // Funciona sem internet: guarda o app no aparelho (sw.js)
         if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

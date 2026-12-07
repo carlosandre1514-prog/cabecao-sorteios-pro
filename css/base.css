@@ -939,3 +939,9 @@ label.lista-item[for="chk-estatisticas"] .switch { margin-left: auto; flex: none
 html.no-app, html.no-app body { overflow-x: hidden; overscroll-behavior: none; }
 html.no-app * { scrollbar-width: none; -ms-overflow-style: none; }
 html.no-app *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Telas que eram do menu lateral: Meu perfil e Meus rachas */
+.perfil-tela { display: flex; flex-direction: column; align-items: center; gap: var(--e-4); padding: var(--e-6) 0 var(--e-2); text-align: center; }
+.perfil-tela .drawer-profile-icon { width: 96px; height: 96px; }
+.perfil-tela .perfil-dados { align-items: center; }
+#tab-rachas { gap: var(--e-3); }

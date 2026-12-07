@@ -1206,6 +1206,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (id === 'tab-historico') renderizarHistorico();
         if (id === 'tab-ranking') renderizarRanking();
         if (id === 'tab-mais') atualizarTelaMais();
+        if (id === 'tab-rachas') renderizarRachas();
         if (id === 'tab-financeiro') renderizarCaixa();
         if (id === 'tab-campeonato') {
             const placar = IDS_PLACAR.map(i => [i, document.getElementById(i)]).filter(([, el]) => el).map(([i, el]) => [i, el.value]);
@@ -2809,7 +2810,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!b) return;
             const a = b.dataset.mais;
             if (a === 'personalizar') abrirPersonalizar();
-            if (a === 'rachas') toggleDrawer();
             if (a === 'plano' && window.Monetizacao) window.Monetizacao.abrirModal();
             if (a === 'suporte') abrirSuporte();
             if (a === 'meus-dados') baixarMeusDados();

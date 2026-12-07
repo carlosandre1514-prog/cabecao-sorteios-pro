@@ -36,6 +36,7 @@
         if (id === 'tab-historico') renderizarHistorico();
         if (id === 'tab-ranking') renderizarRanking();
         if (id === 'tab-mais') atualizarTelaMais();
+        if (id === 'tab-rachas') renderizarRachas();
         if (id === 'tab-financeiro') renderizarCaixa();
         if (id === 'tab-campeonato') {
             const placar = IDS_PLACAR.map(i => [i, document.getElementById(i)]).filter(([, el]) => el).map(([i, el]) => [i, el.value]);
