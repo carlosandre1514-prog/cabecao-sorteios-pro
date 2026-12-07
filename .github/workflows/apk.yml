@@ -62,6 +62,8 @@ jobs:
         run: |
           mkdir -p saida
           cp android/app/build/outputs/apk/release/app-release.apk "saida/cabecao-sorteios-pro-$VERSAO.apk"
+          # nome fixo: o botão de download do site (conheca.html) aponta sempre para o APK mais recente
+          cp android/app/build/outputs/apk/release/app-release.apk "saida/cabecao-sorteios-pro.apk"
           ls -la saida
 
       - uses: actions/upload-artifact@v4

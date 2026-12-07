@@ -14,6 +14,10 @@ Só é preciso gerar um APK novo quando mudar algo da pasta `android/` ou a vers
 
 ## Baixar o APK
 
+O site de apresentação (conheca.html) tem o botão **Baixar para Android**. Ele aponta para `releases/latest/download/cabecao-sorteios-pro.apk`, um arquivo com nome fixo que o workflow publica junto com o arquivo que tem a versão no nome. O repositório precisa ser público para qualquer pessoa conseguir baixar.
+
+Pelo GitHub:
+
 GitHub → repositório → **Releases** (na página inicial do repositório, à direita ou embaixo) →
 o mais recente → toque no arquivo `cabecao-sorteios-pro-X.Y.Z.apk`.
 

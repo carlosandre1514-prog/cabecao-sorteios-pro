@@ -217,3 +217,5 @@ h3 { font-size: 19px; letter-spacing: -0.02em; }
     html { scroll-behavior: auto; }
     .revelar { opacity: 1; transform: none; transition: none; }
 }
+
+.nota-apk { margin-top: 12px; max-width: 46ch; color: var(--c-texto-3, #6e777d); font-size: 13px; line-height: 1.45; }
