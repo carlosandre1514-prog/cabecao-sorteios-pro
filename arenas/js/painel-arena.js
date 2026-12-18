@@ -225,7 +225,7 @@
         const ehAgora = (s) => st.data === hoje && s.passou && (() => { const m = A.minutoNoDia(s.hora, func); return m <= agoraMin && agoraMin < m + dur; })();
         const nome = (s) => s.estado === 'livre' || s.estado === 'passado' ? (s.passou ? (ehAgora(s) ? 'Vago' : 'Já passou') : 'Livre · ' + R(s.preco))
             : s.estado === 'fixa' ? esc(s.fixa.nome) : esc(s.reserva.nome || 'Reserva');
-        const sub = (s) => s.estado === 'fixa' ? `Toda ${A.DIAS_LONGOS[A.diaSemana(st.data)]} · ${R(s.fixa.valor)}`
+        const sub = (s) => s.estado === 'fixa' ? `${A.descreverFixa(s.fixa)} · ${R(s.fixa.valor)}`
             : s.estado === 'reservada' ? `${R(s.reserva.valor)}${s.reserva.origem === 'link' ? ' · pelo link' : ''}${s.reserva.fixa ? ' · mensalista' : ''}`
                 : s.estado === 'bloqueio' ? 'Horário fechado' : s.estado === 'passado' ? (ehAgora(s) ? 'Horário vago, já começou' : 'Ninguém marcou') : 'Toque para reservar';
         $('conteudo').innerHTML = `
@@ -286,7 +286,7 @@
         let corpo;
         if (s.estado === 'livre') corpo = `<small class="preco">${R(s.preco)}</small><b class="mais">+ Reservar</b>`;
         else if (s.estado === 'passado') corpo = '<small>—</small>';
-        else if (s.estado === 'fixa') corpo = `<b>${esc(s.fixa.nome)}</b><small>Mensalista · ${R(s.fixa.valor)}</small>`;
+        else if (s.estado === 'fixa') corpo = `<b>${esc(s.fixa.nome)}</b><small>${A.descreverFixa(s.fixa)} · ${R(s.fixa.valor)}</small>`;
         else if (s.estado === 'bloqueio') corpo = `<b>${esc(r.nome || 'Bloqueado')}</b><small>Bloqueado</small>`;
         else corpo = `<b>${esc(r.nome || 'Reserva')}</b><small>${r.status === 'paga' ? 'Pago' : 'A receber'} · ${R(r.valor)}${r.origem === 'link' ? ' · link' : ''}</small>`;
         return `<button type="button" class="celula ${cls} ${s.passou ? 'passado' : ''}" ${attrs}>${corpo}</button>`;
@@ -427,12 +427,31 @@
             if (encerrar) encerrar.onclick = () => encerrarFixa(fid, st.data).then(fecharSheet);
         });
     }
+    // opções de repetição a partir de um dia: toda semana, 15 em 15, nª semana do mês, última do mês, dia do mês
+    function opcoesRepeticao(data) {
+        const dia = A.diaSemana(data), n = A.semanaDoMes(data), D = Number(data.slice(8));
+        const ops = [
+            ['semanal', 'Toda semana · ' + A.descreverFixa({ dia })],
+            ['quinzenal', 'A cada 15 dias · ' + A.descreverFixa({ dia, freq: 'quinzenal' })]
+        ];
+        if (n <= 4) ops.push(['mensal:' + n, 'Uma vez por mês · ' + A.descreverFixa({ dia, freq: 'mensal', semana: n })]);
+        if (A.ehUltimaDoMes(data)) ops.push(['mensal:-1', 'Uma vez por mês · ' + A.descreverFixa({ dia, freq: 'mensal', semana: -1 })]);
+        ops.push(['mensal-dia', 'Uma vez por mês · ' + A.descreverFixa({ freq: 'mensal-dia', diaMes: D })]);
+        return ops;
+    }
+    function repeticao(valor, data) {
+        const dia = A.diaSemana(data);
+        if (valor === 'quinzenal') return { dia, freq: 'quinzenal' };
+        if (valor && valor.startsWith('mensal:')) return { dia, freq: 'mensal', semana: Number(valor.split(':')[1]) };
+        if (valor === 'mensal-dia') return { dia, freq: 'mensal-dia', diaMes: Number(data.slice(8)) };
+        return { dia };
+    }
+    const datasCurtas = (lista) => lista.map((d) => d.slice(8) + '/' + d.slice(5, 7)).join(', ');
     function novoHorario(q, s, titulo, quando) {
-        const diaLongo = A.DIAS_LONGOS[A.diaSemana(st.data)];
         abrirSheet(titulo, `${quando}
             <div class="chips" role="tablist" style="margin-top:12px;">
                 <button type="button" class="chip on" data-tipo="avulsa">Reserva</button>
-                <button type="button" class="chip" data-tipo="fixa">Mensalista (toda ${diaLongo})</button>
+                <button type="button" class="chip" data-tipo="fixa">Fixo (repete)</button>
                 <button type="button" class="chip" data-tipo="bloqueio">Bloquear</button>
             </div>
             <div id="nv-campos">
@@ -440,7 +459,10 @@
                 <div class="campo nv-pessoa"><label for="nv-fone">WhatsApp</label><input id="nv-fone" inputmode="tel" maxlength="20" placeholder="(88) 99999-9999"></div>
                 <div class="campo nv-pessoa"><label for="nv-valor">Valor (R$)</label><input id="nv-valor" inputmode="decimal" value="${virgula(s.preco)}"></div>
                 <label class="chk nv-avulsa"><input type="checkbox" id="nv-pago"><span>Já está pago</span></label>
-                <p class="dica nv-fixa hidden" style="margin-top:10px;">Fica reservado toda ${diaLongo} às ${s.hora}, a partir de ${A.dataBR(st.data)}. Dá para dar folga num dia ou encerrar quando quiser.</p>
+                <div class="nv-fixa hidden">
+                    <div class="campo"><label for="nv-freq">Repete</label><select id="nv-freq">${opcoesRepeticao(st.data).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></div>
+                    <p class="dica" id="nv-prox"></p>
+                </div>
             </div>
             <div id="nv-erro" class="erro hidden"></div>
             <div class="btns"><button type="button" class="btn btn-verde" id="nv-ok">Salvar</button></div>`, (p) => {
@@ -451,8 +473,13 @@
                 p.querySelectorAll('.nv-pessoa').forEach((el) => el.classList.toggle('hidden', tipo === 'bloqueio'));
                 p.querySelector('.nv-avulsa').classList.toggle('hidden', tipo !== 'avulsa');
                 p.querySelector('.nv-fixa').classList.toggle('hidden', tipo !== 'fixa');
-                p.querySelector('#nv-nome').placeholder = tipo === 'bloqueio' ? 'Motivo (opcional): manutenção, evento…' : 'Quem vai jogar';
+                p.querySelector('#nv-nome').placeholder = tipo === 'bloqueio' ? 'Motivo (opcional): manutenção, evento…' : tipo === 'fixa' ? 'Nome do grupo ou do time' : 'Quem vai jogar';
             });
+            const prox = () => {
+                const f = { ...repeticao(p.querySelector('#nv-freq').value, st.data), inicio: st.data };
+                p.querySelector('#nv-prox').textContent = `Às ${s.hora}. Próximos jogos: ${datasCurtas(A.proximasDatas(f, st.data, 4))}. Dá para dar folga num dia ou encerrar quando quiser.`;
+            };
+            p.querySelector('#nv-freq').onchange = prox; prox();
             const ok = p.querySelector('#nv-ok');
             ok.onclick = async () => {
                 const erro = (m) => { const e = p.querySelector('#nv-erro'); e.textContent = m; e.classList.remove('hidden'); };
@@ -463,12 +490,12 @@
                 const pago = !!(p.querySelector('#nv-pago') || {}).checked;   // lido antes de o painel fechar
                 ocupado(ok, true);
                 try {
-                    if (tipo === 'fixa') await criarFixa({ quadra: q.quadraId, dia: A.diaSemana(st.data), hora: s.hora, nome, fone, valor, inicio: st.data });
+                    if (tipo === 'fixa') await criarFixa({ ...repeticao(p.querySelector('#nv-freq').value, st.data), quadra: q.quadraId, hora: s.hora, nome, fone, valor, inicio: st.data });
                     else await gravarReserva(q.quadraId, s.hora, tipo === 'bloqueio'
                         ? { quadra: q.quadraId, hora: s.hora, nome: nome || 'Bloqueado', status: 'bloqueio', valor: 0, origem: 'dono' }
                         : { quadra: q.quadraId, hora: s.hora, nome, fone, valor, status: pago ? 'paga' : 'confirmada', origem: 'dono' });
                     fecharSheet();
-                    toast(tipo === 'fixa' ? 'Mensalista criado' : tipo === 'bloqueio' ? 'Horário bloqueado' : 'Reserva salva');
+                    toast(tipo === 'fixa' ? 'Horário fixo criado' : tipo === 'bloqueio' ? 'Horário bloqueado' : 'Reserva salva');
                     if (tipo === 'avulsa' && fone) setTimeout(() => {
                         if (confirm('Mandar a confirmação no WhatsApp para ' + nome.split(' ')[0] + '?')) abrirZap(fone, A.textoConfirmacao(st.arena, { quadra: q.quadraId, hora: s.hora, nome, valor, status: pago ? 'paga' : 'confirmada' }, st.data));
                     }, 200);
@@ -492,11 +519,14 @@
         }
     }
     async function criarFixa(f) {
-        const conflito = Object.values(st.fixas || {}).find((x) => x.quadra === f.quadra && Number(x.dia) === f.dia && x.hora === f.hora && (!x.fim || x.fim >= f.inicio));
-        if (conflito) throw new Error('Já existe um mensalista nesse horário (' + conflito.nome + ').');
+        const conflito = Object.values(st.fixas || {}).find((x) => A.fixasConflitam(f, x, f.inicio));
+        if (conflito) throw new Error('Já existe um horário fixo que cai nesse mesmo dia e hora (' + conflito.nome + ', ' + A.descreverFixa(conflito).toLowerCase() + ').');
         const id = A.idNovo();
-        await fb.gravar(caminho('arenas_fixas', id), { ...f, em: Date.now() });
-        await fb.gravar(caminho('arenas_fixas_pub', id), { quadra: f.quadra, dia: f.dia, hora: f.hora, inicio: f.inicio });
+        const limpo = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined && v !== ''));
+        await fb.gravar(caminho('arenas_fixas', id), { ...limpo, em: Date.now() });
+        const pub = { quadra: f.quadra, dia: f.dia, hora: f.hora, inicio: f.inicio };
+        ['freq', 'semana', 'diaMes'].forEach((k) => { if (f[k] !== undefined) pub[k] = f[k]; });
+        await fb.gravar(caminho('arenas_fixas_pub', id), pub);
     }
     async function encerrarFixa(fid, aPartir) {
         const f = st.fixas[fid]; if (!f) return;
@@ -568,59 +598,83 @@
         const hoje = A.agoraLocal().data;
         const q = (id) => ((st.arena.quadras || {})[id] || {}).nome || 'quadra';
         const ativas = Object.entries(st.fixas || {}).filter(([, f]) => !f.fim || f.fim >= hoje)
-            .sort(([, a], [, b]) => (((a.dia + 6) % 7) + a.hora).localeCompare(((b.dia + 6) % 7) + b.hora));   // começa na segunda
-        const porMes = ativas.reduce((s, [, f]) => s + (Number(f.valor) || 0), 0) * 4.33;
+            .map(([fid, f]) => [fid, f, A.proximasDatas(f, hoje, 1)[0] || '9999'])
+            .sort((a, b) => (a[2] + a[1].hora).localeCompare(b[2] + b[1].hora));   // o próximo jogo primeiro
+        const porMes = ativas.reduce((soma, [, f]) => soma + (Number(f.valor) || 0) * A.vezesPorMes(f), 0);
+        const semana = ativas.filter(([, f]) => (f.freq || 'semanal') === 'semanal').length;
         $('conteudo').innerHTML = `
-            <div class="resumo" style="grid-template-columns:1fr 1fr;">
-                <div><small>Mensalistas</small><strong class="num">${ativas.length}</strong></div>
+            <div class="resumo">
+                <div><small>Horários fixos</small><strong class="num">${ativas.length}</strong></div>
+                <div><small>Toda semana</small><strong class="num">${semana}</strong></div>
                 <div class="verde"><small>Por mês (estimado)</small><strong class="num">${R(porMes)}</strong></div>
             </div>
-            <p class="titulo-secao">Horários fixos toda semana</p>
-            <div class="card">${ativas.length ? ativas.map(([fid, f]) => `
+            <p class="titulo-secao">Mensalistas e grupos fixos</p>
+            <div class="card">${ativas.length ? ativas.map(([fid, f, prox]) => `
                 <div class="item">
-                    <div class="txt"><b>${A.DIAS[f.dia]} ${esc(f.hora)} · ${esc(f.nome)}</b><small>${esc(q(f.quadra))} · ${R(f.valor)}${f.fone ? ' · ' + esc(f.fone) : ''}${f.inicio > hoje ? ' · começa ' + A.dataBR(f.inicio) : ''}</small></div>
+                    <div class="txt"><b>${esc(f.nome)}</b><small><span class="tag-rep">${esc(A.descreverFixa(f))} · ${esc(f.hora)}</span> ${esc(q(f.quadra))} · ${R(f.valor)}${prox !== '9999' ? ' · próximo: ' + A.dataBR(prox) : ''}${f.fone ? ' · ' + esc(f.fone) : ''}</small></div>
                     ${f.fone ? `<button type="button" class="icon-btn" data-fzap="${fid}" aria-label="WhatsApp">${ic('zap')}</button>` : ''}
                     <button type="button" class="icon-btn" data-fim="${fid}" aria-label="Encerrar">${ic('x')}</button>
-                </div>`).join('') : `<div class="vazio">${ic('repeat')}<p>Nenhum mensalista. Toque num horário livre na Agenda e escolha "Mensalista", ou use o botão abaixo.</p></div>`}</div>
-            <div class="btns"><button type="button" class="btn btn-verde" id="mn-novo">${ic('plus')}Novo mensalista</button></div>`;
+                </div>`).join('') : `<div class="vazio">${ic('repeat')}<p>Nenhum horário fixo. Pode ser toda semana, de 15 em 15 dias ou uma vez por mês (ex.: toda 1ª sexta, ou todo dia 10). Toque num horário livre na Agenda e escolha "Fixo", ou use o botão abaixo.</p></div>`}</div>
+            <div class="btns"><button type="button" class="btn btn-verde" id="mn-novo">${ic('plus')}Novo horário fixo</button></div>`;
         const c = $('conteudo');
         c.querySelectorAll('[data-fzap]').forEach((b) => b.onclick = () => { const f = st.fixas[b.dataset.fzap]; abrirZap(f.fone, `Fala, ${f.nome.split(' ')[0]}! Aqui é do ${st.arena.nome}.`); });
         c.querySelectorAll('[data-fim]').forEach((b) => b.onclick = () => encerrarFixa(b.dataset.fim, hoje));
         c.querySelector('#mn-novo').onclick = novoMensalista;
     }
     function novoMensalista() {
-        const quadras = A.quadrasAtivas(st.arena);
-        abrirSheet('Novo mensalista', `
+        const quadras = A.quadrasAtivas(st.arena), hoje = A.agoraLocal().data;
+        abrirSheet('Novo horário fixo', `
+            <div class="campo"><label for="mn-freq">Repete</label><select id="mn-freq">${Object.entries(A.FREQS).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
             <div class="linha-2">
-                <div class="campo"><label for="mn-dia">Dia</label><select id="mn-dia">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}">${A.DIAS_LONGOS[d]}</option>`).join('')}</select></div>
+                <div class="campo mn-sem hidden"><label for="mn-semana">Qual</label><select id="mn-semana">${[1, 2, 3, 4, -1].map((n) => `<option value="${n}">${A.ORDINAIS[n]}</option>`).join('')}</select></div>
+                <div class="campo mn-dsem"><label for="mn-dia">Dia</label><select id="mn-dia">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}">${A.DIAS_LONGOS[d]}</option>`).join('')}</select></div>
+                <div class="campo mn-dmes hidden"><label for="mn-diames">Dia do mês</label><select id="mn-diames">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">dia ${i + 1}</option>`).join('')}</select></div>
                 <div class="campo"><label for="mn-hora">Horário</label><select id="mn-hora"></select></div>
             </div>
+            <p class="dica" id="mn-prox"></p>
             <div class="campo"><label for="mn-quadra">Quadra</label><select id="mn-quadra">${quadras.map((q) => `<option value="${q.id}">${esc(q.nome)}</option>`).join('')}</select></div>
-            <div class="campo"><label for="mn-nome">Nome (pessoa ou time)</label><input id="mn-nome" maxlength="60"></div>
+            <div class="campo"><label for="mn-nome">Nome do grupo ou do time</label><input id="mn-nome" maxlength="60" placeholder="Ex.: Pelada dos Amigos"></div>
             <div class="linha-2">
-                <div class="campo"><label for="mn-fone">WhatsApp</label><input id="mn-fone" inputmode="tel" maxlength="20"></div>
+                <div class="campo"><label for="mn-fone">WhatsApp do responsável</label><input id="mn-fone" inputmode="tel" maxlength="20"></div>
                 <div class="campo"><label for="mn-valor">Valor por jogo (R$)</label><input id="mn-valor" inputmode="decimal"></div>
             </div>
             <div id="mn-erro" class="erro hidden"></div>
-            <div class="btns"><button type="button" class="btn btn-verde" id="mn-ok">Salvar mensalista</button></div>`, (p) => {
-            const dia = p.querySelector('#mn-dia'), hora = p.querySelector('#mn-hora'), quadra = p.querySelector('#mn-quadra'), valor = p.querySelector('#mn-valor');
-            const preencherHoras = () => {
-                const horas = A.horariosDoDia((st.arena.funcionamento || {})[Number(dia.value)], st.arena.duracao);
-                hora.innerHTML = horas.length ? horas.map((h) => `<option>${h}</option>`).join('') : '<option value="">fechado</option>';
-                atualizarPreco();
+            <div class="btns"><button type="button" class="btn btn-verde" id="mn-ok">Salvar horário fixo</button></div>`, (p) => {
+            const el = (id) => p.querySelector('#' + id);
+            const freq = el('mn-freq'), dia = el('mn-dia'), semana = el('mn-semana'), diaMes = el('mn-diames'), hora = el('mn-hora'), quadra = el('mn-quadra'), valor = el('mn-valor');
+            // a regra escolhida, com o início no próximo dia em que ela cai (hoje, se cair hoje)
+            const regra = () => {
+                const f = { freq: freq.value, dia: Number(dia.value) };
+                if (f.freq === 'mensal') f.semana = Number(semana.value);
+                if (f.freq === 'mensal-dia') f.diaMes = Number(diaMes.value);
+                if (f.freq === 'semanal') delete f.freq;
+                const primeira = A.proximasDatas({ ...f, inicio: hoje }, hoje, 1)[0] || hoje;
+                if (f.freq === 'mensal-dia') f.dia = A.diaSemana(primeira);
+                return { ...f, inicio: primeira };
             };
-            const atualizarPreco = () => { valor.value = virgula(A.precoHorario((st.arena.quadras || {})[quadra.value], hora.value, Number(dia.value))); };
-            dia.onchange = preencherHoras; hora.onchange = atualizarPreco; quadra.onchange = atualizarPreco;
-            preencherHoras();
-            p.querySelector('#mn-ok').onclick = async () => {
-                const erro = (m) => { const e = p.querySelector('#mn-erro'); e.textContent = m; e.classList.remove('hidden'); };
-                const nome = p.querySelector('#mn-nome').value.trim(), foneTxt = p.querySelector('#mn-fone').value.trim(), fone = A.normalizarFone(foneTxt);
+            const atualizar = (mudouDia) => {
+                p.querySelector('.mn-sem').classList.toggle('hidden', freq.value !== 'mensal');
+                p.querySelector('.mn-dsem').classList.toggle('hidden', freq.value === 'mensal-dia');
+                p.querySelector('.mn-dmes').classList.toggle('hidden', freq.value !== 'mensal-dia');
+                const r = regra(), wd = A.diaSemana(r.inicio);
+                if (mudouDia) {
+                    const antes = hora.value, horas = A.horariosDoDia((st.arena.funcionamento || {})[wd], st.arena.duracao);
+                    hora.innerHTML = horas.length ? horas.map((h) => `<option${h === antes ? ' selected' : ''}>${h}</option>`).join('') : '<option value="">fechado</option>';
+                }
+                valor.value = virgula(A.precoHorario((st.arena.quadras || {})[quadra.value], hora.value, wd));
+                const proximas = A.proximasDatas(r, hoje, 4);
+                el('mn-prox').textContent = `${A.descreverFixa(r)}${hora.value ? ' às ' + hora.value : ''}. Próximos jogos: ${datasCurtas(proximas)}.`;
+            };
+            [freq, dia, semana, diaMes].forEach((x) => x.onchange = () => atualizar(true));
+            hora.onchange = () => atualizar(false); quadra.onchange = () => atualizar(false);
+            atualizar(true);
+            el('mn-ok').onclick = async () => {
+                const erro = (m) => { const e = el('mn-erro'); e.textContent = m; e.classList.remove('hidden'); };
+                const nome = el('mn-nome').value.trim(), foneTxt = el('mn-fone').value.trim(), fone = A.normalizarFone(foneTxt);
                 if (!hora.value) return erro('A arena está fechada nesse dia.');
-                if (nome.length < 2) return erro('Digite o nome.');
+                if (nome.length < 2) return erro('Digite o nome do grupo.');
                 if (foneTxt && !fone) return erro('Confira o WhatsApp.');
-                // começa na próxima vez que cair esse dia da semana (hoje, se for hoje)
-                let inicio = A.agoraLocal().data; while (A.diaSemana(inicio) !== Number(dia.value)) inicio = A.somarDias(inicio, 1);
-                try { await criarFixa({ quadra: quadra.value, dia: Number(dia.value), hora: hora.value, nome, fone, valor: num(valor.value), inicio }); fecharSheet(); toast('Mensalista criado'); }
+                try { await criarFixa({ ...regra(), quadra: quadra.value, hora: hora.value, nome, fone, valor: num(valor.value) }); fecharSheet(); toast('Horário fixo criado'); }
                 catch (e) { erro(e.message && e.message.startsWith('Já') ? e.message : erroTxt(e)); }
             };
         });

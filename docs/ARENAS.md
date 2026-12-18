@@ -72,3 +72,17 @@ a agenda do dono continua funcionando.
 
 As regras também exigem a aprovação para gravar em `arenas_vitrine` (dono) e para um
 cliente criar `arenas_pedidos` — não dá para burlar pelo navegador.
+
+## Horários fixos (mensalistas e grupos)
+
+Um horário fixo pode repetir de quatro jeitos:
+
+| Repete | Exemplo |
+|---|---|
+| Toda semana | Toda quarta às 20h |
+| A cada 15 dias | Sexta sim, sexta não |
+| Uma vez por mês, num dia da semana | Toda 1ª sexta do mês · toda última sábado do mês |
+| Uma vez por mês, no mesmo dia | Todo dia 15 (em mês mais curto, cai no último dia) |
+
+O painel mostra os próximos jogos antes de salvar e recusa um horário fixo que caia
+no mesmo dia e hora de outro. A estimativa do mês considera a repetição de cada um.

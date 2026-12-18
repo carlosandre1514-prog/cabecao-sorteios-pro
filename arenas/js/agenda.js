@@ -9,9 +9,10 @@
 //                              aceitaPedidos, diasAntecedencia }
 //   arenas_reservas/<id>/<AAAA-MM-DD>/<qid_HHMM>  { quadra, hora, nome, fone, valor, status, origem, fixa? }
 //        status: 'confirmada' | 'paga' | 'bloqueio'
-//   arenas_fixas/<id>/<fid>  mensalista: { quadra, dia (0=dom..6=sáb), hora, nome, fone, valor, inicio, fim?, excecoes:{data:true} }
+//   arenas_fixas/<id>/<fid>  mensalista: { quadra, dia (0=dom..6=sáb), hora, nome, fone, valor, inicio, fim?, excecoes:{data:true},
+//                             freq? (semanal|quinzenal|mensal|mensal-dia), semana? (1..4 | -1), diaMes? (1..31) }
 //   arenas_ocupacao/<id>/<data>/<chave> = 1   (público: só "ocupado", sem nomes)
-//   arenas_fixas_pub/<id>/<fid> { quadra, dia, hora, inicio, fim?, excecoes }   (público, sem nomes)
+//   arenas_fixas_pub/<id>/<fid> { quadra, dia, hora, inicio, fim?, excecoes, freq?, semana?, diaMes? }   (público, sem nomes)
 //   arenas_pedidos/<id>/<pid> { data, quadra, hora, nome, fone, obs?, em }      (o cliente pede pelo link)
 // =====================================================================
 (function (raiz, fabrica) {
@@ -85,11 +86,61 @@
     }
 
     // ---------- mensalistas ----------
+    // Como o horário fixo se repete (freq):
+    //   semanal     toda semana no dia "dia" (padrão, como sempre foi)
+    //   quinzenal   "dia" sim, "dia" não, contando a partir do início
+    //   mensal      uma vez por mês: a "semana"ª (1 a 4, ou -1 = última) "dia" do mês. Ex.: 1ª sexta
+    //   mensal-dia  todo mês no dia "diaMes" (se o mês for mais curto, cai no último dia)
+    const FREQS = { semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Uma vez por mês (ex.: 1ª sexta)', 'mensal-dia': 'Todo mês no mesmo dia (ex.: dia 15)' };
+    const ORDINAIS = { 1: '1ª', 2: '2ª', 3: '3ª', 4: '4ª', '-1': 'última' };
+    const diasNoMes = (iso) => { const [a, m] = iso.split('-').map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); };
+    const semanaDoMes = (iso) => Math.ceil(Number(iso.slice(8)) / 7);
+    const ehUltimaDoMes = (iso) => Number(iso.slice(8)) + 7 > diasNoMes(iso);
+    const entreDias = (de, ate) => Math.round((Date.parse(ate + 'T12:00:00Z') - Date.parse(de + 'T12:00:00Z')) / 864e5);
+    function bateRepeticao(f, iso) {
+        const freq = f.freq || 'semanal';
+        if (freq === 'mensal-dia') {
+            const alvo = Math.min(Number(f.diaMes) || 1, diasNoMes(iso));
+            return Number(iso.slice(8)) === alvo;
+        }
+        if (Number(f.dia) !== diaSemana(iso)) return false;
+        if (freq === 'quinzenal') {
+            let base = f.inicio || iso;
+            while (diaSemana(base) !== Number(f.dia)) base = somarDias(base, 1);
+            const d = entreDias(base, iso);
+            return d >= 0 && (d / 7) % 2 === 0;
+        }
+        if (freq === 'mensal') return Number(f.semana) === -1 ? ehUltimaDoMes(iso) : semanaDoMes(iso) === Number(f.semana);
+        return true;
+    }
     function fixaValeNoDia(fixa, iso) {
-        if (!fixa || Number(fixa.dia) !== diaSemana(iso)) return false;
+        if (!fixa) return false;
         if (fixa.inicio && iso < fixa.inicio) return false;
         if (fixa.fim && iso > fixa.fim) return false;
+        if (!bateRepeticao(fixa, iso)) return false;
         return !(fixa.excecoes && fixa.excecoes[iso]);
+    }
+    // "Toda quarta", "Quarta sim, quarta não", "Toda 1ª sexta do mês", "Todo dia 15"
+    function descreverFixa(f) {
+        const freq = (f && f.freq) || 'semanal', d = DIAS_LONGOS[Number(f && f.dia)] || '';
+        if (freq === 'mensal-dia') return 'Todo dia ' + (Number(f.diaMes) || 1) + ' do mês';
+        if (freq === 'quinzenal') return d.charAt(0).toUpperCase() + d.slice(1) + ' sim, ' + d + ' não';
+        if (freq === 'mensal') return (Number(f.semana) === -1 ? 'Toda última ' : 'Toda ' + (ORDINAIS[f.semana] || '1ª') + ' ') + d + ' do mês';
+        return (Number(f && f.dia) === 0 || Number(f && f.dia) === 6 ? 'Todo ' : 'Toda ') + d;
+    }
+    // quantas vezes por mês, em média (para a estimativa do caixa)
+    const vezesPorMes = (f) => ({ quinzenal: 2.17, mensal: 1, 'mensal-dia': 1 }[(f && f.freq)] || 4.33);
+    // próximas datas em que o horário fixo cai, a partir de "de"
+    function proximasDatas(f, de, n = 4, limite = 400) {
+        const lista = [];
+        for (let i = 0, d = de; i < limite && lista.length < n; i++, d = somarDias(d, 1)) if (fixaValeNoDia(f, d)) lista.push(d);
+        return lista;
+    }
+    // dois horários fixos se chocam? (mesma quadra e hora, e algum dia em comum nos próximos meses)
+    function fixasConflitam(a, b, de) {
+        if (!a || !b || a.quadra !== b.quadra || a.hora !== b.hora) return false;
+        const ini = [de, a.inicio, b.inicio].filter(Boolean).sort().pop();
+        return proximasDatas(a, ini, 60, 800).some((d) => fixaValeNoDia(b, d));
     }
 
     function quadrasAtivas(arena) {
@@ -256,6 +307,7 @@
     return {
         DIAS, DIAS_LONGOS, STATUS, minutos, hhmm, diaSemana, somarDias, agoraLocal, dataBR,
         FUNCIONAMENTO_PADRAO, horariosDoDia, minutoNoDia, chaveSlot, precoHorario, fixaValeNoDia, quadrasAtivas,
+        FREQS, ORDINAIS, descreverFixa, vezesPorMes, proximasDatas, fixasConflitam, semanaDoMes, ehUltimaDoMes,
         montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido,
         resumoVitrine, filtrarVitrine, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
     };

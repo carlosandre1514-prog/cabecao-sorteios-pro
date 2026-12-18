@@ -164,4 +164,36 @@ t('mensagens de WhatsApp: confirmação com Pix, pedido do cliente e link', () =
     assert.strictEqual(A.reais(1234.5), 'R$ 1.234,50');
 });
 
+t('horário fixo que se repete: semanal, quinzenal, 1ª/última do mês e dia do mês', () => {
+    // dezembro/2026: sextas 4, 11, 18, 25; janeiro/2027: sextas 1, 8, 15, 22, 29
+    const quinze = { quadra: 'q1', dia: 5, hora: '20:00', freq: 'quinzenal', inicio: '2026-12-04' };
+    assert.deepStrictEqual(A.proximasDatas(quinze, '2026-12-01', 4), ['2026-12-04', '2026-12-18', '2027-01-01', '2027-01-15']);
+    const primeira = { quadra: 'q1', dia: 5, hora: '20:00', freq: 'mensal', semana: 1, inicio: '2026-12-01' };
+    assert.deepStrictEqual(A.proximasDatas(primeira, '2026-12-01', 3), ['2026-12-04', '2027-01-01', '2027-02-05']);
+    const ultima = { quadra: 'q1', dia: 5, hora: '20:00', freq: 'mensal', semana: -1, inicio: '2026-12-01' };
+    assert.deepStrictEqual(A.proximasDatas(ultima, '2026-12-01', 3), ['2026-12-25', '2027-01-29', '2027-02-26']);
+    const dia31 = { quadra: 'q1', dia: 0, hora: '20:00', freq: 'mensal-dia', diaMes: 31, inicio: '2026-12-01' };
+    assert.deepStrictEqual(A.proximasDatas(dia31, '2026-12-01', 3), ['2026-12-31', '2027-01-31', '2027-02-28'], 'fevereiro: último dia');
+    const semanal = { quadra: 'q1', dia: 4, hora: '20:00', inicio: '2026-12-01' };   // sem freq = toda semana (como antes)
+    assert.deepStrictEqual(A.proximasDatas(semanal, '2026-12-01', 2), ['2026-12-03', '2026-12-10']);
+    // textos
+    assert.strictEqual(A.descreverFixa(semanal), 'Toda quinta');
+    assert.strictEqual(A.descreverFixa({ dia: 6 }), 'Todo sábado');
+    assert.strictEqual(A.descreverFixa(quinze), 'Sexta sim, sexta não');
+    assert.strictEqual(A.descreverFixa(primeira), 'Toda 1ª sexta do mês');
+    assert.strictEqual(A.descreverFixa(ultima), 'Toda última sexta do mês');
+    assert.strictEqual(A.descreverFixa(dia31), 'Todo dia 31 do mês');
+    assert.strictEqual(A.vezesPorMes(primeira), 1);
+    // conflitos: quinzenais em semanas alternadas não se chocam; 1ª sexta choca com a sexta semanal
+    const outraQuinze = { ...quinze, inicio: '2026-12-11' };
+    assert.ok(!A.fixasConflitam(quinze, outraQuinze, '2026-12-01'));
+    assert.ok(A.fixasConflitam(primeira, { quadra: 'q1', dia: 5, hora: '20:00', inicio: '2026-12-01' }, '2026-12-01'));
+    assert.ok(!A.fixasConflitam(primeira, ultima, '2026-12-01'));
+    assert.ok(!A.fixasConflitam(primeira, { ...primeira, quadra: 'q2' }, '2026-12-01'));
+    // aparece na agenda e na página pública só no dia certo
+    const naAgenda = (d) => A.montarDia({ arena, data: d, reservas: {}, fixas: { f: primeira }, agora: AGORA })[0].slots.find((s) => s.hora === '20:00').estado;
+    assert.strictEqual(naAgenda('2027-01-01'), 'fixa');
+    assert.strictEqual(naAgenda('2027-01-08'), 'livre');
+});
+
 console.log('\n' + ok + ' testes das arenas passaram.');
