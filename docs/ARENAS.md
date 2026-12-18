@@ -1,0 +1,47 @@
+# Cabeção Arenas
+
+Sistema separado para **donos de arenas e quadras**, no mesmo repositório e no mesmo Firebase do
+Cabeção Sorteios Pro (a mesma conta serve para os dois).
+
+| Página | Endereço | Para quem |
+|---|---|---|
+| Painel do dono | `.../cabecao-sorteios-pro/arenas/` | quem aluga as quadras |
+| Página de reservas | `.../cabecao-sorteios-pro/arenas/reservar.html?a=<id-da-arena>` | clientes da arena |
+
+## O que tem
+
+- **Agenda**: dia por dia, por quadra. Toque num horário livre para criar uma **reserva**, um
+  **mensalista** (toda semana, mesmo dia e hora) ou **bloquear** (manutenção, evento). Toque numa reserva
+  para marcar como paga, mandar a confirmação ou um lembrete no WhatsApp, ou cancelar. No mensalista dá
+  para dar folga só num dia ou encerrar.
+- **Pedidos**: o que os clientes pedem pela página de reservas. Aceitar confirma e abre o WhatsApp com a
+  mensagem pronta; recusar pode avisar o cliente.
+- **Mensalistas**: todos os horários fixos e quanto rendem por mês (estimado).
+- **Caixa**: hoje, semana, mês e mês passado: previsto, recebido, a receber, por quadra, e a lista de quem
+  falta pagar com botão de cobrança no WhatsApp.
+- **Arena**: link de reservas (copiar e divulgar), ligar/desligar pedidos, quantos dias para frente,
+  quadras (preço normal, à noite e no fim de semana), funcionamento por dia (inclusive depois da
+  meia-noite), duração do horário (1h, 1h30, 2h), dados e Pix.
+
+## Página de reservas (cliente)
+
+O cliente escolhe o dia, a quadra e um horário livre, digita nome e WhatsApp e envia o pedido. Depois ele
+pode avisar a arena no WhatsApp e já copiar o **Pix copia e cola** com o valor. A página **nunca** mostra
+nomes ou telefones de outros clientes: só "livre" ou "ocupado".
+
+## Banco (Firebase)
+
+| Caminho | Quem lê | Quem grava |
+|---|---|---|
+| `arenas/<id>` | todos (dados públicos da arena) | o dono |
+| `arenas_de/<uid>` | o próprio dono | o próprio dono |
+| `arenas_reservas/<id>/<data>/<quadra_hora>` | o dono | o dono |
+| `arenas_fixas/<id>` (mensalistas) | o dono | o dono |
+| `arenas_ocupacao/<id>/<data>` | todos (só "ocupado") | o dono |
+| `arenas_fixas_pub/<id>` | todos (sem nomes) | o dono |
+| `arenas_pedidos/<id>` | o dono | qualquer pessoa cria um pedido (se a arena aceita); só o dono apaga |
+
+**Para funcionar é preciso publicar as regras novas** (`database.rules.json`) no Firebase:
+Console → Realtime Database → Regras → cole o arquivo → Publicar.
+
+Regras de negócio e testes: `arenas/js/agenda.js` e `node tests/arenas.test.js`.
