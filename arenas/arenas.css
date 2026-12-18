@@ -353,3 +353,121 @@ a { color: var(--verde); }
     .res-esq .dias { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
     .horarios { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 }
+
+/* =====================================================================
+   TEMA ESTÁDIO — fundo, 3D e animações (igual ao Cabeção Sorteios Pro)
+   ===================================================================== */
+/* fundo: refletores nos cantos e as marcações do campo bem de leve */
+body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+        radial-gradient(60% 45% at 8% -8%, rgba(var(--verde-rgb), .16), transparent 70%),
+        radial-gradient(55% 40% at 95% -6%, rgba(var(--ouro-rgb), .07), transparent 70%),
+        radial-gradient(90% 60% at 50% 115%, rgba(var(--verde-rgb), .08), transparent 70%);
+    animation: refletor 9s ease-in-out infinite alternate;
+}
+body::after {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+    background:
+        radial-gradient(circle at 50% 62%, transparent 0 118px, rgba(255,255,255,.035) 119px 121px, transparent 122px),
+        linear-gradient(90deg, transparent calc(50% - 1px), rgba(255,255,255,.03) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+    -webkit-mask-image: radial-gradient(80% 70% at 50% 60%, #000, transparent); mask-image: radial-gradient(80% 70% at 50% 60%, #000, transparent);
+}
+@keyframes refletor { from { opacity: .75; } to { opacity: 1; } }
+@media (min-width: 900px) { body { background: var(--fundo); } }
+
+/* entradas */
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes entraZoom { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+.vt-hero > :not(.vt-3d), .vt-card, .vt-dono, .anima > *, .anima .res-esq > *, .anima .res-dir > * { animation: entra .5s cubic-bezier(.2, .8, .2, 1) both; }
+.vt-hero > :nth-child(3) { animation-delay: .06s; } .vt-hero > :nth-child(4) { animation-delay: .12s; } .vt-hero > :nth-child(5) { animation-delay: .18s; }
+.vt-card:nth-child(2) { animation-delay: .06s; } .vt-card:nth-child(3) { animation-delay: .12s; } .vt-card:nth-child(4) { animation-delay: .18s; }
+.vt-card:nth-child(5) { animation-delay: .24s; } .vt-card:nth-child(n+6) { animation-delay: .3s; }
+.anima > :nth-child(2), .anima .res-esq > :nth-child(2), .anima .res-dir > :nth-child(2) { animation-delay: .05s; }
+.anima > :nth-child(3), .anima .res-esq > :nth-child(3), .anima .res-dir > :nth-child(3) { animation-delay: .1s; }
+.anima > :nth-child(n+4), .anima .res-esq > :nth-child(n+4), .anima .res-dir > :nth-child(n+4) { animation-delay: .15s; }
+.anima .horarios .hora-btn, .horarios.anima .hora-btn { animation: entraZoom .35s cubic-bezier(.2, .8, .2, 1) both; }
+.horarios .hora-btn:nth-child(4n+2) { animation-delay: .03s; } .horarios .hora-btn:nth-child(4n+3) { animation-delay: .06s; } .horarios .hora-btn:nth-child(4n+4) { animation-delay: .09s; }
+
+/* horário livre: respira; escolhido: brilha */
+.hora-btn:not(.ocupado) { transition: transform .15s, box-shadow .2s, border-color .2s; }
+.hora-btn:not(.ocupado):hover { transform: translateY(-2px); border-color: var(--verde); box-shadow: 0 8px 22px rgba(var(--verde-rgb), .22); }
+.hora-btn.on { box-shadow: 0 0 0 1px var(--verde), 0 10px 28px rgba(var(--verde-rgb), .35); }
+
+/* cards com brilho que segue o mouse */
+.vt-card, .brilha { position: relative; overflow: hidden; }
+.vt-card::before, .brilha::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--verde-rgb), .16), transparent 60%); }
+.vt-card:hover::before, .brilha:hover::before { opacity: 1; }
+.vt-card:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.4), 0 0 0 1px rgba(var(--verde-rgb), .25); }
+.vt-card-topo img { transition: transform .4s cubic-bezier(.2, 1.4, .4, 1); }
+.vt-card:hover .vt-card-topo img { transform: rotate(-8deg) scale(1.06); }
+.vt-ver .i { transition: transform .2s; } .vt-card:hover .vt-ver .i { transform: translateX(4px); }
+
+/* botão verde com reflexo passando */
+.btn-verde { position: relative; overflow: hidden; }
+.btn-verde::before { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg); pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); animation: reflexo 4.5s 1.5s ease-in-out infinite; }
+@keyframes reflexo { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+
+/* palavra "reserve" com brilho de ouro */
+.vt-hero h1 em { background: linear-gradient(90deg, var(--ouro), #ffe27a, var(--ouro)); background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: ouro 5s linear infinite; }
+@keyframes ouro { to { background-position: -200% 0; } }
+
+/* estádio 3D atrás do título da vitrine */
+.vt-hero { position: relative; }
+.vt-hero > :not(.vt-3d) { position: relative; z-index: 1; }
+.vt-3d { position: absolute; z-index: 0; top: -80px; left: 50%; width: 100vw; height: calc(100% + 120px); transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity 1.2s;
+    -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 45%, transparent 100%); }
+.vt-3d.f3d-ok { opacity: .55; animation: none; }
+.vt-3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.vt-hero h1, .vt-hero .sub { text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.vt-hero .vt-busca { background: rgba(23, 27, 30, .82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+@media (min-width: 980px) {
+    .vt-hero { padding: 72px 0 40px; }
+    .vt-3d { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%), linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+    .vt-3d.f3d-ok { opacity: .8; }
+}
+
+/* login e cadastro do painel: estádio 3D de fundo */
+.fundo-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(120% 70% at 50% 0%, #10261a 0%, #0b1210 55%, #0a0d0f 100%); }
+.fundo-3d canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; animation: aparece 1.2s ease both; }
+.fundo-3d::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,13,15,0) 25%, rgba(10,13,15,.55) 55%, rgba(10,13,15,.92) 80%); }
+@media (min-width: 720px) { .fundo-3d::after { background: radial-gradient(50% 70% at 50% 55%, rgba(10,13,15,.75), rgba(10,13,15,.15) 75%); } }
+.entrada-tela { position: relative; z-index: 1; }
+.entrada-tela .logo { animation: entraZoom .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.entrada-tela .marca, .entrada-tela .slogan { text-shadow: 0 2px 18px rgba(0,0,0,.6); animation: entra .5s .1s ease both; }
+.entrada-tela .card { background: rgba(18, 22, 25, .86); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: entra .55s .15s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* camadas de comemoração (gol) — iguais às do app */
+.f3d-camada { position: fixed; inset: 0; z-index: 30000; opacity: 0; transition: opacity .3s ease; cursor: pointer;
+    background: radial-gradient(90% 70% at 50% 40%, rgba(16, 38, 26, .96), rgba(8, 11, 13, .98)); }
+.f3d-camada.f3d-entrou { opacity: 1; }
+.f3d-camada.f3d-saindo { opacity: 0; }
+.f3d-palco { position: absolute; inset: 0; }
+.f3d-palco canvas { width: 100% !important; height: 100% !important; display: block; }
+.f3d-texto { position: absolute; left: 0; right: 0; bottom: max(14vh, 90px); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; pointer-events: none; padding: 0 24px; }
+.f3d-texto b { font-size: clamp(44px, 15vw, 96px); font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #fff; text-shadow: 0 6px 40px rgba(20, 181, 81, .6); }
+.f3d-texto span { font-size: 1.1rem; color: rgba(238, 241, 243, .85); font-weight: 600; }
+.f3d-gol .f3d-texto { opacity: 0; transform: scale(.6); }
+.f3d-gol.f3d-marcou .f3d-texto { animation: f3dGol .6s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes f3dGol { to { opacity: 1; transform: none; } }
+.f3d-pular { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; height: 36px; padding: 0 14px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.35); color: var(--texto); font-weight: 600; cursor: pointer; }
+
+/* sucesso do pedido: o check pula */
+.sucesso-ic, .ok-ic { animation: entraZoom .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+
+/* agenda: células entram e reservas aparecem com brilho */
+.anima .grade tbody tr { animation: entra .4s cubic-bezier(.2, .8, .2, 1) both; }
+.celula { transition: transform .15s, box-shadow .2s, border-color .2s; }
+.celula.livre:hover { box-shadow: inset 0 0 0 1px rgba(var(--verde-rgb), .5), 0 0 18px rgba(var(--verde-rgb), .12); }
+.lateral-nav button { transition: background .2s, color .2s, transform .15s; }
+.lateral-nav button:hover { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

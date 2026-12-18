@@ -56,6 +56,11 @@
         if (!st.quadra || !dia.some((q) => q.quadraId === st.quadra)) st.quadra = dia[0] ? dia[0].quadraId : null;
         const q = dia.find((x) => x.quadraId === st.quadra);
         const livres = q ? q.slots.filter((s) => s.livre).length : 0;
+        // a página entra animada na primeira vez; ao trocar dia ou quadra, só os horários
+        const pub = $('pub'), anima = !st.animou ? 'tudo' : (st.ultimaEscolha !== st.data + st.quadra ? 'horas' : '');
+        st.animou = true; st.ultimaEscolha = st.data + st.quadra;
+        pub.classList.toggle('anima', anima === 'tudo');
+        clearTimeout(st.tAnima); st.tAnima = setTimeout(() => pub.classList.remove('anima'), 1000);
         $('pub').innerHTML = `
             <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
             <div class="res-grid"><div class="res-esq">
@@ -72,7 +77,7 @@
             </div><div class="res-dir">
             <p class="titulo-secao">Horários de ${A.dataBR(st.data)} <span class="acao" style="color:var(--texto-3);font-weight:600;">${livres} livre${livres === 1 ? '' : 's'}</span></p>
             ${!q || !q.slots.length ? `<div class="card vazio">${ic('cal')}<p>A arena não abre neste dia.</p></div>`
-                : `<div class="horarios">${q.slots.map((s) => `<button type="button" class="hora-btn ${s.livre ? '' : 'ocupado'} ${st.escolha && st.escolha.hora === s.hora && st.escolha.data === st.data && st.escolha.quadra === st.quadra ? 'on' : ''}" ${s.livre ? `data-hora="${s.hora}" data-preco="${s.preco}"` : 'disabled'}><b>${s.hora}</b><small>${s.livre ? R(s.preco) : 'ocupado'}</small></button>`).join('')}</div>`}
+                : `<div class="horarios ${anima === 'horas' ? 'anima' : ''}">${q.slots.map((s) => `<button type="button" class="hora-btn ${s.livre ? '' : 'ocupado'} ${st.escolha && st.escolha.hora === s.hora && st.escolha.data === st.data && st.escolha.quadra === st.quadra ? 'on' : ''}" ${s.livre ? `data-hora="${s.hora}" data-preco="${s.preco}"` : 'disabled'}><b>${s.hora}</b><small>${s.livre ? R(s.preco) : 'ocupado'}</small></button>`).join('')}</div>`}
             <div id="form-area"></div>
             ${a.whats ? `<p class="sub" style="text-align:center;margin-top:18px;">Dúvidas? <a href="${A.linkWhats(a.whats, 'Olá! Tenho uma dúvida sobre reservas.')}">Fale com a arena no WhatsApp</a></p>` : ''}
             </div></div>
@@ -122,6 +127,7 @@
             try { localStorage.setItem('arena_cliente', JSON.stringify({ nome: pedido.nome, fone: pedido.fone })); } catch (x) { /* ok */ }
             st.concluido = true;
             concluido(pedido);
+            if (window.ArenasFx) window.ArenasFx.gol('Pedido enviado para a ' + (st.arena.nome || 'arena') + '!');
         } catch (x) {
             btn.disabled = false; btn.removeAttribute('aria-busy');
             mostrarErro('Não consegui enviar agora. Confira a internet e tente de novo.');

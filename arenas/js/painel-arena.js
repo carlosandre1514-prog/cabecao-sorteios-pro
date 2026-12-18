@@ -29,6 +29,7 @@
     // ---------- utilidades de tela ----------
     function mostrar(qual) {
         ['carregando', 'tela-login', 'tela-criar', 'app'].forEach((id) => $(id).classList.toggle('hidden', id !== qual));
+        const f = $('fundo-3d'); if (f) f.classList.toggle('hidden', qual !== 'tela-login' && qual !== 'tela-criar');
     }
     let tToast = 0;
     function toast(msg, tipo) {
@@ -119,6 +120,7 @@
                     await fb.gravar('arenas/' + id, arena);
                     await fb.gravar('arenas_de/' + st.user.uid + '/' + id, true);
                     ocupado($('cr-ok'), false);
+                    if (window.ArenasFx) window.ArenasFx.gol('Sua arena está no ar!');
                     return abrirArena(id);
                 } catch (er) { if (!/permission/i.test(String(er && (er.code || er.message)))) { ocupado($('cr-ok'), false); return erro(erroTxt(er)); } }
             }
@@ -137,6 +139,7 @@
         st.parar.push(fb.ouvir(caminho('arenas_pedidos'), (v) => { st.pedidos = v || {}; desenharBadge(); if (st.aba === 'pedidos') desenhar(); }));
         ouvirDia();
         mostrar('app');
+        const c = $('conteudo'); c.classList.add('anima'); setTimeout(() => c.classList.remove('anima'), 1200);
     }
     function ouvirDia() {
         if (st.pararDia) st.pararDia();
@@ -173,6 +176,9 @@
         document.querySelectorAll('.nav-in [data-aba], .lateral-nav [data-aba]').forEach((x) => x.classList.toggle('on', x.dataset.aba === aba));
         window.scrollTo(0, 0);
         desenharTopo(); desenhar();
+        // as telas entram com animação só ao trocar de aba (não a cada atualização do banco)
+        const c = $('conteudo'); c.classList.remove('anima'); void c.offsetWidth; c.classList.add('anima');
+        clearTimeout(irParaAba.t); irParaAba.t = setTimeout(() => c.classList.remove('anima'), 900);
     }
     document.querySelectorAll('.nav-in, .lateral-nav').forEach((m) => m.addEventListener('click', (e) => { const b = e.target.closest('[data-aba]'); if (b) irParaAba(b.dataset.aba); }));
     $('btn-link').addEventListener('click', compartilharLink);
