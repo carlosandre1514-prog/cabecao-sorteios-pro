@@ -117,6 +117,9 @@ public class MainActivity extends Activity {
     void abrirFora(String url) {
         try {
             Intent i = url.startsWith("intent:") ? Intent.parseUri(url, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            // segurança: um link "intent:" não escolhe qual tela de outro app abrir (só links públicos)
+            i.setComponent(null);
+            i.setSelector(null);
             i.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(i);
         } catch (Exception e) {

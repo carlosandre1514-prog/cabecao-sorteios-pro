@@ -22,6 +22,7 @@
     function abrirImagem(arquivo) {
         return new Promise((ok, falha) => {
             if (!arquivo || !/^image\//.test(arquivo.type || 'image/')) { falha(new Error('não é imagem')); return; }
+            if (arquivo.size > 15 * 1024 * 1024) { falha(new Error('imagem muito grande (máx. 15 MB)')); return; }
             const leitor = new FileReader();
             leitor.onerror = falha;
             leitor.onload = () => {

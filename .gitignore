@@ -10,3 +10,11 @@ android/app/assinatura.jks
 android/local.properties
 *.jks
 *.keystore
+
+# segredos: nunca no GitHub
+.env
+.env.*
+*.pem
+*service-account*.json
+*-firebase-adminsdk-*.json
+.dev.vars

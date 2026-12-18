@@ -9,8 +9,8 @@
     <meta name="theme-color" content="#0f1214">
     <script>if (/CabecaoApp\//.test(navigator.userAgent || '')) document.documentElement.classList.add('no-app');</script>
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=41239dbf95">
-    <link rel="stylesheet" href="css/base.css?v=41239dbf95">
+    <link rel="stylesheet" href="css/style.css?v=33e31d1ab7">
+    <link rel="stylesheet" href="css/base.css?v=33e31d1ab7">
 </head>
 <body data-aba="tab-jogadores">
     <!-- ÍCONES (um traço só, 24px). Uso: <svg class="i"><use href="#i-nome"/></svg> -->
@@ -295,6 +295,14 @@
                     <button type="button" class="btn btn-secondary" id="adm-ver">Ver plano atual</button>
                     <button type="button" class="btn btn-primary" id="adm-liberar">Liberar Pro</button>
                 </div>
+            </div>
+            <p class="lista-rotulo">Cabeção Arenas <span class="adm-arenas-badge hidden" id="adm-arenas-badge"></span></p>
+            <div class="card" id="adm-arenas">
+                <p class="dica-painel">Arenas cadastradas. Só as aprovadas aparecem na vitrine e recebem pedidos dos clientes.</p>
+                <div class="adm-arenas-filtro" role="tablist">
+                    <button type="button" class="on" data-filtro="esperando">Esperando</button><button type="button" data-filtro="aprovadas">Aprovadas</button><button type="button" data-filtro="todas">Todas</button>
+                </div>
+                <div id="adm-arenas-lista" class="adm-arenas-lista"><p class="dica">Carregando…</p></div>
             </div>
             <div class="card hidden" id="adm-proteger">
                 <h2>Seu e-mail está público</h2>
@@ -727,17 +735,17 @@
     </script>
     <!-- ordem importa: logica -> remoto -> auth -> app -> monetizacao -->
     <link rel="modulepreload" href="js/vendor/three.module.min.js">
-    <script type="module" src="js/futebol3d.js?v=41239dbf95"></script>
-    <script src="js/painel.js?v=41239dbf95"></script>
-    <script src="js/logica.js?v=41239dbf95"></script>
-    <script src="js/ui.js?v=41239dbf95"></script>
-    <script src="js/apito.js?v=41239dbf95"></script>
-    <script src="js/remoto.js?v=41239dbf95"></script>
-    <script src="js/auth.js?v=41239dbf95"></script>
-    <script src="js/app.js?v=41239dbf95"></script>
-    <script src="js/monetizacao.js?v=41239dbf95"></script>
-    <script src="js/metricas.js?v=41239dbf95"></script>
-    <script src="js/imagem-times.js?v=41239dbf95"></script>
+    <script type="module" src="js/futebol3d.js?v=33e31d1ab7"></script>
+    <script src="js/painel.js?v=33e31d1ab7"></script>
+    <script src="js/logica.js?v=33e31d1ab7"></script>
+    <script src="js/ui.js?v=33e31d1ab7"></script>
+    <script src="js/apito.js?v=33e31d1ab7"></script>
+    <script src="js/remoto.js?v=33e31d1ab7"></script>
+    <script src="js/auth.js?v=33e31d1ab7"></script>
+    <script src="js/app.js?v=33e31d1ab7"></script>
+    <script src="js/monetizacao.js?v=33e31d1ab7"></script>
+    <script src="js/metricas.js?v=33e31d1ab7"></script>
+    <script src="js/imagem-times.js?v=33e31d1ab7"></script>
     <script>
         // Funciona sem internet: guarda o app no aparelho (sw.js)
         if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

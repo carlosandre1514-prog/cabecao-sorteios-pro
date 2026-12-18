@@ -1,0 +1,180 @@
+// =====================================================================
+// reservar.js — página pública de reservas de uma arena (reservar.html?a=<id>)
+// O cliente vê só "livre" ou "ocupado" (nunca o nome de quem reservou), escolhe o horário e manda o
+// pedido; a arena confirma pelo painel. Depois ele pode avisar no WhatsApp e já pagar no Pix.
+// =====================================================================
+(function () {
+    'use strict';
+    const A = window.Agenda;
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const R = A.reais;
+    const ic = (n, c = '') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
+    const id = (new URLSearchParams(location.search).get('a') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    const st = { arena: null, data: A.agoraLocal().data, quadra: null, ocupacao: {}, fixasPub: {}, escolha: null, pararDia: null };
+    let fb = null, tToast = 0;
+    const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.add('hidden'), 3000); };
+    const legal = `<p class="legal-pub"><a href="index.html">Cabeção Arenas: todas as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>`;
+    const aviso = (titulo, msg) => { $('pub').innerHTML = `<div class="entrada-tela" style="min-height:70vh"><img src="../img/icon-192.png" class="logo" alt=""><h1 class="marca" style="font-size:1.4rem">${titulo}</h1><p class="slogan">${msg}</p></div>${legal}`; };
+
+    function iniciar() {
+        fb = window.fb;
+        if (!id) return aviso('Link incompleto', 'Peça para a arena mandar o link de reservas de novo.');
+        fb.ouvir('arenas/' + id, (a) => {
+            if (!a) return aviso('Arena não encontrada', 'Confira o link com a arena.');
+            const primeira = !st.arena;
+            st.arena = a;
+            document.title = 'Reservar · ' + a.nome;
+            if (primeira) {
+                // a arena só recebe pedidos depois de aprovada pelo Cabeção Arenas
+                fb.ouvir('arenas_aprovadas/' + id, (v) => { st.aprovada = !!v; chaveTela = ''; desenhar(); });
+                fb.ouvir('arenas_fixas_pub/' + id, (v) => { st.fixasPub = v || {}; desenhar(); });
+                ouvirDia();
+            }
+            desenhar();
+        });
+    }
+    function ouvirDia() {
+        if (st.pararDia) st.pararDia();
+        st.ocupacao = {};
+        st.pararDia = fb.ouvir('arenas_ocupacao/' + id + '/' + st.data, (v) => { st.ocupacao = v || {}; desenhar(); });
+    }
+
+    // redesenha só quando algo mudou, sem perder o que a pessoa está digitando no formulário
+    let chaveTela = '';
+    function desenhar() {
+        const a = st.arena; if (!a || st.concluido || st.aprovada === undefined) return;
+        const chave = JSON.stringify([a, st.data, st.quadra, st.ocupacao, st.fixasPub, st.escolha, A.agoraLocal().minuto]);
+        if (chave === chaveTela && $('pub').querySelector('.dias')) return;
+        chaveTela = chave;
+        const digitado = {};
+        ['pd-nome', 'pd-fone', 'pd-obs'].forEach((k) => { const el = $(k); if (el) digitado[k] = el.value; });
+        if (!st.aprovada) {
+            chaveTela = '';
+            return aviso(esc(a.nome), 'Esta arena ainda está sendo liberada pelo Cabeção Arenas. Enquanto isso, reserve direto com a arena' + (a.whats ? `: <a href="${A.linkWhats(a.whats, 'Olá! Quero reservar um horário.')}">WhatsApp</a>` : '.'));
+        }
+        if (a.aceitaPedidos === false) {
+            return aviso(esc(a.nome), 'As reservas pelo link estão fechadas no momento. Fale com a arena' + (a.whats ? `: <a href="${A.linkWhats(a.whats, 'Olá! Quero reservar um horário.')}">WhatsApp</a>` : '.'));
+        }
+        const hoje = A.agoraLocal().data, max = Number(a.diasAntecedencia) || 14;
+        const dias = []; for (let i = 0; i <= max; i++) dias.push(A.somarDias(hoje, i));
+        const dia = A.livresPublico({ arena: a, data: st.data, ocupacao: st.ocupacao, fixasPub: st.fixasPub });
+        if (!st.quadra || !dia.some((q) => q.quadraId === st.quadra)) st.quadra = dia[0] ? dia[0].quadraId : null;
+        const q = dia.find((x) => x.quadraId === st.quadra);
+        const livres = q ? q.slots.filter((s) => s.livre).length : 0;
+        // a página entra animada na primeira vez; ao trocar dia ou quadra, só os horários
+        const pub = $('pub'), anima = !st.animou ? 'tudo' : (st.ultimaEscolha !== st.data + st.quadra ? 'horas' : '');
+        st.animou = true; st.ultimaEscolha = st.data + st.quadra;
+        pub.classList.toggle('anima', anima === 'tudo');
+        clearTimeout(st.tAnima); st.tAnima = setTimeout(() => pub.classList.remove('anima'), 1000);
+        $('pub').innerHTML = `
+            <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
+            <div class="res-grid"><div class="res-esq">
+            <div class="hero-arena" style="margin-top:12px;">
+                <img src="${esc(a.logo || '../img/icon-192.png')}" alt="">
+                <div><h1>${esc(a.nome)}</h1><p class="sub">${ic('pin', 'i-sm')} ${esc([a.endereco, a.cidade].filter(Boolean).join(' · ') || 'Reserve seu horário')}</p></div>
+            </div>
+            <p class="titulo-secao">Escolha o dia</p>
+            <div class="dias">${dias.map((d) => {
+                const fechado = !A.horariosDoDia((a.funcionamento || {})[A.diaSemana(d)], a.duracao).length;
+                return `<button type="button" class="dia ${d === st.data ? 'on' : ''} ${fechado ? 'fechado' : ''}" data-data="${d}"><small>${d === hoje ? 'hoje' : A.DIAS[A.diaSemana(d)]}</small><b>${d.slice(8)}</b></button>`;
+            }).join('')}</div>
+            ${dia.length > 1 ? `<p class="titulo-secao">Quadra</p><div class="chips" style="margin-top:0;">${dia.map((x) => `<button type="button" class="chip ${x.quadraId === st.quadra ? 'on' : ''}" data-quadra="${esc(x.quadraId)}">${esc(x.quadraNome)}${x.tipo ? ' · ' + esc(x.tipo) : ''}</button>`).join('')}</div>` : ''}
+            </div><div class="res-dir">
+            <p class="titulo-secao">Horários de ${A.dataBR(st.data)} <span class="acao" style="color:var(--texto-3);font-weight:600;">${livres} livre${livres === 1 ? '' : 's'}</span></p>
+            ${!q || !q.slots.length ? `<div class="card vazio">${ic('cal')}<p>A arena não abre neste dia.</p></div>`
+                : `<div class="horarios ${anima === 'horas' ? 'anima' : ''}">${q.slots.map((s) => `<button type="button" class="hora-btn ${s.livre ? '' : 'ocupado'} ${st.escolha && st.escolha.hora === s.hora && st.escolha.data === st.data && st.escolha.quadra === st.quadra ? 'on' : ''}" ${s.livre ? `data-hora="${s.hora}" data-preco="${s.preco}"` : 'disabled'}><b>${s.hora}</b><small>${s.livre ? R(s.preco) : 'ocupado'}</small></button>`).join('')}</div>`}
+            <div id="form-area"></div>
+            ${a.whats ? `<p class="sub" style="text-align:center;margin-top:18px;">Dúvidas? <a href="${A.linkWhats(a.whats, 'Olá! Tenho uma dúvida sobre reservas.')}">Fale com a arena no WhatsApp</a></p>` : ''}
+            </div></div>
+            ${legal}`;
+        const c = $('pub');
+        c.querySelectorAll('[data-data]').forEach((b) => b.onclick = () => { st.data = b.dataset.data; st.escolha = null; ouvirDia(); desenhar(); });
+        c.querySelectorAll('[data-quadra]').forEach((b) => b.onclick = () => { st.quadra = b.dataset.quadra; st.escolha = null; desenhar(); });
+        c.querySelectorAll('[data-hora]').forEach((b) => b.onclick = () => { st.escolha = { data: st.data, quadra: st.quadra, hora: b.dataset.hora, valor: Number(b.dataset.preco) }; desenhar(); });
+        const on = c.querySelector('.dia.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+        if (st.escolha && st.escolha.data === st.data) {
+            // o horário escolhido acabou de ser ocupado por outra pessoa?
+            if (st.ocupacao[A.chaveSlot(st.escolha.quadra, st.escolha.hora)]) { st.escolha = null; toast('Esse horário acabou de ser reservado. Escolha outro.'); return desenhar(); }
+            desenharFormulario(Object.keys(digitado).length > 0);
+            Object.entries(digitado).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+        }
+    }
+
+    function desenharFormulario(semRolar) {
+        const e = st.escolha, a = st.arena, qn = ((a.quadras || {})[e.quadra] || {}).nome || '';
+        let salvo = {}; try { salvo = JSON.parse(localStorage.getItem('arena_cliente') || '{}'); } catch (x) { /* ok */ }
+        $('form-area').innerHTML = `
+            <div class="card" style="margin-top:16px;border-color:rgba(20,181,81,.45);">
+                <h2>${A.dataBR(e.data, true)} às ${e.hora}</h2>
+                <p class="sub">${esc(qn)} · ${R(e.valor)}</p>
+                <div class="campo"><label for="pd-nome">Seu nome</label><input id="pd-nome" maxlength="60" autocomplete="name" value="${esc(salvo.nome || '')}"></div>
+                <div class="campo"><label for="pd-fone">Seu WhatsApp</label><input id="pd-fone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(88) 99999-9999" value="${esc(salvo.fone || '')}"></div>
+                <div class="campo"><label for="pd-obs">Recado (opcional)</label><input id="pd-obs" maxlength="200" placeholder="Ex.: somos 10, precisamos de bola"></div>
+                <p class="aviso-publico">Seu nome e WhatsApp vão só para a ${esc(a.nome)}, para confirmar a reserva. Ninguém mais vê. <a href="../politica-privacidade.html">Privacidade</a></p>
+                <div id="pd-erro" class="erro hidden" role="alert"></div>
+                <div class="btns"><button type="button" class="btn btn-verde" id="pd-ok">Pedir reserva</button></div>
+            </div>`;
+        if (!semRolar) $('form-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $('pd-ok').onclick = enviar;
+    }
+
+    async function enviar() {
+        const e = st.escolha, a = st.arena, btn = $('pd-ok');
+        const pedido = { data: e.data, quadra: e.quadra, hora: e.hora, nome: $('pd-nome').value.trim().replace(/\s+/g, ' '), fone: A.normalizarFone($('pd-fone').value), valor: e.valor, em: Date.now() };
+        const obs = $('pd-obs').value.trim(); if (obs) pedido.obs = obs.slice(0, 200);
+        const erro = A.validarPedido({ ...pedido, fone: $('pd-fone').value }, a);
+        const mostrarErro = (m) => { const el = $('pd-erro'); el.textContent = m; el.classList.remove('hidden'); };
+        if (erro) return mostrarErro(erro);
+        if (st.ocupacao[A.chaveSlot(e.quadra, e.hora)]) return mostrarErro('Esse horário acabou de ser reservado. Escolha outro.');
+        btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+        try {
+            // login anônimo + pedido e "último pedido" gravados juntos: as regras recusam outro em menos de 20 s
+            const u = await fb.anonimo();
+            pedido.uid = u.uid;
+            await fb.mudarVarios({ ['arenas_pedidos/' + id + '/' + A.idNovo()]: pedido, ['arenas_limite/' + u.uid]: fb.agora() });
+            try { localStorage.setItem('arena_cliente', JSON.stringify({ nome: pedido.nome, fone: pedido.fone })); } catch (x) { /* ok */ }
+            st.concluido = true;
+            concluido(pedido);
+            if (window.ArenasFx) window.ArenasFx.gol('Pedido enviado para a ' + (st.arena.nome || 'arena') + '!');
+        } catch (x) {
+            btn.disabled = false; btn.removeAttribute('aria-busy');
+            delete pedido.uid;
+            mostrarErro(/permission|denied/i.test(String((x && (x.code || x.message)) || ''))
+                ? 'Espere alguns segundos antes de mandar outro pedido e tente de novo.'
+                : 'Não consegui enviar agora. Confira a internet e tente de novo.');
+        }
+    }
+
+    function concluido(p) {
+        const a = st.arena;
+        let pix = '';
+        // Pix copia e cola com o valor do horário (a chave já foi conferida no painel, com o tipo)
+        if (a.pix && a.pix.chave && a.pix.tipo && window.Logica && Logica.montarPix) {
+            try {
+                const chave = Logica.normalizarChavePix(a.pix.tipo, a.pix.chave);
+                const cidade = String(a.cidade || 'BRASIL').split('/')[0];
+                pix = chave ? Logica.montarPix({ chave, nome: a.pix.nome || a.nome, cidade, valor: p.valor, txid: 'RESERVA' + p.data.replace(/-/g, '') + p.hora.replace(':', '') }) : '';
+            } catch (x) { pix = ''; }
+        }
+        $('pub').innerHTML = `
+            <div class="entrada-tela" style="min-height:auto;padding-top:max(40px, env(safe-area-inset-top));">
+                <div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(20,181,81,.18);color:#7fe04a;">${ic('check')}</div>
+                <h1 class="marca" style="font-size:1.5rem;">Pedido enviado!</h1>
+                <p class="slogan">${A.dataBR(p.data, true)} às ${esc(p.hora)} · ${esc(((a.quadras || {})[p.quadra] || {}).nome || '')}<br>A ${esc(a.nome)} vai confirmar pelo WhatsApp.</p>
+                <div class="card" style="text-align:left;">
+                    ${a.whats ? `<a class="btn btn-zap" href="${A.linkWhats(a.whats, A.textoPedidoCliente(a, p))}" target="_blank" rel="noopener">${ic('zap')}Avisar a arena no WhatsApp</a>` : ''}
+                    ${pix ? `<p class="titulo-secao" style="margin-top:16px;">Quer já deixar pago? Pix de ${R(p.valor)}</p>
+                        <div class="pix-box" id="pix-txt">${esc(pix)}</div>
+                        <div class="btns"><button type="button" class="btn btn-ouro" id="pix-copiar">${ic('copy')}Copiar Pix copia e cola</button></div>
+                        <p class="aviso-publico">Para ${esc(a.pix.nome || a.nome)}. Mande o comprovante para a arena no WhatsApp.</p>` : ''}
+                </div>
+                <p style="margin-top:14px;"><button type="button" class="link-btn" id="outro">Reservar outro horário</button></p>
+            </div>${legal}`;
+        const cp = $('pix-copiar');
+        if (cp) cp.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(pix) : Promise.reject()).then(() => toast('Pix copiado! Cole no app do seu banco.')).catch(() => toast('Segure o código acima para copiar'));
+        $('outro').onclick = () => { st.escolha = null; st.concluido = false; chaveTela = ''; desenhar(); };
+    }
+
+    if (window.fb) iniciar(); else window.addEventListener('fb-pronto', iniciar, { once: true });
+})();

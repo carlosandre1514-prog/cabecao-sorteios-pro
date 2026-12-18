@@ -945,3 +945,17 @@ html.no-app *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .perfil-tela .drawer-profile-icon { width: 96px; height: 96px; }
 .perfil-tela .perfil-dados { align-items: center; }
 #tab-rachas { gap: var(--e-3); }
+
+/* ---------- Painel do admin: aprovação das arenas (Cabeção Arenas) ---------- */
+.adm-arenas-badge { margin-left: 6px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; background: var(--c-ouro); color: #231b05; }
+.adm-arenas-filtro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 10px 0 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--c-linha); }
+.adm-arenas-filtro button { height: 34px; border: 0; border-radius: 9px; background: none; color: var(--c-texto-2); font-weight: 650; font-size: var(--t-sm); cursor: pointer; }
+.adm-arenas-filtro button.on { background: var(--c-sup-3); color: var(--c-texto); }
+.adm-arenas-lista { display: grid; }
+.adm-arena { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--c-linha); }
+.adm-arena:last-child { border-bottom: 0; }
+.adm-arena-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.adm-arena-txt b { font-size: var(--t-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-arena-txt small { color: var(--c-texto-2); font-size: var(--t-xs); }
+.adm-arena-txt a { color: var(--c-destaque); }
+.adm-arena .btn { width: auto; flex: none; min-height: 38px; height: 38px; padding: 0 14px; font-size: var(--t-sm); }

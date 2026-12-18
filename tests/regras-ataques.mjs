@@ -1,0 +1,167 @@
+// Ataques do vídeo/imagem de segurança contra database.rules.json, no emulador do Firebase.
+// Como rodar (num computador com Node e Java; não entra no npm test):
+//   npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
+//   npx firebase emulators:exec --only database --project demo-cabecao "node tests/regras-ataques.mjs"
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { ref, set, get, update, serverTimestamp } from 'firebase/database';
+import fs from 'fs';
+
+const env = await initializeTestEnvironment({
+    projectId: 'demo-cabecao',
+    database: { host: '127.0.0.1', port: 9000, rules: fs.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8') }
+});
+const ADM = 'dono@exemplo.com';
+let ok = 0, falhou = 0;
+async function t(nome, fn) {
+    try { await fn(); ok++; console.log('✅', nome); } catch (e) { falhou++; console.log('❌', nome, '\n   ', e.message.split('\n')[0]); }
+}
+const db = (uid, token) => (uid ? env.authenticatedContext(uid, token) : env.unauthenticatedContext()).database();
+const semRegras = (fn) => env.withSecurityRulesDisabled((c) => fn(c.database()));
+
+await env.clearDatabase();
+await semRegras(async (d) => {
+    await set(ref(d, 'admin/email'), ADM);
+    await set(ref(d, 'configuracoes/monetizacao/preco_mensal'), 9.9);
+    await set(ref(d, 'presenca/ABCDEFGH'), { dono: 'org', aberta: true, respostas: { antigo: { status: 'vou', em: 1 } } });
+    await set(ref(d, 'arenas/gol'), { dono: 'donoArena', nome: 'Gol', aceitaPedidos: true, quadras: { q1: { nome: 'Q1' } } });
+    await set(ref(d, 'arenas_aprovadas/gol'), { em: 1 });
+    await set(ref(d, 'arenas_reservas/gol/2027-01-01/x'), { nome: 'Cliente', fone: '88999999999' });
+});
+
+// ---------- /admin, admin no cadastro, Premium sem pagar ----------
+await t('estranho não lê admin/ nem métricas nem suporte', async () => {
+    await assertFails(get(ref(db('hacker', { email: 'h@x.com' }), 'admin')));
+    await assertFails(get(ref(db('hacker'), 'metricas')));
+    await assertFails(get(ref(db('hacker'), 'suporte')));
+    await assertFails(get(ref(db(null), 'admin/email')));
+});
+await t('Premium sem pagar: usuário não grava o próprio plano nem renova o teste', async () => {
+    await assertFails(set(ref(db('u1'), 'planos/u1'), { ativo: true, ate: 9e12 }));
+    await assertSucceeds(set(ref(db('u1'), 'testes/u1'), { inicio: serverTimestamp() }));
+    await assertFails(set(ref(db('u1'), 'testes/u1'), { inicio: serverTimestamp() }));
+    await assertFails(set(ref(db('u1'), 'testes/u1'), null));
+});
+await t('mudar o preço: usuário comum não mexe em configuracoes', async () => {
+    await assertFails(set(ref(db('u1', { email: 'u1@x.com' }), 'configuracoes/monetizacao/preco_mensal'), 0.01));
+});
+await t('admin no cadastro: ninguém se coloca como admin', async () => {
+    await assertFails(set(ref(db('hacker', { email: 'h@x.com' }), 'admin/uid'), 'hacker'));
+    await assertFails(set(ref(db('hacker', { email: 'h@x.com' }), 'admin/email'), 'h@x.com'));
+});
+await t('admin de verdade: o app prende o admin ao uid dele', async () => {
+    const d = db('admReal', { email: ADM });
+    await assertFails(update(ref(d), { 'admin/uid': 'outroUid' }));        // só pode prender a si mesmo
+    await assertSucceeds(update(ref(d), { 'admin/uid': 'admReal', 'admin/email': ADM, 'configuracoes/admin_email': null }));
+    await assertSucceeds(set(ref(d, 'planos/u9'), { ativo: true, ate: 1 }));
+});
+await t('depois de preso: outra conta com o MESMO e-mail não vira admin', async () => {
+    const d = db('impostor', { email: ADM });
+    await assertFails(set(ref(d, 'planos/impostor'), { ativo: true, ate: 9e12 }));
+    await assertFails(get(ref(d, 'admin')));
+    await assertFails(set(ref(d, 'admin/uid'), 'impostor'));
+});
+
+// ---------- trocar o ID na URL / banco de dados aberto ----------
+await t('trocar o ID: dados de outra pessoa ou de outra arena ficam fechados', async () => {
+    await assertFails(get(ref(db('u2'), 'usuarios/u1')));
+    await assertFails(set(ref(db('u2'), 'usuarios/u1/x'), 1));
+    await assertFails(get(ref(db('u2'), 'arenas_reservas/gol')));
+    await assertFails(get(ref(db(null), 'arenas_reservas/gol')));
+    await assertFails(get(ref(db('u2'), 'arenas_pedidos/gol')));
+    await assertFails(get(ref(db('u2'), 'pagamentos_asaas')));
+    await assertFails(get(ref(db(null), 'arenas')));
+    await assertFails(get(ref(db(null), '/')));
+});
+await t('Pix pago: ninguém grava pagamento nem plano (só o robô do servidor)', async () => {
+    await assertFails(set(ref(db('u1'), 'pagamentos_asaas/pay_1'), { uid: 'u1' }));
+    await assertFails(set(ref(db('u1'), 'presenca/ABCDEFGH/pagos/antigo'), true));
+});
+
+// ---------- lista de presença ----------
+await t('presença: sem login não responde', async () => {
+    await assertFails(set(ref(db(null), 'presenca/ABCDEFGH/respostas/zeca'), { status: 'vou', em: 1 }));
+});
+await t('presença: cada celular responde a sua; outro não muda', async () => {
+    await assertSucceeds(set(ref(db('celA'), 'presenca/ABCDEFGH/respostas/zeca'), { status: 'vou', em: 1, uid: 'celA' }));
+    await assertSucceeds(set(ref(db('celA'), 'presenca/ABCDEFGH/respostas/zeca'), { status: 'nao', em: 2, uid: 'celA' }));
+    await assertFails(set(ref(db('celB'), 'presenca/ABCDEFGH/respostas/zeca'), { status: 'vou', em: 3, uid: 'celB' }));
+    await assertFails(set(ref(db('celB'), 'presenca/ABCDEFGH/respostas/zeca'), { status: 'vou', em: 3, uid: 'celA' }));
+    await assertFails(set(ref(db('celB'), 'presenca/ABCDEFGH/respostas/zeca'), null));
+    await assertFails(set(ref(db('celB'), 'presenca/ABCDEFGH/respostas/novo'), { status: 'vou', em: 3 }));
+    await assertSucceeds(update(ref(db('celA'), 'presenca/ABCDEFGH/respostas/zeca'), { paguei: 5, uid: 'celA' }));
+    await assertFails(update(ref(db('celB'), 'presenca/ABCDEFGH/respostas/zeca'), { paguei: 5, uid: 'celB' }));
+});
+await t('presença: campo estranho (script) é recusado', async () => {
+    await assertFails(set(ref(db('celC'), 'presenca/ABCDEFGH/respostas/c1'), { status: 'vou', em: 1, uid: 'celC', x: '<img onerror=alert(1)>' }));
+    await assertFails(set(ref(db('celC'), 'presenca/ABCDEFGH/respostas/c1'), { status: '<script>', em: 1, uid: 'celC' }));
+});
+await t('presença: quem o organizador tirou não se recoloca', async () => {
+    await assertSucceeds(update(ref(db('org'), 'presenca/ABCDEFGH/respostas/zeca'), { removido: true }));
+    await assertFails(set(ref(db('celA'), 'presenca/ABCDEFGH/respostas/zeca'), { status: 'vou', em: 9, uid: 'celA' }));
+    await assertFails(update(ref(db('celA'), 'presenca/ABCDEFGH/respostas/zeca'), { removido: false, uid: 'celA' }));
+    await assertSucceeds(update(ref(db('org'), 'presenca/ABCDEFGH/respostas/zeca'), { removido: false }));
+});
+await t('presença: estranho não muda limite, dono nem pagos da lista', async () => {
+    await assertFails(set(ref(db('celA'), 'presenca/ABCDEFGH/limite'), 200));
+    await assertFails(set(ref(db('celA'), 'presenca/ABCDEFGH/dono'), 'celA'));
+    await assertFails(set(ref(db('celA'), 'presenca/ABCDEFGH'), null));
+});
+
+// ---------- arenas ----------
+const pedido = (uid, extra) => Object.assign({ data: '2027-01-01', quadra: 'q1', hora: '20:00', nome: 'Zé', fone: '88999999999', em: 1, uid }, extra);
+await t('pedido: sem login não envia', async () => {
+    await assertFails(set(ref(db(null), 'arenas_pedidos/gol/p0'), pedido('x')));
+});
+await t('pedido: 1 a cada 20 s por celular (contra spam)', async () => {
+    const d = db('anon1');
+    await assertSucceeds(update(ref(d), { 'arenas_pedidos/gol/p1': pedido('anon1'), 'arenas_limite/anon1': serverTimestamp() }));
+    await assertFails(update(ref(d), { 'arenas_pedidos/gol/p2': pedido('anon1'), 'arenas_limite/anon1': serverTimestamp() }));
+    await assertFails(set(ref(d, 'arenas_pedidos/gol/p3'), pedido('anon1')));                       // sem o limite junto
+    await assertFails(set(ref(d, 'arenas_limite/anon1'), 1));                                         // forjar o horário
+    await assertFails(update(ref(db('anon2')), { 'arenas_pedidos/gol/p4': pedido('anon1'), 'arenas_limite/anon2': serverTimestamp() }));  // uid de outro
+});
+await t('pedido: não apaga nem altera o pedido dos outros', async () => {
+    await assertFails(set(ref(db('anon3'), 'arenas_pedidos/gol/p1'), null));
+    await assertFails(update(ref(db('anon3')), { 'arenas_pedidos/gol/p1': pedido('anon3'), 'arenas_limite/anon3': serverTimestamp() }));
+});
+await t('pedido: quadra inexistente, telefone e campos estranhos recusados', async () => {
+    await assertFails(update(ref(db('anon4')), { 'arenas_pedidos/gol/p5': pedido('anon4', { quadra: 'nao-existe' }), 'arenas_limite/anon4': serverTimestamp() }));
+    await assertFails(update(ref(db('anon5')), { 'arenas_pedidos/gol/p6': pedido('anon5', { fone: '<b>' }), 'arenas_limite/anon5': serverTimestamp() }));
+    await assertFails(update(ref(db('anon6')), { 'arenas_pedidos/gol/p7': pedido('anon6', { script: 'x' }), 'arenas_limite/anon6': serverTimestamp() }));
+});
+await t('arena: estranho não mexe na arena, aprovação nem vitrine', async () => {
+    await assertFails(set(ref(db('hacker'), 'arenas/gol/nome'), 'Hackeada'));
+    await assertFails(set(ref(db('hacker'), 'arenas/gol/dono'), 'hacker'));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/dono'), 'outro'));
+    await assertFails(set(ref(db('donoArena'), 'arenas_aprovadas/gol'), { em: 1 }));
+    await assertFails(set(ref(db('hacker'), 'arenas_vitrine/gol'), { nome: 'x', quadras: 1, precoMin: 1 }));
+});
+await t('arena: dono não injeta script por quadra, WhatsApp ou logo', async () => {
+    const d = db('donoArena');
+    await assertFails(set(ref(d, 'arenas/gol/quadras/"><img src=x onerror=alert(1)>'), { nome: 'x' }));
+    await assertFails(set(ref(d, 'arenas/gol/whats'), '"><script>'));
+    await assertFails(set(ref(d, 'arenas/gol/logo'), 'javascript:alert(1)'));
+    await assertSucceeds(set(ref(d, 'arenas/gol/whats'), '88999999999'));
+    await assertSucceeds(set(ref(d, 'arenas/gol/whats'), ''));
+    await assertSucceeds(set(ref(d, 'arenas/gol/quadras/q9abc'), { nome: 'Q9' }));
+    await assertSucceeds(set(ref(d, 'arenas_reservas/gol/2027-01-02/r1'), { nome: 'Cliente' }));
+});
+await t('suporte: mensagem gigante ou em nome de outro é recusada', async () => {
+    await assertFails(set(ref(db('u1'), 'suporte/m1'), { texto: 'x'.repeat(1001), em: 1, uid: 'u1' }));
+    await assertFails(set(ref(db('u1'), 'suporte/m2'), { texto: 'oi', em: 1, uid: 'u2' }));
+    await assertSucceeds(set(ref(db('u1'), 'suporte/m3'), { texto: 'oi', em: 1, uid: 'u1', de: 'Zé' }));
+});
+await t('placar ao vivo: só o dono do código muda', async () => {
+    await assertSucceeds(set(ref(db('org'), 'ao_vivo/QWERTYUI'), { dono: 'org', placar: 1 }));
+    await assertFails(set(ref(db('hacker'), 'ao_vivo/QWERTYUI'), { dono: 'hacker', placar: 9 }));
+    await assertFails(set(ref(db(null), 'ao_vivo/QWERTYUI/placar'), 9));
+});
+await t('métricas: só soma 1 (não dá para zerar nem inflar de vez)', async () => {
+    await assertSucceeds(set(ref(db(null), 'metricas/2027-01-01/visita'), 1));
+    await assertFails(set(ref(db(null), 'metricas/2027-01-01/visita'), 1000));
+    await assertFails(set(ref(db(null), 'metricas/2027-01-01/visita'), null));
+});
+
+console.log(`\n${ok} passaram, ${falhou} falharam`);
+await env.cleanup();
+process.exit(falhou ? 1 : 0);

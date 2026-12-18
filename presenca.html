@@ -10,8 +10,8 @@
     <link rel="icon" type="image/png" href="img/icon-192.png">
     <meta name="theme-color" content="#0f1214">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=41239dbf95">
-    <link rel="stylesheet" href="css/base.css?v=41239dbf95">
+    <link rel="stylesheet" href="css/style.css?v=33e31d1ab7">
+    <link rel="stylesheet" href="css/base.css?v=33e31d1ab7">
     <style>
         .app-container { padding-bottom: 32px; }
         body { background-image: radial-gradient(ellipse 90% 30% at 50% -10%, rgba(var(--verde-rgb), 0.14), transparent 70%); }
@@ -121,14 +121,17 @@
         <p class="subtext" style="text-align:center;">Feito com Cabeção Sorteios Pro · <a href="termos-uso.html">Termos</a> · <a href="politica-privacidade.html">Privacidade</a></p>
     </div>
 
-    <script src="js/logica.js?v=41239dbf95"></script>
-    <script src="js/vendor/qrcode.js?v=41239dbf95"></script>
-    <script src="js/painel.js?v=41239dbf95"></script>
+    <script src="js/logica.js?v=33e31d1ab7"></script>
+    <script src="js/vendor/qrcode.js?v=33e31d1ab7"></script>
+    <script src="js/painel.js?v=33e31d1ab7"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-        import { getDatabase, ref, onValue, get, set, increment } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+        import { getDatabase, ref, onValue, get, set, update, increment } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
 
-        // Mesma configuração do app. Não precisa de login: quem tem o link responde.
+        // Mesma configuração do app. Quem tem o link responde sem criar conta: o aparelho recebe um
+        // login anônimo (invisível) e a resposta fica presa a ele, para ninguém mudar a resposta dos outros.
+        // App com nome próprio ("publico"): não mistura com o login de quem usa o app neste navegador.
         const app = initializeApp({
             apiKey: "AIzaSyCt4kqF8LcHkR7bn3gvF-1ZcpjVW3FH8YA",
             authDomain: "studio-7737408264-35a36.firebaseapp.com",
@@ -137,8 +140,12 @@
             storageBucket: "studio-7737408264-35a36.firebasestorage.app",
             messagingSenderId: "35330544724",
             appId: "1:35330544724:web:d9e200c94f376a86ae09c1"
-        });
+        }, 'publico');
         const db = getDatabase(app);
+        const auth = getAuth(app);
+        const logado = new Promise((pronto) => {
+            onAuthStateChanged(auth, (u) => { if (u) pronto(u); else signInAnonymously(auth).catch(() => pronto(null)); });
+        });
         const $ = id => document.getElementById(id);
         // texto da página sem emoji (o goleiro vira o ícone de luva)
         const RE_EMOJI = /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
@@ -179,7 +186,11 @@
             // convidado mudando a resposta: mantém o nome (senão ele some da lista)
             const doConvidado = (atual && atual.convidado) ? { nome: atual.nome, convidado: true, goleiro: !!atual.goleiro } : {};
             if (atual && atual.paguei && status === 'vou') doConvidado.paguei = atual.paguei;   // não perde o "já paguei"
-            const dados = Object.assign({ status, em }, doConvidado, extra || {});
+            const u = await logado;
+            if (!u) { alert('Não consegui conectar. Confira a internet e tente de novo.'); return; }
+            if (atual && atual.removido) { alert('O organizador tirou você desta lista. Fale com ele se for engano.'); return; }
+            if (atual && atual.uid && atual.uid !== u.uid) { alert('Esse nome já respondeu por outro celular. Responda pelo mesmo celular ou peça ao organizador para mudar.'); return; }
+            const dados = Object.assign({ status, em }, doConvidado, extra || {}, { uid: u.uid });
             try {
                 await set(ref(db, 'presenca/' + codigo + '/respostas/' + id), dados);
                 contar('presenca_resposta', { status });
@@ -192,7 +203,9 @@
         async function marcarPaguei(id, sim) {
             if (!lista || !(lista.respostas || {})[id]) return;
             try {
-                await set(ref(db, 'presenca/' + codigo + '/respostas/' + id + '/paguei'), sim ? Date.now() : null);
+                const u = await logado;
+                if (!u) throw { code: 'sem-conexao' };
+                await update(ref(db, 'presenca/' + codigo + '/respostas/' + id), { paguei: sim ? Date.now() : null, uid: u.uid });
                 if (sim) contar('presenca_paguei');
             } catch (e) {
                 alert('Não foi possível salvar. A lista pode ter sido fechada pelo organizador. (' + ((e && e.code) || 'erro') + ')');
@@ -273,7 +286,7 @@
             document.title = nomeRacha + ' · Lista';
             $('titulo').textContent = nomeRacha;
             $('chips').innerHTML = (d.quando ? `<span class="chip">${esc(d.quando)}</span>` : '')
-                + (d.times ? `<span class="chip">${d.times} times de ${d.porTime} + goleiro</span>` : '')
+                + (d.times ? `<span class="chip">${esc(d.times)} times de ${esc(d.porTime)} + goleiro</span>` : '')
                 + (d.aberta ? '' : '<span class="chip fechada">Lista fechada</span>');
             const r = Logica.resumirPresenca(d.jogadores, d.respostas, d.limite, { vagasGoleiro: d.vagasGoleiro, pagos: d.pagos, prazo: d.prazo, promovidos: d.promovidos });
             const fmtPrazo = ms => new Date(ms).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });

@@ -21,7 +21,7 @@ const handlers = () => criarHandlers({
     segredoWebhook: MP_WEBHOOK_SECRET.value()
 });
 
-exports.criarCheckout = onRequest({ cors: true, secrets: [MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET] },
+exports.criarCheckout = onRequest({ cors: ['https://carlosandre1514-prog.github.io'], secrets: [MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET] },
     (req, res) => handlers().criarCheckout(req, res));
 
 exports.webhookMercadoPago = onRequest({ secrets: [MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET] },
