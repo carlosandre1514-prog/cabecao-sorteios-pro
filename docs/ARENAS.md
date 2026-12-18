@@ -41,7 +41,10 @@ nomes ou telefones de outros clientes: só "livre" ou "ocupado".
 | `arenas_fixas/<id>` (mensalistas) | o dono | o dono |
 | `arenas_ocupacao/<id>/<data>` | todos (só "ocupado") | o dono |
 | `arenas_fixas_pub/<id>` | todos (sem nomes) | o dono |
-| `arenas_pedidos/<id>` | o dono | qualquer pessoa cria um pedido (se a arena aceita); só o dono apaga |
+| `arenas_pedidos/<id>` | o dono | qualquer pessoa cria um pedido (se a arena aceita e está aprovada), com login anônimo e no máximo 1 a cada 20 s por celular; só o dono apaga |
+| `arenas_limite/<uid>` | ninguém | o próprio celular (hora do último pedido, para o limite) |
+
+**Antes**, ative o login anônimo: Firebase → Authentication → Método de login → Anônimo (veja docs/SEGURANCA.md).
 
 **Para funcionar é preciso publicar as regras novas** (`database.rules.json`) no Firebase:
 Console → Realtime Database → Regras → cole o arquivo → Publicar.

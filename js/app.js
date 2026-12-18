@@ -1855,6 +1855,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function abrirImagem(arquivo) {
         return new Promise((ok, falha) => {
             if (!arquivo || !/^image\//.test(arquivo.type || 'image/')) { falha(new Error('não é imagem')); return; }
+            if (arquivo.size > 15 * 1024 * 1024) { falha(new Error('imagem muito grande (máx. 15 MB)')); return; }
             const leitor = new FileReader();
             leitor.onerror = falha;
             leitor.onload = () => {
@@ -2901,7 +2902,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 souAdmin = !!adm && adm === meu;
             } catch (e) { /* sem admin configurado */ }
         }
+        if (souAdmin) fixarAdmin();
         atualizarBotaoAdmin();
+    }
+    // Segurança: o administrador fica preso ao ID desta conta (admin/uid), não só ao e-mail.
+    // Assim ninguém vira admin criando outra conta com o mesmo e-mail. Também tira o e-mail
+    // de configuracoes (que é público) e guarda em admin/email (que só o admin lê).
+    async function fixarAdmin() {
+        const f = window.firebaseFns, db = window.firebaseDb;
+        if (!currentUserUid || !f.update) return;
+        try {
+            const s = await f.get(f.ref(db, 'admin/uid'));
+            if (s.exists()) return;
+            await f.update(f.ref(db), { 'admin/uid': currentUserUid, 'admin/email': String(emailUsuario).trim(), 'configuracoes/admin_email': null });
+        } catch (e) { /* regras antigas ainda publicadas: tenta de novo na próxima vez */ }
     }
     function abrirSuporte() {
         fecharDrawer();

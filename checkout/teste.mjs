@@ -1,7 +1,7 @@
 // Testes do checkout Asaas (checkout/worker.js) com Asaas, Google e Firebase falsos.
 // Rode com:  node checkout/teste.mjs
 import assert from 'assert';
-import worker, { cpfValido, avaliarPagamento, novoVencimento, precoPlano, vencimentoCobranca, uidDoToken, _limparCacheChaves } from './worker.js';
+import worker, { cpfValido, avaliarPagamento, novoVencimento, precoPlano, vencimentoCobranca, uidDoToken, _limparCacheChaves, _limparTentativas, passouDoLimite, cabecalhosCors } from './worker.js';
 
 const PROJETO = 'studio-7737408264-35a36';
 const DIA = 86400000;
@@ -26,6 +26,7 @@ async function tokenLogin(uid, extra = {}) {
 
 // ---- "internet" falsa
 function mundo() {
+    _limparTentativas();
     const db = { configuracoes: { monetizacao: { preco_mensal: 9.9, preco_anual: 59.9 } } };
     const asaas = { clientes: [], pagamentos: {} };
     const painel = [];
@@ -93,7 +94,7 @@ await t('pagamento: só libera pago, com referência e valor certos', () => {
 });
 
 await t('login: recusa token vencido, de outro projeto ou adulterado', async () => {
-    _limparCacheChaves();
+    _limparCacheChaves(); _limparTentativas();
     const { chamar } = mundo();
     assert.strictEqual((await chamar('/checkout', { corpo: { plano: 'anual' } })).status, 401);
     for (const extra of [{ exp: Math.floor(Date.now() / 1000) - 5 }, { aud: 'outro-projeto' }]) {
@@ -180,3 +181,16 @@ await t('webhook: outros eventos são aceitos e ignorados (o Asaas não pausa a 
 });
 
 console.log('\n' + ok + ' testes do checkout passaram.');
+
+await t('segurança: CORS só para o site do app e limite de cobranças por conta', async () => {
+    assert.strictEqual(cabecalhosCors('https://carlosandre1514-prog.github.io')['Access-Control-Allow-Origin'], 'https://carlosandre1514-prog.github.io');
+    assert.strictEqual(cabecalhosCors('https://site-do-hacker.com')['Access-Control-Allow-Origin'], 'https://carlosandre1514-prog.github.io');
+    assert.strictEqual(cabecalhosCors('https://outro.com', { ORIGENS: 'https://outro.com, https://x.com' })['Access-Control-Allow-Origin'], 'https://outro.com');
+    _limparTentativas();
+    const t0 = 1e12;
+    for (let i = 0; i < 5; i++) assert.strictEqual(passouDoLimite('u1', t0 + i), false);
+    assert.strictEqual(passouDoLimite('u1', t0 + 10), true, '6ª cobrança em 10 min é recusada');
+    assert.strictEqual(passouDoLimite('u2', t0 + 10), false, 'outra conta não é afetada');
+    assert.strictEqual(passouDoLimite('u1', t0 + 10 * 60 * 1000 + 5), false, 'depois de 10 min libera');
+    _limparTentativas();
+});

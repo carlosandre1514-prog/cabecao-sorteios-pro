@@ -3,12 +3,15 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
 import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-    sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup
+    sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import {
-    getDatabase, ref, get, set, update, remove, onValue, query, orderByKey, startAt, endAt
+    getDatabase, ref, get, set, update, remove, onValue, query, orderByKey, startAt, endAt, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js';
 
+// Páginas públicas (<html data-fb="publico">) usam um app com nome próprio: o login anônimo
+// de quem pede reserva não se mistura com o login do dono da arena no mesmo navegador.
+const publico = document.documentElement.dataset.fb === 'publico';
 const app = initializeApp({
     apiKey: 'AIzaSyCt4kqF8LcHkR7bn3gvF-1ZcpjVW3FH8YA',
     authDomain: 'studio-7737408264-35a36.firebaseapp.com',
@@ -17,7 +20,7 @@ const app = initializeApp({
     storageBucket: 'studio-7737408264-35a36.firebasestorage.app',
     messagingSenderId: '35330544724',
     appId: '1:35330544724:web:d9e200c94f376a86ae09c1'
-});
+}, publico ? 'publico' : undefined);
 const auth = getAuth(app);
 const db = getDatabase(app);
 const r = (caminho) => ref(db, caminho);
@@ -30,6 +33,15 @@ window.fb = {
     sair: () => signOut(auth),
     google: () => signInWithPopup(auth, new GoogleAuthProvider()),
     aoMudarLogin: (cb) => onAuthStateChanged(auth, cb),
+    // login anônimo (invisível) para quem pede reserva sem conta: as regras exigem login
+    // e limitam a 1 pedido a cada 20 s por aparelho (contra spam)
+    anonimo: () => new Promise((pronto, erro) => {
+        const parar = onAuthStateChanged(auth, (u) => {
+            if (u) { parar(); pronto(u); } else signInAnonymously(auth).catch((e) => { parar(); erro(e); });
+        });
+    }),
+    agora: () => serverTimestamp(),
+    mudarVarios: (v) => update(ref(db), v),
     ler: (c) => get(r(c)).then((s) => (s.exists() ? s.val() : null)),
     gravar: (c, v) => set(r(c), v),
     mudar: (c, v) => update(r(c), v),

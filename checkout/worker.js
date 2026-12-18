@@ -17,6 +17,7 @@
 //   PAINEL_CHAVE              (opcional) chave pk_ do projeto no Painel Admin: registra a venda e a assinatura
 // Variáveis (opcionais):
 //   ASAAS_URL     padrão https://api.asaas.com/v3  (teste: https://api-sandbox.asaas.com/v3)
+//   ORIGENS       (opcional) sites que podem chamar o /checkout; padrão https://carlosandre1514-prog.github.io
 //
 // O CPF e o nome de quem paga vão só para o Asaas (ele exige para emitir a cobrança).
 // No Firebase fica só o código do cliente no Asaas (clientes_asaas/<uid>), para não pedir de novo.
@@ -71,7 +72,33 @@ const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replac
 const b64urlTexto = (s) => b64url(new TextEncoder().encode(s));
 const deB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const json = (dados, status = 200, extra = {}) => new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...extra } });
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+// CORS: só o site do app (e o APK, que abre o mesmo site) pode chamar o /checkout pelo navegador.
+// Outro endereço: variável ORIGENS no Worker (separados por vírgula).
+const ORIGENS = ['https://carlosandre1514-prog.github.io'];
+export function cabecalhosCors(origem, env = {}) {
+    const lista = env.ORIGENS ? String(env.ORIGENS).split(',').map((o) => o.trim()).filter(Boolean) : ORIGENS;
+    return {
+        'Access-Control-Allow-Origin': lista.includes(origem) ? origem : lista[0],
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin'
+    };
+}
+// limite de cobranças por conta (contra quem tenta gerar cobranças sem parar): 5 a cada 10 minutos
+const tentativas = new Map();
+export function passouDoLimite(uid, agora = Date.now(), max = 5, janela = 10 * 60 * 1000) {
+    const lista = (tentativas.get(uid) || []).filter((t) => agora - t < janela);
+    if (lista.length >= max) { tentativas.set(uid, lista); return true; }
+    lista.push(agora); tentativas.set(uid, lista);
+    if (tentativas.size > 5000) tentativas.clear();
+    return false;
+}
+export function _limparTentativas() { tentativas.clear(); }
+// compara segredos sem vazar pelo tempo de resposta
+function mesmoTexto(a, b) {
+    a = String(a); b = String(b);
+    let dif = a.length ^ b.length;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) dif |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+    return dif === 0;
+}
 
 // confere o login do Firebase (token do app) e devolve o uid; null se não valer
 let chavesGoogle = { em: 0, jwks: null };
@@ -148,10 +175,11 @@ async function painel(env, buscar, lote) {
 }
 
 // ---------------------------------------------------------------- /checkout
-async function checkout(req, env, buscar) {
+async function checkout(req, env, buscar, CORS) {
     const token = String(req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const uid = await uidDoToken(token, PROJETO, Date.now(), buscar);
     if (!uid) return json({ erro: 'Entre na sua conta de novo.' }, 401, CORS);
+    if (passouDoLimite(uid)) return json({ erro: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' }, 429, CORS);
     const corpo = await req.json().catch(() => ({}));
     const plano = DIAS_PLANO[corpo.plano] ? String(corpo.plano) : null;
     if (!plano) return json({ erro: 'plano inválido' }, 400, CORS);
@@ -190,7 +218,7 @@ async function checkout(req, env, buscar) {
 // ---------------------------------------------------------------- /webhook
 async function webhook(req, env, buscar) {
     const tokenRecebido = req.headers.get('asaas-access-token') || '';
-    if (!env.ASAAS_WEBHOOK_TOKEN || tokenRecebido !== env.ASAAS_WEBHOOK_TOKEN) return json({ ok: false }, 401);
+    if (!env.ASAAS_WEBHOOK_TOKEN || !mesmoTexto(tokenRecebido, env.ASAAS_WEBHOOK_TOKEN)) return json({ ok: false }, 401);
     const ev = await req.json().catch(() => ({}));
     const id = ev && ev.payment && ev.payment.id;
     if (!['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(ev.event) || !/^[A-Za-z0-9_]{4,60}$/.test(String(id || ''))) return json({ ok: true, ignorado: ev.event || 'sem evento' });
@@ -221,9 +249,10 @@ async function webhook(req, env, buscar) {
 export default {
     async fetch(req, env, ctx, buscar = fetch) {
         const url = new URL(req.url);
+        const CORS = cabecalhosCors(req.headers.get('Origin') || '', env || {});
         try {
             if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-            if (url.pathname === '/checkout' && req.method === 'POST') return await checkout(req, env, buscar);
+            if (url.pathname === '/checkout' && req.method === 'POST') return await checkout(req, env, buscar, CORS);
             if (url.pathname === '/webhook' && req.method === 'POST') return await webhook(req, env, buscar);
             if (url.pathname === '/' && req.method === 'GET') return new Response('ok', { headers: { 'Content-Type': 'text/plain' } });
             return json({ erro: 'não encontrado' }, 404);

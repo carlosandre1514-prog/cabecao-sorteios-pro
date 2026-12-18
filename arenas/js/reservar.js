@@ -79,7 +79,7 @@
                 const fechado = !A.horariosDoDia((a.funcionamento || {})[A.diaSemana(d)], a.duracao).length;
                 return `<button type="button" class="dia ${d === st.data ? 'on' : ''} ${fechado ? 'fechado' : ''}" data-data="${d}"><small>${d === hoje ? 'hoje' : A.DIAS[A.diaSemana(d)]}</small><b>${d.slice(8)}</b></button>`;
             }).join('')}</div>
-            ${dia.length > 1 ? `<p class="titulo-secao">Quadra</p><div class="chips" style="margin-top:0;">${dia.map((x) => `<button type="button" class="chip ${x.quadraId === st.quadra ? 'on' : ''}" data-quadra="${x.quadraId}">${esc(x.quadraNome)}${x.tipo ? ' · ' + esc(x.tipo) : ''}</button>`).join('')}</div>` : ''}
+            ${dia.length > 1 ? `<p class="titulo-secao">Quadra</p><div class="chips" style="margin-top:0;">${dia.map((x) => `<button type="button" class="chip ${x.quadraId === st.quadra ? 'on' : ''}" data-quadra="${esc(x.quadraId)}">${esc(x.quadraNome)}${x.tipo ? ' · ' + esc(x.tipo) : ''}</button>`).join('')}</div>` : ''}
             </div><div class="res-dir">
             <p class="titulo-secao">Horários de ${A.dataBR(st.data)} <span class="acao" style="color:var(--texto-3);font-weight:600;">${livres} livre${livres === 1 ? '' : 's'}</span></p>
             ${!q || !q.slots.length ? `<div class="card vazio">${ic('cal')}<p>A arena não abre neste dia.</p></div>`
@@ -129,14 +129,20 @@
         if (st.ocupacao[A.chaveSlot(e.quadra, e.hora)]) return mostrarErro('Esse horário acabou de ser reservado. Escolha outro.');
         btn.disabled = true; btn.setAttribute('aria-busy', 'true');
         try {
-            await fb.gravar('arenas_pedidos/' + id + '/' + A.idNovo(), pedido);
+            // login anônimo + pedido e "último pedido" gravados juntos: as regras recusam outro em menos de 20 s
+            const u = await fb.anonimo();
+            pedido.uid = u.uid;
+            await fb.mudarVarios({ ['arenas_pedidos/' + id + '/' + A.idNovo()]: pedido, ['arenas_limite/' + u.uid]: fb.agora() });
             try { localStorage.setItem('arena_cliente', JSON.stringify({ nome: pedido.nome, fone: pedido.fone })); } catch (x) { /* ok */ }
             st.concluido = true;
             concluido(pedido);
             if (window.ArenasFx) window.ArenasFx.gol('Pedido enviado para a ' + (st.arena.nome || 'arena') + '!');
         } catch (x) {
             btn.disabled = false; btn.removeAttribute('aria-busy');
-            mostrarErro('Não consegui enviar agora. Confira a internet e tente de novo.');
+            delete pedido.uid;
+            mostrarErro(/permission|denied/i.test(String((x && (x.code || x.message)) || ''))
+                ? 'Espere alguns segundos antes de mandar outro pedido e tente de novo.'
+                : 'Não consegui enviar agora. Confira a internet e tente de novo.');
         }
     }
 
