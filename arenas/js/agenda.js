@@ -226,12 +226,37 @@
         return `Olá, ${String(p.nome || '').split(' ')[0]}! Infelizmente o horário de ${dataBR(p.data, true)} às ${p.hora} no ${arena.nome} não está disponível. Quer tentar outro horário?`;
     }
 
+    // ---------- vitrine (lista pública de arenas) ----------
+    // o que aparece na lista: só dados públicos; null = a arena não aparece
+    function resumoVitrine(arena) {
+        if (!arena || arena.naVitrine === false || arena.aceitaPedidos === false) return null;
+        const qs = quadrasAtivas(arena);
+        if (!qs.length) return null;
+        const precos = [];
+        qs.forEach((q) => [q.preco, q.precoNoite, q.precoFds].forEach((v) => { if (Number(v) > 0) precos.push(Number(v)); }));
+        const v = {
+            nome: String(arena.nome || '').slice(0, 60), cidade: String(arena.cidade || '').slice(0, 60),
+            endereco: String(arena.endereco || '').slice(0, 120),
+            tipos: [...new Set(qs.map((q) => q.tipo).filter(Boolean))].sort(),
+            quadras: qs.length, precoMin: precos.length ? Math.min(...precos) : 0
+        };
+        if (arena.logo) v.logo = arena.logo;
+        return v;
+    }
+    // busca da vitrine: nome, cidade ou endereço, sem acento e sem diferença de maiúsculas
+    function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    function filtrarVitrine(lista, busca, tipo) {
+        const b = semAcento(busca).trim();
+        return lista.filter((a) => (!b || semAcento([a.nome, a.cidade, a.endereco].join(' ')).includes(b)) && (!tipo || (a.tipos || []).includes(tipo)))
+            .sort((x, y) => String(x.nome).localeCompare(String(y.nome), 'pt-BR'));
+    }
+
     function idNovo() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
     return {
         DIAS, DIAS_LONGOS, STATUS, minutos, hhmm, diaSemana, somarDias, agoraLocal, dataBR,
         FUNCIONAMENTO_PADRAO, horariosDoDia, minutoNoDia, chaveSlot, precoHorario, fixaValeNoDia, quadrasAtivas,
         montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido,
-        reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
+        resumoVitrine, filtrarVitrine, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
     };
 });

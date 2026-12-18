@@ -14,7 +14,7 @@
     const st = { arena: null, data: A.agoraLocal().data, quadra: null, ocupacao: {}, fixasPub: {}, escolha: null, pararDia: null };
     let fb = null, tToast = 0;
     const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.add('hidden'), 3000); };
-    const legal = `<p class="legal-pub">Reservas por <a href="index.html">Cabeção Arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>`;
+    const legal = `<p class="legal-pub"><a href="index.html">Cabeção Arenas: todas as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>`;
     const aviso = (titulo, msg) => { $('pub').innerHTML = `<div class="entrada-tela" style="min-height:70vh"><img src="../img/icon-192.png" class="logo" alt=""><h1 class="marca" style="font-size:1.4rem">${titulo}</h1><p class="slogan">${msg}</p></div>${legal}`; };
 
     function iniciar() {
@@ -57,7 +57,9 @@
         const q = dia.find((x) => x.quadraId === st.quadra);
         const livres = q ? q.slots.filter((s) => s.livre).length : 0;
         $('pub').innerHTML = `
-            <div class="hero-arena" style="margin-top:max(16px, env(safe-area-inset-top));">
+            <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
+            <div class="res-grid"><div class="res-esq">
+            <div class="hero-arena" style="margin-top:12px;">
                 <img src="${esc(a.logo || '../img/icon-192.png')}" alt="">
                 <div><h1>${esc(a.nome)}</h1><p class="sub">${ic('pin', 'i-sm')} ${esc([a.endereco, a.cidade].filter(Boolean).join(' · ') || 'Reserve seu horário')}</p></div>
             </div>
@@ -67,11 +69,13 @@
                 return `<button type="button" class="dia ${d === st.data ? 'on' : ''} ${fechado ? 'fechado' : ''}" data-data="${d}"><small>${d === hoje ? 'hoje' : A.DIAS[A.diaSemana(d)]}</small><b>${d.slice(8)}</b></button>`;
             }).join('')}</div>
             ${dia.length > 1 ? `<p class="titulo-secao">Quadra</p><div class="chips" style="margin-top:0;">${dia.map((x) => `<button type="button" class="chip ${x.quadraId === st.quadra ? 'on' : ''}" data-quadra="${x.quadraId}">${esc(x.quadraNome)}${x.tipo ? ' · ' + esc(x.tipo) : ''}</button>`).join('')}</div>` : ''}
+            </div><div class="res-dir">
             <p class="titulo-secao">Horários de ${A.dataBR(st.data)} <span class="acao" style="color:var(--texto-3);font-weight:600;">${livres} livre${livres === 1 ? '' : 's'}</span></p>
             ${!q || !q.slots.length ? `<div class="card vazio">${ic('cal')}<p>A arena não abre neste dia.</p></div>`
                 : `<div class="horarios">${q.slots.map((s) => `<button type="button" class="hora-btn ${s.livre ? '' : 'ocupado'} ${st.escolha && st.escolha.hora === s.hora && st.escolha.data === st.data && st.escolha.quadra === st.quadra ? 'on' : ''}" ${s.livre ? `data-hora="${s.hora}" data-preco="${s.preco}"` : 'disabled'}><b>${s.hora}</b><small>${s.livre ? R(s.preco) : 'ocupado'}</small></button>`).join('')}</div>`}
             <div id="form-area"></div>
             ${a.whats ? `<p class="sub" style="text-align:center;margin-top:18px;">Dúvidas? <a href="${A.linkWhats(a.whats, 'Olá! Tenho uma dúvida sobre reservas.')}">Fale com a arena no WhatsApp</a></p>` : ''}
+            </div></div>
             ${legal}`;
         const c = $('pub');
         c.querySelectorAll('[data-data]').forEach((b) => b.onclick = () => { st.data = b.dataset.data; st.escolha = null; ouvirDia(); desenhar(); });

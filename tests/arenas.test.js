@@ -139,6 +139,20 @@ t('pedido pelo link: confere nome, WhatsApp, dia, quadra e horário', () => {
     assert.strictEqual(A.normalizarFone('123'), '');
 });
 
+t('vitrine: dados públicos da arena, preço a partir de e busca sem acento', () => {
+    const v = A.resumoVitrine(arena);
+    assert.deepStrictEqual(v, { nome: 'Arena do Zé', cidade: '', endereco: 'Rua A, 10 - Morada Nova/CE', tipos: ['futsal', 'society'], quadras: 2, precoMin: 80 });
+    assert.ok(!('dono' in v) && !('pix' in v) && !('whats' in v), 'sem dono, Pix ou WhatsApp na lista');
+    assert.strictEqual(A.resumoVitrine({ ...arena, naVitrine: false }), null);
+    assert.strictEqual(A.resumoVitrine({ ...arena, aceitaPedidos: false }), null);
+    assert.strictEqual(A.resumoVitrine({ ...arena, quadras: { q: { nome: 'X', preco: 10, ativa: false } } }), null);
+    const lista = [{ nome: 'Arena do Zé', cidade: 'Morada Nova/CE', tipos: ['Society'] }, { nome: 'Areia Beach', cidade: 'Fortaleza/CE', tipos: ['Areia'] }];
+    assert.deepStrictEqual(A.filtrarVitrine(lista, 'morada', '').map((a) => a.nome), ['Arena do Zé']);
+    assert.deepStrictEqual(A.filtrarVitrine(lista, 'ZE', '').map((a) => a.nome), ['Arena do Zé']);
+    assert.deepStrictEqual(A.filtrarVitrine(lista, '', 'Areia').map((a) => a.nome), ['Areia Beach']);
+    assert.deepStrictEqual(A.filtrarVitrine(lista, '', '').map((a) => a.nome), ['Areia Beach', 'Arena do Zé']);
+});
+
 t('mensagens de WhatsApp: confirmação com Pix, pedido do cliente e link', () => {
     const r = { quadra: 'q1', hora: '19:00', nome: 'Ana Souza', valor: 140, status: 'confirmada' };
     const c = A.textoConfirmacao(arena, r, '2026-12-18');

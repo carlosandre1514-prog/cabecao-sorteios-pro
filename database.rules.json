@@ -219,6 +219,16 @@
           }
         }
       }
+    },
+    "arenas_vitrine": {
+      ".read": true,
+      "$arena": {
+        ".write": "auth != null && root.child('arenas/' + $arena + '/dono').val() === auth.uid",
+        ".validate": "newData.hasChildren(['nome', 'quadras', 'precoMin'])",
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        }
+      }
     }
   }
 }

@@ -5,7 +5,8 @@ Cabeção Sorteios Pro (a mesma conta serve para os dois).
 
 | Página | Endereço | Para quem |
 |---|---|---|
-| Painel do dono | `.../cabecao-sorteios-pro/arenas/` | quem aluga as quadras |
+| Vitrine (todas as arenas) | `.../cabecao-sorteios-pro/arenas/` | jogadores: escolhem arena → dia → quadra → horário |
+| Painel do dono | `.../cabecao-sorteios-pro/arenas/painel.html` | quem aluga as quadras (feito para computador; funciona no celular) |
 | Página de reservas | `.../cabecao-sorteios-pro/arenas/reservar.html?a=<id-da-arena>` | clientes da arena |
 
 ## O que tem
@@ -34,6 +35,7 @@ nomes ou telefones de outros clientes: só "livre" ou "ocupado".
 | Caminho | Quem lê | Quem grava |
 |---|---|---|
 | `arenas/<id>` | todos (dados públicos da arena) | o dono |
+| `arenas_vitrine/<id>` | todos (nome, cidade, tipos, menor preço) | o dono — o painel atualiza sozinho; some se a arena desligar "aparecer na vitrine" ou "aceitar pedidos" |
 | `arenas_de/<uid>` | o próprio dono | o próprio dono |
 | `arenas_reservas/<id>/<data>/<quadra_hora>` | o dono | o dono |
 | `arenas_fixas/<id>` (mensalistas) | o dono | o dono |
@@ -45,3 +47,11 @@ nomes ou telefones de outros clientes: só "livre" ou "ocupado".
 Console → Realtime Database → Regras → cole o arquivo → Publicar.
 
 Regras de negócio e testes: `arenas/js/agenda.js` e `node tests/arenas.test.js`.
+
+## No computador
+
+Com a tela larga (900px ou mais), o painel ganha menu lateral e a agenda vira uma
+grade: **Dia** (horários × quadras) ou **Semana** (horários × 7 dias de uma quadra).
+Clique num quadrado livre para reservar, marcar mensalista ou bloquear (um racha da
+casa, manutenção). Tudo que o dono marca aparece como **ocupado** para os clientes,
+sem mostrar nomes.

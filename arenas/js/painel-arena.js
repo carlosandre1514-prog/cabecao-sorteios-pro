@@ -17,9 +17,14 @@
         user: null, arenaId: null, arena: null, aba: 'agenda',
         data: A.agoraLocal().data, quadra: 'todas',
         reservasDia: {}, fixas: {}, pedidos: {}, periodo: 'semana',
+        vista: 'dia', quadraSemana: null, semanaDe: null, semanaDados: {}, vitrine: '',
         pararDia: null, parar: []
     };
     let fb = null;
+    const ehPC = () => window.matchMedia('(min-width: 900px)').matches;
+    const TITULOS = { agenda: 'Agenda', pedidos: 'Pedidos pelo link', mensalistas: 'Mensalistas', caixa: 'Caixa', arena: 'Arena e quadras' };
+    let eraPC = ehPC();
+    window.addEventListener('resize', () => { if (ehPC() !== eraPC) { eraPC = ehPC(); desenharTopo(); desenhar(); } });
 
     // ---------- utilidades de tela ----------
     function mostrar(qual) {
@@ -127,7 +132,7 @@
     function abrirArena(id) {
         pararTudo();
         st.arenaId = id;
-        st.parar.push(fb.ouvir('arenas/' + id, (a) => { if (!a) return; st.arena = a; desenharTopo(); desenhar(); }));
+        st.parar.push(fb.ouvir('arenas/' + id, (a) => { if (!a) return; st.arena = a; desenharTopo(); desenhar(); sincronizarVitrine(); }));
         st.parar.push(fb.ouvir(caminho('arenas_fixas'), (v) => { st.fixas = v || {}; desenhar(); }));
         st.parar.push(fb.ouvir(caminho('arenas_pedidos'), (v) => { st.pedidos = v || {}; desenharBadge(); if (st.aba === 'pedidos') desenhar(); }));
         ouvirDia();
@@ -136,27 +141,42 @@
     function ouvirDia() {
         if (st.pararDia) st.pararDia();
         st.reservasDia = {};
-        st.pararDia = fb.ouvir(caminho('arenas_reservas', st.data), (v) => { st.reservasDia = v || {}; if (st.aba === 'agenda') desenhar(); });
+        st.pararDia = fb.ouvir(caminho('arenas_reservas', st.data), (v) => {
+            st.reservasDia = v || {};
+            if (st.aba !== 'agenda') return;
+            if (st.vista === 'semana' && ehPC()) carregarSemana(); else desenhar();
+        });
     }
     function desenharTopo() {
-        $('topo-nome').textContent = st.arena.nome || 'Minha arena';
-        $('topo-sub').textContent = [st.arena.cidade, 'Cabeção Arenas'].filter(Boolean).join(' · ');
-        if (st.arena.logo) $('topo-logo').src = st.arena.logo;
+        if (!st.arena) return;
+        // no computador o topo mostra a seção (o nome da arena fica no menu lateral)
+        $('topo-nome').textContent = ehPC() ? TITULOS[st.aba] : (st.arena.nome || 'Minha arena');
+        $('topo-sub').textContent = ehPC() ? (st.arena.nome || '') + (st.arena.cidade ? ' · ' + st.arena.cidade : '') : [st.arena.cidade, 'Cabeção Arenas'].filter(Boolean).join(' · ');
+        $('lat-nome').textContent = st.arena.nome || 'Minha arena';
+        if (st.arena.logo) { $('topo-logo').src = st.arena.logo; $('lat-logo').src = st.arena.logo; }
     }
     function desenharBadge() {
-        const n = Object.keys(st.pedidos || {}).length, b = $('badge-pedidos');
-        b.textContent = n; b.classList.toggle('hidden', !n);
+        const n = Object.keys(st.pedidos || {}).length;
+        [$('badge-pedidos'), $('badge-lat')].forEach((b) => { b.textContent = n; b.classList.toggle('hidden', !n); });
+    }
+    // lista pública de arenas: grava só os dados públicos, e só quando mudam
+    function sincronizarVitrine() {
+        const v = A.resumoVitrine(st.arena), chave = JSON.stringify(v);
+        if (chave === st.vitrine) return;
+        st.vitrine = chave;
+        (v ? fb.gravar('arenas_vitrine/' + st.arenaId, { ...v, atualizado: Date.now() }) : fb.apagar('arenas_vitrine/' + st.arenaId)).catch(() => { st.vitrine = ''; });
     }
 
     // ---------- navegação ----------
-    document.querySelector('.nav-in').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-aba]'); if (!b) return;
-        st.aba = b.dataset.aba;
-        document.querySelectorAll('.nav-in [data-aba]').forEach((x) => x.classList.toggle('on', x === b));
+    function irParaAba(aba) {
+        st.aba = aba;
+        document.querySelectorAll('.nav-in [data-aba], .lateral-nav [data-aba]').forEach((x) => x.classList.toggle('on', x.dataset.aba === aba));
         window.scrollTo(0, 0);
-        desenhar();
-    });
+        desenharTopo(); desenhar();
+    }
+    document.querySelectorAll('.nav-in, .lateral-nav').forEach((m) => m.addEventListener('click', (e) => { const b = e.target.closest('[data-aba]'); if (b) irParaAba(b.dataset.aba); }));
     $('btn-link').addEventListener('click', compartilharLink);
+    $('lat-link').addEventListener('click', compartilharLink);
     function compartilharLink() {
         const url = linkPublico(), texto = `Reserve sua quadra no ${st.arena.nome}: ${url}`;
         if (navigator.share) navigator.share({ title: st.arena.nome, text: texto }).catch(() => {});
@@ -169,6 +189,7 @@
 
     // =================================================================== AGENDA
     function desenharAgenda() {
+        if (ehPC()) return desenharAgendaPC();
         const hoje = A.agoraLocal().data;
         const dia = A.montarDia({ arena: st.arena, data: st.data, reservas: st.reservasDia, fixas: st.fixas });
         const fin = A.resumoFinanceiro({ arena: st.arena, reservasPorData: { [st.data]: st.reservasDia }, fixas: st.fixas, de: st.data, ate: st.data });
@@ -214,7 +235,7 @@
         c.querySelectorAll('[data-mudar]').forEach((b) => b.addEventListener('click', () => irParaData(A.somarDias(st.data, Number(b.dataset.mudar)))));
         c.querySelectorAll('[data-data]').forEach((b) => b.addEventListener('click', () => irParaData(b.dataset.data)));
         c.querySelectorAll('[data-quadra]').forEach((b) => b.addEventListener('click', () => { st.quadra = b.dataset.quadra; desenhar(); }));
-        c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => document.querySelector(`.nav-in [data-aba="${b.dataset.ir}"]`).click()));
+        c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
         c.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => {
             const [qid, hora] = b.dataset.slot.split('|');
             const q = dia.find((x) => x.quadraId === qid), s = q && q.slots.find((x) => x.hora === hora);
@@ -223,6 +244,110 @@
         const on = c.querySelector('.dia.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     }
     function irParaData(d) { st.data = d; ouvirDia(); desenhar(); }
+
+    // ---------- agenda no computador: grade ----------
+    const segunda = (d) => A.somarDias(d, -((A.diaSemana(d) + 6) % 7));
+    async function carregarSemana() {
+        const de = segunda(st.data), ate = A.somarDias(de, 6);
+        try { st.semanaDados = await fb.lerEntre(caminho('arenas_reservas'), de, ate); } catch (e) { st.semanaDados = st.semanaDados || {}; }
+        st.semanaDe = de;
+        if (st.aba === 'agenda') desenhar();
+    }
+    function celulaHtml(s, attrs) {
+        if (!s) return '<div class="celula fechada">—</div>';
+        const r = s.reserva, cls = s.estado === 'reservada' && r.status === 'paga' ? 'paga' : s.estado;
+        let corpo;
+        if (s.estado === 'livre') corpo = `<small class="preco">${R(s.preco)}</small><b class="mais">+ Reservar</b>`;
+        else if (s.estado === 'passado') corpo = '<small>—</small>';
+        else if (s.estado === 'fixa') corpo = `<b>${esc(s.fixa.nome)}</b><small>Mensalista · ${R(s.fixa.valor)}</small>`;
+        else if (s.estado === 'bloqueio') corpo = `<b>${esc(r.nome || 'Bloqueado')}</b><small>Bloqueado</small>`;
+        else corpo = `<b>${esc(r.nome || 'Reserva')}</b><small>${r.status === 'paga' ? 'Pago' : 'A receber'} · ${R(r.valor)}${r.origem === 'link' ? ' · link' : ''}</small>`;
+        return `<button type="button" class="celula ${cls} ${s.passou ? 'passado' : ''}" ${attrs}>${corpo}</button>`;
+    }
+    function desenharAgendaPC() {
+        const hoje = A.agoraLocal().data, quadras = A.quadrasAtivas(st.arena);
+        if (!st.quadraSemana || !quadras.some((q) => q.id === st.quadraSemana)) st.quadraSemana = quadras[0] && quadras[0].id;
+        const semana = st.vista === 'semana';
+        const de = segunda(st.data);
+        if (semana && st.semanaDe !== de) { carregarSemana(); }
+        const pendentes = Object.keys(st.pedidos || {}).length;
+        let titulo, grade;
+        if (!semana) {
+            const dia = A.montarDia({ arena: st.arena, data: st.data, reservas: st.reservasDia, fixas: st.fixas });
+            const fin = A.resumoFinanceiro({ arena: st.arena, reservasPorData: { [st.data]: st.reservasDia }, fixas: st.fixas, de: st.data, ate: st.data });
+            const total = dia.reduce((s, q) => s + q.slots.length, 0), ocup = dia.reduce((s, q) => s + q.slots.filter((x) => x.estado !== 'livre' && x.estado !== 'passado').length, 0);
+            titulo = (st.data === hoje ? 'Hoje · ' : '') + A.dataBR(st.data, true);
+            const horas = dia.length ? dia[0].slots.map((s) => s.hora) : [];
+            grade = `
+                <div class="resumo">
+                    <div><small>Horários ocupados</small><strong class="num">${ocup}/${total}</strong></div>
+                    <div class="verde"><small>Recebido no dia</small><strong class="num">${R(fin.recebido)}</strong></div>
+                    <div class="ouro"><small>A receber no dia</small><strong class="num">${R(fin.aReceber)}</strong></div>
+                    <div><small>Pedidos esperando</small><strong class="num">${pendentes}</strong></div>
+                </div>
+                ${horas.length ? `<div class="grade-wrap"><table class="grade">
+                    <thead><tr><th class="hora-col">Hora</th>${dia.map((q) => `<th>${esc(q.quadraNome)}<small>${esc(q.tipo || '')}</small></th>`).join('')}</tr></thead>
+                    <tbody>${horas.map((h, i) => `<tr><td class="hora-col">${h}</td>${dia.map((q) => `<td>${celulaHtml(q.slots[i], `data-c="${st.data}|${q.quadraId}|${h}"`)}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table></div>` : `<div class="card vazio" style="margin-top:14px;">${ic('lock')}<p>A arena está fechada neste dia.</p><button type="button" class="link-btn" data-ir="arena">Mudar o horário de funcionamento</button></div>`}`;
+        } else {
+            const ate = A.somarDias(de, 6), dias = []; for (let i = 0; i < 7; i++) dias.push(A.somarDias(de, i));
+            titulo = `Semana de ${A.dataBR(de)} a ${A.dataBR(ate)}`;
+            const q = quadras.find((x) => x.id === st.quadraSemana);
+            const porDia = dias.map((d) => {
+                const md = A.montarDia({ arena: st.arena, data: d, reservas: (st.semanaDados || {})[d] || {}, fixas: st.fixas }).find((x) => x.quadraId === st.quadraSemana);
+                return Object.fromEntries(((md && md.slots) || []).map((s) => [s.hora, s]));
+            });
+            const func = st.arena.funcionamento || {};
+            const abreMin = Math.min(...[0, 1, 2, 3, 4, 5, 6].map((d) => (func[d] && !func[d].fechado ? A.minutos(func[d].abre) : 9999)));
+            const ordem = (h) => { const m = A.minutos(h); return m < abreMin ? m + 1440 : m; };
+            const horas = [...new Set(porDia.flatMap((o) => Object.keys(o)))].sort((a, b) => ordem(a) - ordem(b));
+            const fin = A.resumoFinanceiro({ arena: st.arena, reservasPorData: st.semanaDados || {}, fixas: st.fixas, de, ate });
+            grade = `
+                <div class="chips">${quadras.map((x) => `<button type="button" class="chip ${x.id === st.quadraSemana ? 'on' : ''}" data-qsem="${x.id}">${esc(x.nome)}</button>`).join('')}</div>
+                <div class="resumo">
+                    <div><small>Reservas na semana (todas as quadras)</small><strong class="num">${fin.reservas}</strong></div>
+                    <div class="verde"><small>Recebido</small><strong class="num">${R(fin.recebido)}</strong></div>
+                    <div class="ouro"><small>A receber</small><strong class="num">${R(fin.aReceber)}</strong></div>
+                    <div><small>Pedidos esperando</small><strong class="num">${pendentes}</strong></div>
+                </div>
+                ${q && horas.length ? `<div class="grade-wrap"><table class="grade">
+                    <thead><tr><th class="hora-col">${esc(q.nome)}</th>${dias.map((d) => `<th class="${d === hoje ? 'hoje-col' : ''}">${A.DIAS[A.diaSemana(d)]} ${d.slice(8)}/${d.slice(5, 7)}<small>${d === hoje ? 'hoje' : ''}</small></th>`).join('')}</tr></thead>
+                    <tbody>${horas.map((h) => `<tr><td class="hora-col">${h}</td>${dias.map((d, i) => `<td>${celulaHtml(porDia[i][h], `data-c="${d}|${st.quadraSemana}|${h}"`)}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table></div>` : `<div class="card vazio" style="margin-top:14px;">${ic('lock')}<p>Sem horários nesta semana.</p></div>`}`;
+        }
+        $('conteudo').innerHTML = `
+            <div class="barra-agenda">
+                <span class="data-txt">${titulo.charAt(0).toUpperCase() + titulo.slice(1)}</span>
+                <button type="button" class="icon-btn" data-mudar="-1" aria-label="Anterior">${ic('left')}</button>
+                <button type="button" class="btn btn-cinza btn-peq" data-hoje>Hoje</button>
+                <button type="button" class="icon-btn" data-mudar="1" aria-label="Próximo">${ic('right')}</button>
+                <input type="date" id="ag-data" value="${st.data}" aria-label="Ir para a data">
+                <div class="seg-vista" role="tablist"><button type="button" class="${semana ? '' : 'on'}" data-vista="dia">${ic('grade', 'i-sm')}Dia</button><button type="button" class="${semana ? 'on' : ''}" data-vista="semana">${ic('cal', 'i-sm')}Semana</button></div>
+            </div>
+            ${grade}
+            <div class="legenda">
+                <span><i style="--c:transparent;border-style:dashed"></i>Livre (clique para reservar)</span><span><i style="--c:rgba(110,166,255,.4)"></i>A receber</span>
+                <span><i style="--c:rgba(20,181,81,.5)"></i>Pago</span><span><i style="--c:rgba(180,140,255,.45)"></i>Mensalista</span><span><i style="--c:#30363a"></i>Bloqueado</span>
+            </div>`;
+        const c = $('conteudo');
+        const passo = semana ? 7 : 1;
+        c.querySelectorAll('[data-mudar]').forEach((b) => b.onclick = () => irParaData(A.somarDias(st.data, Number(b.dataset.mudar) * passo)));
+        c.querySelector('[data-hoje]').onclick = () => irParaData(hoje);
+        c.querySelector('#ag-data').onchange = (e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) irParaData(e.target.value); };
+        c.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => { st.vista = b.dataset.vista; st.semanaDe = null; desenhar(); });
+        c.querySelectorAll('[data-qsem]').forEach((b) => b.onclick = () => { st.quadraSemana = b.dataset.qsem; desenhar(); });
+        c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
+        c.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
+            const [d, qid, h] = b.dataset.c.split('|');
+            const abrir = () => {
+                const md = A.montarDia({ arena: st.arena, data: d, reservas: st.reservasDia, fixas: st.fixas }).find((x) => x.quadraId === qid);
+                const s = md && md.slots.find((x) => x.hora === h);
+                if (s) abrirHorario(md, s);
+            };
+            if (d !== st.data) { st.data = d; ouvirDia(); fb.ler(caminho('arenas_reservas', d)).then((v) => { st.reservasDia = v || {}; abrir(); }); }
+            else abrir();
+        });
+    }
 
     // ---------- tocar num horário ----------
     function abrirHorario(q, s) {
@@ -364,14 +489,14 @@
         $('conteudo').innerHTML = `
             <p class="titulo-secao">Pedidos pelo link <span class="acao"><button type="button" class="link-btn" id="pd-link">${ic('share', 'i-sm')} Divulgar o link</button></span></p>
             ${st.arena.aceitaPedidos === false ? '<div class="card"><p class="sub">Os pedidos pelo link estão desligados. Ligue em Arena → Reservas pelo link.</p></div>' : ''}
-            ${lista.length ? lista.map((p) => `
+            ${lista.length ? '<div class="lista-cards">' + lista.map((p) => `
                 <div class="card pedido">
                     <div class="quando">${A.dataBR(p.data)} · ${esc(p.hora)}</div>
                     <p class="sub">${esc(q(p.quadra))}${p.valor ? ' · ' + R(p.valor) : ''}</p>
                     <div class="item" style="padding-bottom:0;"><div class="txt"><b>${esc(p.nome)}</b><small>${esc(p.fone)}${p.obs ? ' · ' + esc(p.obs) : ''}</small></div>
                         <button type="button" class="icon-btn" data-pzap="${p.id}" aria-label="Conversar no WhatsApp">${ic('zap')}</button></div>
                     <div class="btns btns-2"><button type="button" class="btn btn-cinza" data-recusar="${p.id}">Recusar</button><button type="button" class="btn btn-verde" data-aceitar="${p.id}">${ic('check')}Aceitar</button></div>
-                </div>`).join('') : `<div class="card vazio">${ic('inbox')}<p>Nenhum pedido agora. Quando alguém pedir um horário pelo link, aparece aqui.</p></div>`}`;
+                </div>`).join('') + '</div>' : `<div class="card vazio">${ic('inbox')}<p>Nenhum pedido agora. Quando alguém pedir um horário pelo link, aparece aqui.</p></div>`}`;
         const c = $('conteudo');
         c.querySelector('#pd-link').onclick = compartilharLink;
         const achar = (id) => lista.find((x) => x.id === id);
@@ -529,6 +654,7 @@
                 <p class="sub" style="word-break:break-all;">${esc(link)}</p>
                 <div class="btns btns-2"><button type="button" class="btn btn-cinza" id="cf-copiar">${ic('copy')}Copiar</button><button type="button" class="btn btn-verde" id="cf-share">${ic('share')}Divulgar</button></div>
                 <div class="linha-troca" style="margin-top:8px;"><div class="txt"><b>Aceitar pedidos pelo link</b><small>O cliente escolhe o horário e você confirma</small></div><label class="troca"><input type="checkbox" id="cf-pedidos" ${a.aceitaPedidos !== false ? 'checked' : ''}><span></span></label></div>
+                <div class="linha-troca"><div class="txt"><b>Aparecer na vitrine de arenas</b><small>A lista pública com todas as arenas do Cabeção Arenas</small></div><label class="troca"><input type="checkbox" id="cf-vitrine" ${a.naVitrine !== false ? 'checked' : ''}><span></span></label></div>
                 <div class="campo"><label for="cf-antec">Mostrar horários de até</label><select id="cf-antec">${[7, 14, 30, 60].map((d) => `<option value="${d}" ${Number(a.diasAntecedencia || 14) === d ? 'selected' : ''}>${d} dias para frente</option>`).join('')}</select></div>
             </div>
 
@@ -578,6 +704,7 @@
         c.querySelector('#cf-copiar').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copiado')).catch(() => toast('Segure o link acima para copiar'));
         c.querySelector('#cf-share').onclick = compartilharLink;
         c.querySelector('#cf-pedidos').onchange = (e) => salvar({ aceitaPedidos: e.target.checked }, e.target.checked ? 'Pedidos pelo link ligados' : 'Pedidos pelo link desligados');
+        c.querySelector('#cf-vitrine').onchange = (e) => salvar({ naVitrine: e.target.checked }, e.target.checked ? 'Sua arena aparece na vitrine' : 'Sua arena saiu da vitrine (o link continua funcionando)');
         c.querySelector('#cf-antec').onchange = (e) => salvar({ diasAntecedencia: Number(e.target.value) }, 'Salvo');
         c.querySelector('#cf-nova-quadra').onclick = () => editarQuadra(null);
         c.querySelectorAll('[data-quadra-ed]').forEach((b) => b.onclick = () => editarQuadra(b.dataset.quadraEd));
