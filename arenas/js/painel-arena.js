@@ -204,14 +204,17 @@
         const quadras = A.quadrasAtivas(st.arena);
         if (st.quadra !== 'todas' && !quadras.some((q) => q.id === st.quadra)) st.quadra = 'todas';
         const vis = st.quadra === 'todas' ? dia : dia.filter((q) => q.quadraId === st.quadra);
-        const selo = (s) => s.estado === 'livre' ? 'Livre' : s.estado === 'fixa' ? 'Mensalista' : s.estado === 'bloqueio' ? 'Bloqueado'
+        const selo = (s) => s.estado === 'passado' ? '—' : s.estado === 'livre' ? 'Livre' : s.estado === 'fixa' ? 'Mensalista' : s.estado === 'bloqueio' ? 'Bloqueado'
             : s.reserva && s.reserva.status === 'paga' ? 'Pago' : 'A receber';
         const classe = (s) => s.estado === 'reservada' && s.reserva.status === 'paga' ? 'paga' : s.estado;
-        const nome = (s) => s.estado === 'livre' || s.estado === 'passado' ? (s.passou ? 'Já passou' : 'Livre · ' + R(s.preco))
+        // o horário que está rolando agora ganha o selo "AGORA"
+        const func = (st.arena.funcionamento || {})[A.diaSemana(st.data)], dur = Number(st.arena.duracao) || 60, agoraMin = A.agoraLocal().minuto;
+        const ehAgora = (s) => st.data === hoje && s.passou && (() => { const m = A.minutoNoDia(s.hora, func); return m <= agoraMin && agoraMin < m + dur; })();
+        const nome = (s) => s.estado === 'livre' || s.estado === 'passado' ? (s.passou ? (ehAgora(s) ? 'Vago' : 'Já passou') : 'Livre · ' + R(s.preco))
             : s.estado === 'fixa' ? esc(s.fixa.nome) : esc(s.reserva.nome || 'Reserva');
         const sub = (s) => s.estado === 'fixa' ? `Toda ${A.DIAS_LONGOS[A.diaSemana(st.data)]} · ${R(s.fixa.valor)}`
             : s.estado === 'reservada' ? `${R(s.reserva.valor)}${s.reserva.origem === 'link' ? ' · pelo link' : ''}${s.reserva.fixa ? ' · mensalista' : ''}`
-                : s.estado === 'bloqueio' ? 'Horário fechado' : 'Toque para reservar';
+                : s.estado === 'bloqueio' ? 'Horário fechado' : s.estado === 'passado' ? (ehAgora(s) ? 'Horário vago, já começou' : 'Ninguém marcou') : 'Toque para reservar';
         $('conteudo').innerHTML = `
             <div class="nav-dia">
                 <button type="button" class="icon-btn" data-mudar="-1" aria-label="Dia anterior">${ic('left')}</button>
@@ -222,18 +225,20 @@
                 const fechado = !A.horariosDoDia((st.arena.funcionamento || {})[A.diaSemana(d)], st.arena.duracao).length;
                 return `<button type="button" class="dia ${d === st.data ? 'on' : ''} ${fechado ? 'fechado' : ''}" data-data="${d}"><small>${A.DIAS[A.diaSemana(d)]}</small><b>${d.slice(8)}</b></button>`;
             }).join('')}</div>
-            <div class="resumo">
-                <div><small>Ocupados</small><strong class="num">${ocupados}/${total}</strong></div>
-                <div class="verde"><small>Recebido</small><strong class="num">${R(fin.recebido)}</strong></div>
-                <div class="ouro"><small>A receber</small><strong class="num">${R(fin.aReceber)}</strong></div>
+            <div class="placar">
+                <div class="placar-anel" style="--p:${total ? Math.round(ocupados / total * 100) : 0}"><b class="num">${ocupados}<small>/${total}</small></b><span>ocupados</span></div>
+                <div class="placar-num">
+                    <div class="verde"><small>Recebido</small><strong class="num">${R(fin.recebido)}</strong></div>
+                    <div class="ouro"><small>A receber</small><strong class="num">${R(fin.aReceber)}</strong></div>
+                </div>
             </div>
             ${quadras.length > 1 ? `<div class="chips"><button type="button" class="chip ${st.quadra === 'todas' ? 'on' : ''}" data-quadra="todas">Todas</button>${quadras.map((q) => `<button type="button" class="chip ${st.quadra === q.id ? 'on' : ''}" data-quadra="${q.id}">${esc(q.nome)}</button>`).join('')}</div>` : ''}
             ${!total ? `<div class="card vazio" style="margin-top:14px;">${ic('lock')}<p>A arena está fechada neste dia.</p><button type="button" class="link-btn" data-ir="arena">Mudar o horário de funcionamento</button></div>` : ''}
             ${vis.map((q) => `
                 ${dia.length > 1 && st.quadra === 'todas' ? `<p class="titulo-secao">${esc(q.quadraNome)}${q.tipo ? ' · ' + esc(q.tipo) : ''}</p>` : '<div style="height:4px"></div>'}
                 <div class="slots">${q.slots.map((s) => `
-                    <button type="button" class="slot ${classe(s)} ${s.passou ? 'passado' : ''}" data-slot="${q.quadraId}|${s.hora}">
-                        <span class="slot-hora">${s.hora}</span>
+                    <button type="button" class="slot ${classe(s)} ${ehAgora(s) ? 'agora' : s.passou ? 'passado' : ''}" data-slot="${q.quadraId}|${s.hora}">
+                        <span class="slot-hora">${s.hora}${ehAgora(s) ? '<i class="ao-vivo">agora</i>' : ''}</span>
                         <span class="slot-txt"><b>${nome(s)}</b><small>${sub(s)}</small></span>
                         <span class="selo">${s.estado === 'livre' ? ic('plus', 'i-sm') : selo(s)}</span>
                     </button>`).join('')}</div>`).join('')}`;
@@ -249,7 +254,10 @@
         }));
         const on = c.querySelector('.dia.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     }
-    function irParaData(d) { st.data = d; ouvirDia(); desenhar(); }
+    function irParaData(d) {
+        st.data = d; ouvirDia(); desenhar();
+        const c = $('conteudo'); c.classList.add('anima-slots'); clearTimeout(irParaData.t); irParaData.t = setTimeout(() => c.classList.remove('anima-slots'), 700);
+    }
 
     // ---------- agenda no computador: grade ----------
     const segunda = (d) => A.somarDias(d, -((A.diaSemana(d) + 6) % 7));

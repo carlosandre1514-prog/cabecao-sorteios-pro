@@ -471,3 +471,72 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* =====================================================================
+   PERSONALIZAÇÃO DO CELULAR
+   ===================================================================== */
+.vt-curto { display: inline; } .vt-longo { display: none; }
+@media (min-width: 640px) { .vt-curto { display: none; } .vt-longo { display: inline; } }
+
+/* placar do dia: anel de ocupação + dinheiro */
+.placar { position: relative; display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 14px 16px; border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(var(--verde-rgb), .28);
+    background: radial-gradient(120% 120% at 0% 0%, rgba(var(--verde-rgb), .22), transparent 60%), linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)), var(--sup-1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 14px 30px rgba(0,0,0,.35); animation: entra .45s cubic-bezier(.2, .8, .2, 1) both; }
+.placar::after { content: ''; position: absolute; right: -46px; top: 50%; width: 120px; height: 120px; margin-top: -60px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.05); pointer-events: none; }   /* meio de campo */
+.placar-anel { --p: 0; flex: none; width: 92px; height: 92px; border-radius: 50%; display: grid; place-content: center; text-align: center; position: relative;
+    background: conic-gradient(var(--verde) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); animation: anelGira .9s cubic-bezier(.2, .8, .2, 1) both; }
+.placar-anel::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #1d2427, #121619); }
+.placar-anel > * { position: relative; }
+.placar-anel b { font-size: 1.5rem; font-weight: 850; letter-spacing: -.04em; line-height: 1; }
+.placar-anel b small { font-size: .8rem; color: var(--texto-3); font-weight: 700; }
+.placar-anel span { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-2); font-weight: 700; margin-top: 2px; }
+@keyframes anelGira { from { transform: rotate(-90deg) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+.placar-num { flex: 1; display: grid; gap: 10px; min-width: 0; position: relative; z-index: 1; }
+.placar-num small { display: block; font-size: .7rem; color: var(--texto-2); font-weight: 650; }
+.placar-num strong { display: block; font-size: 1.25rem; font-weight: 850; letter-spacing: -.5px; white-space: nowrap; }
+.placar-num .verde strong { color: var(--verde-claro); } .placar-num .ouro strong { color: var(--ouro); }
+@media (min-width: 900px) { .placar { max-width: 760px; } }
+
+/* horário rolando agora */
+.slot.agora { opacity: 1; border: 1px solid rgba(var(--ouro-rgb), .55); box-shadow: 0 0 0 1px rgba(var(--ouro-rgb), .2), 0 0 24px rgba(var(--ouro-rgb), .12); }
+.slot-hora { position: relative; }
+.ao-vivo { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-style: normal; font-size: .58rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ouro); }
+.ao-vivo::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ouro); animation: pulsa 1.4s ease-in-out infinite; }
+@keyframes pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(var(--ouro-rgb), .7); } 50% { box-shadow: 0 0 0 5px rgba(var(--ouro-rgb), 0); } }
+
+@media (max-width: 899px) {
+    /* topo com brilho de refletor */
+    .topo { background: radial-gradient(90% 140% at 0% 0%, rgba(var(--verde-rgb), .2), transparent 60%), linear-gradient(180deg, rgba(15,18,20,.97), rgba(15,18,20,.86));
+        border-bottom: 1px solid rgba(255,255,255,.05); }
+    .topo-logo { box-shadow: 0 0 0 2px rgba(var(--verde-rgb), .45), 0 0 18px rgba(var(--verde-rgb), .25); }
+    /* menu em pílula: item ativo ganha fundo verde */
+    .nav-in { border-color: rgba(var(--verde-rgb), .18); box-shadow: 0 12px 32px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.06); }
+    .nav button { transition: color .2s; }
+    .nav button::before { content: ''; position: absolute; inset: 7px 4px; border-radius: 22px; background: rgba(var(--verde-rgb), .14); opacity: 0; transform: scale(.7); transition: opacity .25s, transform .3s cubic-bezier(.2, 1.4, .4, 1); }
+    .nav button.on::before { opacity: 1; transform: none; }
+    .nav button > * { position: relative; }
+    /* faixa de dias e horários */
+    .dia { transition: transform .15s, background .2s; }
+    .dia:active, .chip:active, .hora-btn:active, .vt-card:active { transform: scale(.96); }
+    .dia.on { transform: translateY(-2px); }
+    .nav-dia h2 { font-size: 1.15rem; letter-spacing: -.3px; }
+    .anima .slots .slot, .anima-slots .slots .slot { animation: entra .4s cubic-bezier(.2, .8, .2, 1) both; }
+    .slots .slot:nth-child(2) { animation-delay: .03s; } .slots .slot:nth-child(3) { animation-delay: .06s; }
+    .slots .slot:nth-child(4) { animation-delay: .09s; } .slots .slot:nth-child(n+5) { animation-delay: .12s; }
+    .slot.livre:active { border-color: rgba(var(--verde-rgb), .6); background: rgba(var(--verde-rgb), .06); }
+    /* vitrine: título maior, estádio mais visível */
+    .vt-hero { padding-top: 36px; padding-bottom: 12px; }
+    .vt-3d.f3d-ok { opacity: .7; }
+    .vt-card { border-radius: 20px; }
+}
+
+/* página da arena: estádio 3D no alto */
+.pub-3d { position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 300px; pointer-events: none; opacity: 0; transition: opacity 1.2s;
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); }
+.pub-3d.f3d-ok { opacity: .55; }
+.pub-3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.hero-arena h1, .hero-arena p { text-shadow: 0 2px 16px rgba(0,0,0,.7); }
+.hero-arena img { box-shadow: 0 0 0 2px rgba(var(--verde-rgb), .45), 0 10px 26px rgba(0,0,0,.5); }
+@media (min-width: 980px) { .pub-3d { height: 360px; } .pub-3d.f3d-ok { opacity: .4; } }
