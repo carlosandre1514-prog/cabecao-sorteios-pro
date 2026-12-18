@@ -55,3 +55,20 @@ grade: **Dia** (horários × quadras) ou **Semana** (horários × 7 dias de uma 
 Clique num quadrado livre para reservar, marcar mensalista ou bloquear (um racha da
 casa, manutenção). Tudo que o dono marca aparece como **ocupado** para os clientes,
 sem mostrar nomes.
+
+## Aprovação das arenas (administrador)
+
+Toda arena nova começa **esperando aprovação**: o dono já usa agenda, mensalistas e caixa,
+mas ela não aparece na vitrine e o link de reservas mostra "ainda está sendo liberada".
+
+O administrador aprova no app Cabeção Sorteios Pro: **Mais → Administrador → Cabeção Arenas**
+(abas Esperando / Aprovadas / Todas). Ao aprovar, a arena entra na vitrine na hora e o app
+oferece avisar o dono no WhatsApp. "Tirar" remove da vitrine e bloqueia novos pedidos;
+a agenda do dono continua funcionando.
+
+| Caminho | Quem lê | Quem grava |
+|---|---|---|
+| `arenas_aprovadas/<id>` | todos | só o administrador |
+
+As regras também exigem a aprovação para gravar em `arenas_vitrine` (dono) e para um
+cliente criar `arenas_pedidos` — não dá para burlar pelo navegador.

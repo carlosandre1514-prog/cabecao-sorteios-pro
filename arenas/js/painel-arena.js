@@ -135,6 +135,13 @@
         pararTudo();
         st.arenaId = id;
         st.parar.push(fb.ouvir('arenas/' + id, (a) => { if (!a) return; st.arena = a; desenharTopo(); desenhar(); sincronizarVitrine(); }));
+        st.aprovada = undefined;
+        st.parar.push(fb.ouvir('arenas_aprovadas/' + id, (v) => {
+            const antes = st.aprovada; st.aprovada = !!v;
+            if (antes === st.aprovada) return;
+            if (antes === false && st.aprovada && window.ArenasFx) window.ArenasFx.gol('Sua arena foi aprovada!');
+            st.vitrine = ''; desenharAprovacao(); if (st.arena) sincronizarVitrine();
+        }));
         st.parar.push(fb.ouvir(caminho('arenas_fixas'), (v) => { st.fixas = v || {}; desenhar(); }));
         st.parar.push(fb.ouvir(caminho('arenas_pedidos'), (v) => { st.pedidos = v || {}; desenharBadge(); if (st.aba === 'pedidos') desenhar(); }));
         ouvirDia();
@@ -158,12 +165,18 @@
         $('lat-nome').textContent = st.arena.nome || 'Minha arena';
         if (st.arena.logo) { $('topo-logo').src = st.arena.logo; $('lat-logo').src = st.arena.logo; }
     }
+    // aviso enquanto o administrador não aprova a arena
+    function desenharAprovacao() {
+        const el = $('aviso-aprov'); if (!el) return;
+        el.classList.toggle('hidden', st.aprovada !== false);
+    }
     function desenharBadge() {
         const n = Object.keys(st.pedidos || {}).length;
         [$('badge-pedidos'), $('badge-lat')].forEach((b) => { b.textContent = n; b.classList.toggle('hidden', !n); });
     }
     // lista pública de arenas: grava só os dados públicos, e só quando mudam
     function sincronizarVitrine() {
+        if (!st.aprovada) return;   // só arena aprovada pelo administrador aparece na vitrine
         const v = A.resumoVitrine(st.arena), chave = JSON.stringify(v);
         if (chave === st.vitrine) return;
         st.vitrine = chave;

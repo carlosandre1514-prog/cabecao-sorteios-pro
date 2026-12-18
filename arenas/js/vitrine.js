@@ -35,9 +35,17 @@
         campo.value = st.busca;
         let t = 0;
         campo.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.busca = campo.value; desenhar(); }, 150); });
-        window.fb.ouvir('arenas_vitrine', (v) => {
-            st.lista = Object.entries(v || {}).filter(([, a]) => a && a.nome).map(([id, a]) => ({ id, ...a }));
+        // só aparecem as arenas aprovadas pelo administrador
+        let vitrine = null, aprovadas = null;
+        const juntar = () => {
+            if (vitrine === null || aprovadas === null) return;
+            st.lista = Object.entries(vitrine).filter(([id, a]) => a && a.nome && aprovadas[id]).map(([id, a]) => ({ id, ...a }));
             desenhar();
+        };
+        window.fb.ouvir('arenas_aprovadas', (v) => { aprovadas = v || {}; juntar(); });
+        window.fb.ouvir('arenas_vitrine', (v) => {
+            vitrine = v || {};
+            juntar();
         });
     }
     if (window.fb) iniciar(); else window.addEventListener('fb-pronto', iniciar, { once: true });

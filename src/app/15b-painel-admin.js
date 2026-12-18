@@ -30,6 +30,7 @@
             const lg = c.legal || {};
             [['adm-legal-nome', 'responsavel'], ['adm-legal-doc', 'documento'], ['adm-legal-end', 'endereco'], ['adm-legal-email', 'email']].forEach(([id, k]) => { if ($(id)) $(id).value = lg[k] || ''; });
         } catch (e) { toast('Não foi possível ler as configurações.', 'erro'); }
+        carregarArenasAdmin();
     }
     (function ligarPainelAdmin() {
         const $ = id => document.getElementById(id);
@@ -126,3 +127,103 @@
         });
     })();
 
+
+    // ---------- APROVAÇÃO DAS ARENAS (Cabeção Arenas) ----------
+    // arenas_aprovadas/<id> só o administrador grava (regras). Ao aprovar, já põe a arena na vitrine;
+    // ao tirar a aprovação, tira da vitrine e ela para de receber pedidos pelo link.
+    const admArenas = { lista: {}, aprovadas: {}, filtro: 'esperando' };
+    function carregarAgendaArenas() {
+        if (window.Agenda) return Promise.resolve(window.Agenda);
+        return new Promise((ok, falha) => {
+            const s = document.createElement('script');
+            s.src = 'arenas/js/agenda.js'; s.onload = () => ok(window.Agenda); s.onerror = falha;
+            document.head.appendChild(s);
+        });
+    }
+    async function carregarArenasAdmin() {
+        const $ = id => document.getElementById(id), alvo = $('adm-arenas-lista');
+        if (!alvo || !souAdmin) return;
+        const f = window.firebaseFns, db = window.firebaseDb;
+        try {
+            const [a, ap] = await Promise.all([f.get(f.ref(db, 'arenas')), f.get(f.ref(db, 'arenas_aprovadas'))]);
+            admArenas.lista = (a.exists() ? a.val() : {}) || {};
+            admArenas.aprovadas = (ap.exists() ? ap.val() : {}) || {};
+            desenharArenasAdmin();
+        } catch (e) {
+            alvo.innerHTML = '<p class="dica">Não consegui ler as arenas. Publique as regras novas do database.rules.json.</p>';
+        }
+    }
+    function desenharArenasAdmin() {
+        const $ = id => document.getElementById(id), alvo = $('adm-arenas-lista');
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const todas = Object.entries(admArenas.lista).map(([id, a]) => ({ id, a: a || {}, ok: !!admArenas.aprovadas[id] }))
+            .sort((x, y) => (Number(y.a.criadoEm) || 0) - (Number(x.a.criadoEm) || 0));
+        const esperando = todas.filter(x => !x.ok).length;
+        const badge = $('adm-arenas-badge');
+        if (badge) { badge.textContent = esperando + ' esperando'; badge.classList.toggle('hidden', !esperando); }
+        const vis = todas.filter(x => admArenas.filtro === 'todas' || (admArenas.filtro === 'aprovadas' ? x.ok : !x.ok));
+        if (!vis.length) {
+            alvo.innerHTML = `<p class="dica">${admArenas.filtro === 'esperando' ? 'Nenhuma arena esperando aprovação.' : 'Nenhuma arena aqui.'}</p>`;
+            return;
+        }
+        alvo.innerHTML = vis.map(({ id, a, ok }) => {
+            const quadras = Object.values(a.quadras || {}).filter(q => q && q.ativa !== false).length;
+            const zap = String(a.whats || '').replace(/\D/g, '');
+            return `<div class="adm-arena ${ok ? 'ok' : ''}">
+                <div class="adm-arena-txt">
+                    <b>${esc(a.nome || id)}</b>
+                    <small>${esc(a.cidade || 'Sem cidade')} · ${quadras} quadra${quadras === 1 ? '' : 's'}${a.criadoEm ? ' · criada em ' + new Date(a.criadoEm).toLocaleDateString('pt-BR') : ''}</small>
+                    <small>${ok ? '✅ Aprovada' + (admArenas.aprovadas[id].em ? ' em ' + new Date(admArenas.aprovadas[id].em).toLocaleDateString('pt-BR') : '') : '⏳ Esperando aprovação'}${zap ? ` · <a href="https://wa.me/55${zap.replace(/^55(?=\d{10,11}$)/, '')}" target="_blank" rel="noopener">WhatsApp</a>` : ''} · <a href="arenas/reservar.html?a=${encodeURIComponent(id)}" target="_blank" rel="noopener">Página</a></small>
+                </div>
+                <button type="button" class="btn ${ok ? 'btn-secondary' : 'btn-primary'} btn-sm" data-arena="${esc(id)}" data-acao="${ok ? 'tirar' : 'aprovar'}">${ok ? 'Tirar' : 'Aprovar'}</button>
+            </div>`;
+        }).join('');
+    }
+    (function ligarArenasAdmin() {
+        const $ = id => document.getElementById(id), card = $('adm-arenas');
+        if (!card) return;
+        card.addEventListener('click', async (e) => {
+            const fl = e.target.closest('[data-filtro]');
+            if (fl) {
+                admArenas.filtro = fl.dataset.filtro;
+                card.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('on', b === fl));
+                return desenharArenasAdmin();
+            }
+            const b = e.target.closest('[data-acao]');
+            if (!b || !souAdmin) return;
+            const id = b.dataset.arena, a = admArenas.lista[id] || {}, f = window.firebaseFns, db = window.firebaseDb;
+            if (b.dataset.acao === 'aprovar') {
+                b.disabled = true;
+                try {
+                    await f.set(f.ref(db, 'arenas_aprovadas/' + id), { em: Date.now() });
+                    // já coloca na vitrine (o painel do dono atualiza depois sozinho)
+                    try {
+                        const Ag = await carregarAgendaArenas();
+                        const v = Ag && Ag.resumoVitrine(a);
+                        if (v) await f.set(f.ref(db, 'arenas_vitrine/' + id), { ...v, atualizado: Date.now() });
+                    } catch (x) { /* o painel do dono coloca na próxima vez que abrir */ }
+                    admArenas.aprovadas[id] = { em: Date.now() };
+                    toast('Arena aprovada. Já aparece na vitrine.');
+                    const zap = String(a.whats || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+                    if (zap && await mostrarConfirmacao('Quer avisar a arena no WhatsApp que ela foi aprovada?', 'Avisar a arena', { ok: 'Avisar' })) {
+                        const txt = `Olá! A ${a.nome || 'sua arena'} foi aprovada no Cabeção Arenas. Ela já aparece na vitrine e pode receber pedidos de reserva pelo link. Bom jogo! ⚽`;
+                        window.open('https://wa.me/55' + zap + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+                    }
+                } catch (er) {
+                    mostrarAlerta('O Firebase não deixou aprovar. Publique as regras novas (database.rules.json).', 'Aprovar arena');
+                } finally { b.disabled = false; desenharArenasAdmin(); }
+            } else {
+                const ok = await mostrarConfirmacao(`A ${a.nome || 'arena'} sai da vitrine e para de receber pedidos pelo link. A agenda do dono continua funcionando.`, 'Tirar a aprovação?', { ok: 'Tirar' });
+                if (!ok) return;
+                try {
+                    await f.set(f.ref(db, 'arenas_aprovadas/' + id), null);
+                    await f.set(f.ref(db, 'arenas_vitrine/' + id), null);
+                    delete admArenas.aprovadas[id];
+                    toast('Aprovação retirada.');
+                } catch (er) {
+                    mostrarAlerta('O Firebase não deixou. Publique as regras novas (database.rules.json).', 'Tirar aprovação');
+                }
+                desenharArenasAdmin();
+            }
+        });
+    })();

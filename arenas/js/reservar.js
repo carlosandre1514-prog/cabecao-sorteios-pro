@@ -26,6 +26,8 @@
             st.arena = a;
             document.title = 'Reservar · ' + a.nome;
             if (primeira) {
+                // a arena só recebe pedidos depois de aprovada pelo Cabeção Arenas
+                fb.ouvir('arenas_aprovadas/' + id, (v) => { st.aprovada = !!v; chaveTela = ''; desenhar(); });
                 fb.ouvir('arenas_fixas_pub/' + id, (v) => { st.fixasPub = v || {}; desenhar(); });
                 ouvirDia();
             }
@@ -41,12 +43,16 @@
     // redesenha só quando algo mudou, sem perder o que a pessoa está digitando no formulário
     let chaveTela = '';
     function desenhar() {
-        const a = st.arena; if (!a || st.concluido) return;
+        const a = st.arena; if (!a || st.concluido || st.aprovada === undefined) return;
         const chave = JSON.stringify([a, st.data, st.quadra, st.ocupacao, st.fixasPub, st.escolha, A.agoraLocal().minuto]);
         if (chave === chaveTela && $('pub').querySelector('.dias')) return;
         chaveTela = chave;
         const digitado = {};
         ['pd-nome', 'pd-fone', 'pd-obs'].forEach((k) => { const el = $(k); if (el) digitado[k] = el.value; });
+        if (!st.aprovada) {
+            chaveTela = '';
+            return aviso(esc(a.nome), 'Esta arena ainda está sendo liberada pelo Cabeção Arenas. Enquanto isso, reserve direto com a arena' + (a.whats ? `: <a href="${A.linkWhats(a.whats, 'Olá! Quero reservar um horário.')}">WhatsApp</a>` : '.'));
+        }
         if (a.aceitaPedidos === false) {
             return aviso(esc(a.nome), 'As reservas pelo link estão fechadas no momento. Fale com a arena' + (a.whats ? `: <a href="${A.linkWhats(a.whats, 'Olá! Quero reservar um horário.')}">WhatsApp</a>` : '.'));
         }

@@ -540,3 +540,12 @@ body::after {
 .hero-arena h1, .hero-arena p { text-shadow: 0 2px 16px rgba(0,0,0,.7); }
 .hero-arena img { box-shadow: 0 0 0 2px rgba(var(--verde-rgb), .45), 0 10px 26px rgba(0,0,0,.5); }
 @media (min-width: 980px) { .pub-3d { height: 360px; } .pub-3d.f3d-ok { opacity: .4; } }
+
+/* aviso de arena esperando aprovação */
+.aviso-wrap { padding-bottom: 0 !important; }
+.aviso-aprov { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px 16px; border-radius: 16px;
+    border: 1px solid rgba(var(--ouro-rgb), .45); background: linear-gradient(135deg, rgba(var(--ouro-rgb), .14), rgba(var(--ouro-rgb), .03)), var(--sup-1); animation: entra .4s ease both; }
+.aviso-aprov .i { color: var(--ouro); margin-top: 2px; }
+.aviso-aprov b { display: block; font-size: .95rem; }
+.aviso-aprov p { margin: 4px 0 0; font-size: .82rem; color: var(--texto-2); }
+@media (min-width: 900px) { .principal .aviso-wrap { padding-bottom: 0; } .aviso-aprov { max-width: 760px; } }
