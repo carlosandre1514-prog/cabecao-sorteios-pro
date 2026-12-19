@@ -19,6 +19,12 @@
 
     function iniciar() {
         fb = window.fb;
+        // cliente com conta (não anônimo): nome e WhatsApp salvos preenchem o pedido
+        fb.aoMudarLogin((u) => {
+            st.cliente = u && !u.isAnonymous ? u : null;
+            if (st.cliente) fb.ler('arenas_clientes/' + u.uid).then((d) => { st.perfil = d || {}; }).catch(() => {});
+            else st.perfil = null;
+        });
         if (!id) return aviso('Link incompleto', 'Peça para a arena mandar o link de reservas de novo.');
         fb.ouvir('arenas/' + id, (a) => {
             if (!a) return aviso('Arena não encontrada', 'Confira o link com a arena.');
@@ -104,6 +110,8 @@
     function desenharFormulario(semRolar) {
         const e = st.escolha, a = st.arena, qn = ((a.quadras || {})[e.quadra] || {}).nome || '';
         let salvo = {}; try { salvo = JSON.parse(localStorage.getItem('arena_cliente') || '{}'); } catch (x) { /* ok */ }
+        if (st.perfil && (st.perfil.nome || st.perfil.fone)) salvo = { nome: st.perfil.nome || salvo.nome, fone: st.perfil.fone || salvo.fone };
+        else if (st.cliente && st.cliente.displayName && !salvo.nome) salvo.nome = st.cliente.displayName;
         $('form-area').innerHTML = `
             <div class="card" style="margin-top:16px;border-color:rgba(20,181,81,.45);">
                 <h2>${A.dataBR(e.data, true)} às ${e.hora}</h2>
@@ -112,6 +120,7 @@
                 <div class="campo"><label for="pd-fone">Seu WhatsApp</label><input id="pd-fone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(88) 99999-9999" value="${esc(salvo.fone || '')}"></div>
                 <div class="campo"><label for="pd-obs">Recado (opcional)</label><input id="pd-obs" maxlength="200" placeholder="Ex.: somos 10, precisamos de bola"></div>
                 <p class="aviso-publico">Seu nome e WhatsApp vão só para a ${esc(a.nome)}, para confirmar a reserva. Ninguém mais vê. <a href="../politica-privacidade.html">Privacidade</a></p>
+                ${st.cliente ? '' : '<p class="aviso-publico"><a href="conta.html">Entre na sua conta</a> para salvar seus dados e ver seus pedidos.</p>'}
                 <div id="pd-erro" class="erro hidden" role="alert"></div>
                 <div class="btns"><button type="button" class="btn btn-verde" id="pd-ok">Pedir reserva</button></div>
             </div>`;
@@ -132,7 +141,17 @@
             // login anônimo + pedido e "último pedido" gravados juntos: as regras recusam outro em menos de 20 s
             const u = await fb.anonimo();
             pedido.uid = u.uid;
-            await fb.mudarVarios({ ['arenas_pedidos/' + id + '/' + A.idNovo()]: pedido, ['arenas_limite/' + u.uid]: fb.agora() });
+            const pid = A.idNovo();
+            const varios = { ['arenas_pedidos/' + id + '/' + pid]: pedido, ['arenas_limite/' + u.uid]: fb.agora() };
+            // quem tem conta guarda o pedido na lista "Meus pedidos"
+            if (!u.isAnonymous) {
+                const meu = { arena: id, nomeArena: String(a.nome || '').slice(0, 60), data: pedido.data, hora: pedido.hora, quadra: String(((a.quadras || {})[pedido.quadra] || {}).nome || '').slice(0, 60), em: pedido.em };
+                if (pedido.valor) meu.valor = pedido.valor;
+                varios['arenas_clientes/' + u.uid + '/pedidos/' + pid] = meu;
+                if (!st.perfil || !st.perfil.nome) varios['arenas_clientes/' + u.uid + '/nome'] = pedido.nome;
+                if (!st.perfil || !st.perfil.fone) varios['arenas_clientes/' + u.uid + '/fone'] = pedido.fone;
+            }
+            await fb.mudarVarios(varios);
             try { localStorage.setItem('arena_cliente', JSON.stringify({ nome: pedido.nome, fone: pedido.fone })); } catch (x) { /* ok */ }
             st.concluido = true;
             concluido(pedido);

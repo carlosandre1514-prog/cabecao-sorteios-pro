@@ -3,7 +3,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
 import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-    sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInAnonymously
+    sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInAnonymously, deleteUser
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import {
     getDatabase, ref, get, set, update, remove, onValue, query, orderByKey, startAt, endAt, serverTimestamp
@@ -33,6 +33,7 @@ window.fb = {
     sair: () => signOut(auth),
     google: () => signInWithPopup(auth, new GoogleAuthProvider()),
     aoMudarLogin: (cb) => onAuthStateChanged(auth, cb),
+    excluirConta: () => deleteUser(auth.currentUser),
     // login anônimo (invisível) para quem pede reserva sem conta: as regras exigem login
     // e limitam a 1 pedido a cada 20 s por aparelho (contra spam)
     anonimo: () => new Promise((pronto, erro) => {
