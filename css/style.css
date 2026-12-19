@@ -410,6 +410,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--verde); }
 body { background-image: radial-gradient(ellipse 80% 36% at 50% -5%, rgba(var(--verde-rgb),0.24), transparent 70%); }
 .auth-screen { background-image: radial-gradient(ellipse 90% 46% at 50% 0%, rgba(var(--verde-rgb),0.3), transparent 70%); }
 .app-container { max-width: none; padding-left: 8px; padding-right: 8px; }
+/* o topo acompanha a margem de 8px (antes passava 6px da tela e o app rolava para o lado) */
+.app-header { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+/* sem rolagem para o lado em nenhuma tela ("clip" não atrapalha o topo fixo) */
+html, body { overflow-x: clip; max-width: 100%; }
 .nav-tabs-inner { max-width: none; }
 .card, .card-time, .cronometro-card, .placar-box, .modal-content {
     background: linear-gradient(rgba(0,0,0,0.22), rgba(0,0,0,0.22)), var(--s1);
