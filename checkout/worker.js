@@ -254,7 +254,8 @@ export default {
             if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
             if (url.pathname === '/checkout' && req.method === 'POST') return await checkout(req, env, buscar, CORS);
             if (url.pathname === '/webhook' && req.method === 'POST') return await webhook(req, env, buscar);
-            if (url.pathname === '/' && req.method === 'GET') return new Response('ok', { headers: { 'Content-Type': 'text/plain' } });
+            // aberto no navegador (qualquer endereço): mostra que o robô está no ar
+            if (req.method === 'GET' || req.method === 'HEAD') return new Response('ok', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
             return json({ erro: 'não encontrado' }, 404);
         } catch (e) {
             console.error(e && e.message);
