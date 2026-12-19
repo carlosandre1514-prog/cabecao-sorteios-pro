@@ -28,7 +28,7 @@ const PAINEL_URL = 'https://cmnxouapbbwhpycnrkgz.supabase.co/rest/v1/rpc/ingest'
 const PAINEL_APIKEY = 'sb_publishable_0w8y2rvFoXrXiSt0R6Rp2g_Es4p1-mH';
 const DIA = 24 * 60 * 60 * 1000;
 const DIAS_PLANO = { mensal: 31, trimestral: 92, anual: 366 };   // um dia de folga para o pagamento cair
-const PRECO_PADRAO = { mensal: 9.9, trimestral: 24.9, anual: 59.9 };
+const PRECO_PADRAO = { mensal: 9.9, trimestral: 26.9, anual: 79.9 };
 const PAGO = new Set(['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH']);
 
 // ---------------------------------------------------------------- regras (puras)

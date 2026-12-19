@@ -26,7 +26,7 @@ function lerReferencia(ref) {
 // preço do plano (configuracoes/monetizacao): anual | mensal
 function precoPlano(config, plano) {
     const c = config || {};
-    const padrao = { mensal: 9.9, trimestral: 24.9, anual: 59.9 };
+    const padrao = { mensal: 9.9, trimestral: 26.9, anual: 79.9 };
     const v = Number(c['preco_' + plano] != null ? c['preco_' + plano] : padrao[plano]);
     return Math.round(v * 100) / 100;
 }

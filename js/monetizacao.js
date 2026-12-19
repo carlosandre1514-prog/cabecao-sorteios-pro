@@ -15,7 +15,7 @@
 //     limite_historico_gratis: 3
 //     patrocinador: { ativo: true, texto: "...", link: "https://...", imagem: "https://..." }
 //
-//     preco_mensal: 9.9 / preco_trimestral: 24.9 / preco_anual: 59.9   -> preços dos planos (o anual em destaque)
+//     preco_mensal: 9.9 / preco_trimestral: 26.9 / preco_anual: 79.9   -> preços dos planos (o anual em destaque)
 //     dias_teste: 7                            -> teste grátis (0 desliga); 1 por conta, em testes/{uid}
 //     checkout_api: "https://.../checkout"  -> checkout automático Asaas (Pix e cartão, checkout/worker.js no Cloudflare)
 //                                                 ou o antigo do Mercado Pago (functions/); sem ele usa os links:
@@ -30,8 +30,8 @@
         ativo: true,
         preco_texto: '',
         preco_mensal: 9.9,
-        preco_trimestral: 24.9,
-        preco_anual: 59.9,
+        preco_trimestral: 26.9,
+        preco_anual: 79.9,
         dias_teste: 7,
         checkout_api: '',
         link_checkout: '',

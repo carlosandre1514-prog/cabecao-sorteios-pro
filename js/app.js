@@ -3044,8 +3044,8 @@ document.addEventListener('DOMContentLoaded', () => {
             $('adm-ativo').checked = m.ativo !== false;
             const virgula = v => Number(v).toFixed(2).replace('.', ',');
             $('adm-mensal').value = virgula(m.preco_mensal != null ? m.preco_mensal : 9.9);
-            $('adm-anual').value = virgula(m.preco_anual != null ? m.preco_anual : 59.9);
-            if ($('adm-trimestral')) $('adm-trimestral').value = virgula(m.preco_trimestral != null ? m.preco_trimestral : 24.9);
+            $('adm-anual').value = virgula(m.preco_anual != null ? m.preco_anual : 79.9);
+            if ($('adm-trimestral')) $('adm-trimestral').value = virgula(m.preco_trimestral != null ? m.preco_trimestral : 26.9);
             $('adm-teste').value = m.dias_teste != null ? m.dias_teste : 7;
             $('adm-lim-jog').value = m.limite_jogadores_gratis != null ? m.limite_jogadores_gratis : 25;
             $('adm-lim-hist').value = m.limite_historico_gratis != null ? m.limite_historico_gratis : 3;
@@ -3074,8 +3074,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const f = window.firebaseFns, db = window.firebaseDb;
             const mon = {
                 ativo: $('adm-ativo').checked,
-                preco_mensal: num('adm-mensal', 9.9), preco_anual: num('adm-anual', 59.9),
-                preco_trimestral: $('adm-trimestral') ? num('adm-trimestral', 24.9) : undefined,
+                preco_mensal: num('adm-mensal', 9.9), preco_anual: num('adm-anual', 79.9),
+                preco_trimestral: $('adm-trimestral') ? num('adm-trimestral', 26.9) : undefined,
                 dias_teste: Math.round(num('adm-teste', 7)),
                 limite_jogadores_gratis: Math.max(1, Math.round(num('adm-lim-jog', 25))),
                 limite_historico_gratis: Math.round(num('adm-lim-hist', 3)),
@@ -3146,7 +3146,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 toast('Pro liberado. Aparece na hora para a pessoa.');
                 // painel de métricas: assinatura confirmada (o valor é o preço do plano salvo aqui no painel)
                 if (window.Painel) {
-                    const valor = plano === 'mensal' ? num('adm-mensal', 9.9) : plano === 'trimestral' ? num('adm-trimestral', 24.9) : num('adm-anual', 59.9);
+                    const valor = plano === 'mensal' ? num('adm-mensal', 9.9) : plano === 'trimestral' ? num('adm-trimestral', 26.9) : num('adm-anual', 79.9);
                     const renovou = !!(atual && atual.ativo && (!atual.ate || Number(atual.ate) > Date.now()));
                     Painel.ev('assinatura', { plano, valor, status: renovou ? 'renovada' : 'ativa', origem: 'manual',
                         expira_em: dados.ate ? new Date(dados.ate).toISOString() : undefined }, { usuario: uid });

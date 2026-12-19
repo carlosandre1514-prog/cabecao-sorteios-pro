@@ -62,7 +62,7 @@ No Realtime Database, em `configuracoes/monetizacao`, acrescente:
 ```json
 {
   "preco_mensal": 9.9,
-  "preco_anual": 59.9,
+  "preco_anual": 79.9,
   "dias_teste": 7,
   "checkout_api": "https://criarcheckout-xxxxxxxx-uc.a.run.app",
   "webhook_url": "https://webhookmercadopago-xxxxxxxx-uc.a.run.app",
