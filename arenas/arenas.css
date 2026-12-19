@@ -539,10 +539,11 @@ body::after {
 .pub-3d { position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 300px; pointer-events: none; opacity: 0; transition: opacity 1.2s;
     -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); }
 .pub-3d.f3d-ok { opacity: .55; }
+.pub-video { opacity: .6; object-fit: cover; width: 100%; }
 .pub-3d canvas { width: 100% !important; height: 100% !important; display: block; }
 .hero-arena h1, .hero-arena p { text-shadow: 0 2px 16px rgba(0,0,0,.7); }
 .hero-arena img { box-shadow: 0 0 0 2px rgba(var(--verde-rgb), .45), 0 10px 26px rgba(0,0,0,.5); }
-@media (min-width: 980px) { .pub-3d { height: 360px; } .pub-3d.f3d-ok { opacity: .4; } }
+@media (min-width: 980px) { .pub-3d { height: 360px; } .pub-3d.f3d-ok { opacity: .4; } .pub-video { opacity: .5; } }
 
 /* aviso de arena esperando aprovação */
 .aviso-wrap { padding-bottom: 0 !important; }
