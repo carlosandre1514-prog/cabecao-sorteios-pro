@@ -178,3 +178,13 @@
 
     if (window.fb) iniciar(); else window.addEventListener('fb-pronto', iniciar, { once: true });
 })();
+
+// vídeo do topo (mudo; parado para quem pediu menos animação)
+(function () {
+    var v = document.querySelector('.pub-video');
+    if (!v) return;
+    v.muted = true;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); return; }
+    var p = v.play && v.play();
+    if (p && p.catch) p.catch(function () {});
+})();
