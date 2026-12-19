@@ -161,6 +161,26 @@ await t('métricas: só soma 1 (não dá para zerar nem inflar de vez)', async (
     await assertFails(set(ref(db(null), 'metricas/2027-01-01/visita'), 1000));
     await assertFails(set(ref(db(null), 'metricas/2027-01-01/visita'), null));
 });
+await t('conta do cliente: só o dono lê e escreve; anônimo não cria conta; nada de campo estranho', async () => {
+    const pd = { arena: 'gol', nomeArena: 'Gol', data: '2027-01-01', hora: '19:00', quadra: 'Q1', valor: 120, em: 1 };
+    await assertSucceeds(update(ref(db('cli1'), 'arenas_clientes/cli1'), { nome: 'Zé', fone: '88999999999', 'pedidos/p1': pd }));
+    await assertSucceeds(get(ref(db('cli1'), 'arenas_clientes/cli1')));
+    await assertFails(get(ref(db('hacker'), 'arenas_clientes/cli1')));
+    await assertFails(get(ref(db('hacker'), 'arenas_clientes')));
+    await assertFails(set(ref(db('hacker'), 'arenas_clientes/cli1/nome'), 'hackeado'));
+    await assertFails(set(ref(db('anon1', { firebase: { sign_in_provider: 'anonymous' } }), 'arenas_clientes/anon1'), { nome: 'Zé' }));
+    await assertFails(set(ref(db('cli1'), 'arenas_clientes/cli1/admin'), true));
+    await assertFails(set(ref(db('cli1'), 'arenas_clientes/cli1/fone'), '"><script>'));
+    await assertFails(set(ref(db('cli1'), 'arenas_clientes/cli1/pedidos/p2'), { ...pd, arena: 'nao-existe' }));
+    await assertFails(set(ref(db('cli1'), 'arenas_clientes/cli1/pedidos/p3'), { ...pd, extra: 'x' }));
+});
+await t('pedido de cliente com conta: pedido + "meus pedidos" juntos', async () => {
+    const pedido = { data: '2027-01-03', quadra: 'q1', hora: '19:00', nome: 'Zé', fone: '88999999999', em: 1, uid: 'cli2' };
+    await assertSucceeds(update(ref(db('cli2')), { 'arenas_pedidos/gol/pz': pedido, 'arenas_limite/cli2': serverTimestamp(), 'arenas_clientes/cli2/pedidos/pz': { arena: 'gol', data: '2027-01-03', hora: '19:00', em: 1 } }));
+});
+await t('cadastro de arena pela vitrine cai no suporte (login anônimo)', async () => {
+    await assertSucceeds(set(ref(db('anon2', { firebase: { sign_in_provider: 'anonymous' } }), 'suporte/cad1'), { de: 'Zé', email: '', racha: 'Cabeção Arenas: X', texto: 'QUERO CADASTRAR', em: 1, ok: false, uid: 'anon2' }));
+});
 
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();

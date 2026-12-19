@@ -27,7 +27,7 @@
                 ${a.endereco ? `<p class="sub vt-end">${esc(a.endereco)}</p>` : ''}
                 <div class="vt-tags">${(a.tipos || []).map((t) => `<span>${esc(t)}</span>`).join('')}<span>${a.quadras} ${a.quadras === 1 ? 'quadra' : 'quadras'}</span></div>
                 <div class="vt-card-pe">${a.precoMin ? `<span>a partir de <b>${A.reais(a.precoMin)}</b>/hora</span>` : '<span></span>'}<span class="vt-ver">Ver horários ${ic('right', 'i-sm')}</span></div>
-            </a>`).join('') : `<div class="card vazio" style="grid-column:1/-1;">${ic('campo')}<p>${st.lista.length ? 'Nenhuma arena encontrada com essa busca.' : 'Ainda não há arenas cadastradas. Tem uma? Cadastre grátis.'}</p></div>`;
+            </a>`).join('') : `<div class="card vazio" style="grid-column:1/-1;">${ic('campo')}<p>${st.lista.length ? 'Nenhuma arena encontrada com essa busca.' : 'Ainda não há arenas cadastradas.'}</p></div>`;
     }
 
     function iniciar() {
@@ -48,7 +48,50 @@
             juntar();
         });
     }
-    if (window.fb) iniciar(); else window.addEventListener('fb-pronto', iniciar, { once: true });
+    // botão do topo: "Login" ou "Minha conta" (só clientes; o dono usa o painel)
+    function ligarLogin() {
+        window.fb.aoMudarLogin((u) => { $('vt-login').textContent = u && !u.isAnonymous ? 'Minha conta' : 'Login'; });
+    }
+
+    // "Cadastrar minha arena": o dono manda os dados e a mensagem chega na caixa do suporte do admin
+    let tToast = 0;
+    const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.add('hidden'), 3200); };
+    const fechar = () => { $('sheet').classList.add('hidden'); $('sheet-painel').innerHTML = ''; };
+    $('sheet').addEventListener('click', (e) => { if (e.target.closest('[data-fechar]')) fechar(); });
+    $('vt-cadastrar').addEventListener('click', () => {
+        const p = $('sheet-painel');
+        p.innerHTML = `<div class="sheet-alca"></div><div class="sheet-cab"><h2>Cadastrar minha arena</h2><button type="button" class="icon-btn" data-fechar aria-label="Fechar">✕</button></div>
+            <p class="sub">Mande seus dados. A gente fala com você pelo WhatsApp para colocar sua arena no Cabeção Arenas.</p>
+            <div class="campo"><label for="cd-nome">Seu nome</label><input id="cd-nome" maxlength="60" autocomplete="name"></div>
+            <div class="campo"><label for="cd-arena">Nome da arena</label><input id="cd-arena" maxlength="60"></div>
+            <div class="campo"><label for="cd-cidade">Cidade</label><input id="cd-cidade" maxlength="60" placeholder="Ex.: Morada Nova/CE"></div>
+            <div class="campo"><label for="cd-fone">Seu WhatsApp</label><input id="cd-fone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(88) 99999-9999"></div>
+            <div class="campo"><label for="cd-msg">Recado (opcional)</label><textarea id="cd-msg" maxlength="400" placeholder="Quantas quadras, tipo (society, futsal, areia)..."></textarea></div>
+            <p class="aviso-publico">Seus dados vão só para o Cabeção Arenas, para entrar em contato com você. <a href="../politica-privacidade.html">Privacidade</a></p>
+            <div id="cd-erro" class="erro hidden" role="alert"></div>
+            <div class="btns"><button type="button" class="btn btn-verde" id="cd-ok">Enviar</button></div>`;
+        $('sheet').classList.remove('hidden');
+        $('cd-ok').onclick = async () => {
+            const v = (id) => $(id).value.trim().replace(/\s+/g, ' ');
+            const nome = v('cd-nome'), arena = v('cd-arena'), cidade = v('cd-cidade'), fone = A.normalizarFone($('cd-fone').value), msg = $('cd-msg').value.trim().slice(0, 400);
+            const erro = nome.length < 2 ? 'Digite seu nome.' : arena.length < 2 ? 'Digite o nome da arena.' : cidade.length < 2 ? 'Digite a cidade.' : !fone ? 'Digite seu WhatsApp com DDD.' : '';
+            const el = $('cd-erro'); el.textContent = erro; el.classList.toggle('hidden', !erro);
+            if (erro) return;
+            const b = $('cd-ok'); b.disabled = true; b.setAttribute('aria-busy', 'true');
+            try {
+                const u = await window.fb.anonimo();
+                const texto = `🏟️ QUERO CADASTRAR MINHA ARENA\nArena: ${arena}\nCidade: ${cidade}\nNome: ${nome}\nWhatsApp: ${fone}` + (msg ? `\nRecado: ${msg}` : '');
+                await window.fb.gravar('suporte/' + A.idNovo(), { de: nome.slice(0, 60), email: u.email || '', racha: 'Cabeção Arenas: ' + arena.slice(0, 60), texto: texto.slice(0, 1000), em: Date.now(), ok: false, uid: u.uid });
+                fechar();
+                toast('Enviado! A gente fala com você pelo WhatsApp.');
+            } catch (x) {
+                b.disabled = false; b.removeAttribute('aria-busy');
+                el.textContent = 'Não consegui enviar agora. Confira a internet e tente de novo.'; el.classList.remove('hidden');
+            }
+        };
+    });
+
+    if (window.fb) { iniciar(); ligarLogin(); } else window.addEventListener('fb-pronto', () => { iniciar(); ligarLogin(); }, { once: true });
 })();
 
 // animação do topo: sem movimento para quem pediu menos animação no celular

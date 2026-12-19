@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-fb="publico">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://studio-7737408264-35a36.firebaseapp.com https://accounts.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Minha conta · Cabeção Arenas</title>
+    <meta name="theme-color" content="#0f1214">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="../img/icon-192.png">
+    <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="arenas.css?v=f506579c6c">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+</svg>
+<div class="fundo-3d" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=f506579c6c" type="video/mp4"></video></div>
+<div id="carregando" class="carregando" aria-label="Carregando"></div>
+
+<!-- ENTRAR / CRIAR CONTA (clientes) -->
+<section id="tela-login" class="entrada-tela hidden">
+    <a href="index.html"><img src="../img/icon-192.png" alt="Cabeção Arenas" class="logo"></a>
+    <h1 class="marca">Cabeção <span>Arenas</span></h1>
+    <p class="slogan">Entre para reservar mais rápido:<br>seu nome e WhatsApp ficam salvos e você vê seus pedidos.</p>
+    <form id="form-login" class="card" novalidate>
+        <div class="abas" role="tablist"><button type="button" class="on" data-modo="entrar">Entrar</button><button type="button" data-modo="criar">Criar conta</button></div>
+        <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" autocomplete="email" inputmode="email" autocapitalize="none"></div>
+        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
+        <label class="chk hidden" id="lg-aceite-linha"><input type="checkbox" id="lg-aceite"><span>Tenho <b>18 anos ou mais</b>, moro no <b>Brasil</b> e aceito os <a href="../termos-uso.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+        <div id="lg-erro" class="erro hidden" role="alert"></div>
+        <div class="btns">
+            <button type="submit" class="btn btn-verde" id="lg-ok">Entrar</button>
+            <button type="button" class="btn btn-cinza" id="lg-google">Continuar com o Google</button>
+        </div>
+        <p style="text-align:center;margin:10px 0 0;"><button type="button" class="link-btn" id="lg-esqueci">Esqueci minha senha</button></p>
+    </form>
+    <p class="rodape-legal"><a href="index.html">Voltar para as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+</section>
+
+<!-- CONTA DO CLIENTE -->
+<main id="tela-conta" class="tela hidden" style="padding-bottom:32px;">
+    <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
+    <h1 class="marca" style="text-align:left;margin-top:14px;">Minha <span>conta</span></h1>
+    <p class="sub" id="ct-email"></p>
+    <form id="form-perfil" class="card" novalidate style="margin-top:14px;">
+        <h2>Meus dados para reservar</h2>
+        <div class="campo"><label for="ct-nome">Seu nome</label><input id="ct-nome" maxlength="60" autocomplete="name"></div>
+        <div class="campo"><label for="ct-fone">Seu WhatsApp</label><input id="ct-fone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(88) 99999-9999"></div>
+        <p class="aviso-publico">Usados só para preencher o pedido de reserva. A arena recebe quando você pede um horário.</p>
+        <div id="ct-erro" class="erro hidden" role="alert"></div>
+        <div class="btns"><button type="submit" class="btn btn-verde" id="ct-salvar">Salvar</button><a class="btn btn-cinza" href="index.html">Procurar quadra</a></div>
+    </form>
+    <p class="titulo-secao">Meus pedidos</p>
+    <div id="ct-pedidos"></div>
+    <div class="btns" style="margin-top:22px;"><button type="button" class="btn btn-cinza" id="ct-sair">Sair da conta</button></div>
+    <p style="text-align:center;margin-top:10px;"><button type="button" class="link-btn" id="ct-excluir" style="color:var(--texto-3);">Excluir minha conta</button></p>
+    <p class="legal-pub"><a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+</main>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="js/agenda.js?v=f506579c6c"></script>
+<script type="module" src="js/fb.js?v=f506579c6c"></script>
+<script src="js/conta.js?v=f506579c6c"></script>
+</body>
+</html>
