@@ -435,6 +435,7 @@ body::after {
 /* login e cadastro do painel: estádio 3D de fundo */
 .fundo-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(120% 70% at 50% 0%, #10261a 0%, #0b1210 55%, #0a0d0f 100%); }
 .fundo-3d canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; animation: aparece 1.2s ease both; }
+.fundo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
 .fundo-3d::after { content: ''; position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(10,13,15,0) 25%, rgba(10,13,15,.55) 55%, rgba(10,13,15,.92) 80%); }
 @media (min-width: 720px) { .fundo-3d::after { background: radial-gradient(50% 70% at 50% 55%, rgba(10,13,15,.75), rgba(10,13,15,.15) 75%); } }
