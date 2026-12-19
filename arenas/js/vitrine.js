@@ -50,3 +50,13 @@
     }
     if (window.fb) iniciar(); else window.addEventListener('fb-pronto', iniciar, { once: true });
 })();
+
+// animação do topo: sem movimento para quem pediu menos animação no celular
+(function () {
+    var v = document.querySelector('.vt-video');
+    if (!v) return;
+    v.muted = true;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); return; }
+    var p = v.play && v.play();
+    if (p && p.catch) p.catch(function () {});
+})();
