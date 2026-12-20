@@ -234,6 +234,20 @@ await t('Pix privado, arena só por conta real, valor do pedido limitado, miniat
     await assertFails(set(ref(db('donoArena'), 'arenas_miniaturas/gol'), 'data:image/jpeg;base64,' + 'A'.repeat(95000)));
 });
 
+await t('anúncios: público só lê; só o admin liga/publica; link e campos extras barrados', async () => {
+    const adm = db('admReal', { email: ADM }), img = 'data:image/jpeg;base64,' + 'A'.repeat(500);
+    await assertSucceeds(set(ref(adm, 'arenas_anuncios_ativo'), true));
+    await assertSucceeds(set(ref(adm, 'arenas_anuncios/a1'), { img, nome: 'Loja', link: 'https://exemplo.com', criado: 1 }));
+    await assertSucceeds(get(ref(db(null), 'arenas_anuncios')));
+    await assertSucceeds(get(ref(db(null), 'arenas_anuncios_ativo')));
+    await assertFails(set(ref(db('hacker', { email: 'h@x.com' }), 'arenas_anuncios_ativo'), true));
+    await assertFails(set(ref(db('donoArena'), 'arenas_anuncios/a2'), { img }));
+    await assertFails(set(ref(db(null), 'arenas_anuncios/a3'), { img }));
+    await assertFails(set(ref(adm, 'arenas_anuncios/a4'), { img, link: 'javascript:alert(1)' }));
+    await assertFails(set(ref(adm, 'arenas_anuncios/a5'), { img: 'javascript:alert(1)' }));
+    await assertFails(set(ref(adm, 'arenas_anuncios/a6'), { img, extra: 'x' }));
+});
+
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);
