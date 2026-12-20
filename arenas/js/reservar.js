@@ -15,7 +15,7 @@
     let fb = null, tToast = 0;
     const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.add('hidden'), 3000); };
     const legal = `<p class="legal-pub"><a href="index.html">Cabeção Arenas: todas as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>`;
-    const aviso = (titulo, msg) => { $('pub').innerHTML = `<div class="entrada-tela" style="min-height:70vh"><img src="img/icone-192.png" class="logo" alt=""><h1 class="marca" style="font-size:1.4rem">${titulo}</h1><p class="slogan">${msg}</p></div>${legal}`; };
+    const aviso = (titulo, msg) => { $('pub').innerHTML = `<div class="entrada-tela" style="min-height:70vh"><img src="img/simbolo.webp" class="logo" alt=""><h1 class="marca" style="font-size:1.4rem">${titulo}</h1><p class="slogan">${msg}</p></div>${legal}`; };
 
     function iniciar() {
         fb = window.fb;

@@ -901,3 +901,6 @@ body {
     right: -14vmin; bottom: -6vmin; width: 78vmin; height: 92vmin; max-width: 760px; max-height: 900px;
     background: url(img/brasao.webp) no-repeat center / contain; opacity: .055;
 }
+
+/* telas de entrada: o escudo da marca, sem moldura */
+.entrada-tela .logo { width: 96px; height: auto; border-radius: 0; box-shadow: none; filter: drop-shadow(0 14px 28px rgba(0,0,0,.55)); }

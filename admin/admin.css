@@ -21,3 +21,5 @@
 .adm-tag.esp { background: rgba(250,190,20,.18); color: var(--ouro); }
 .adm-grade .adm-num { margin: 0; }
 #conteudo { padding-top: 14px; }
+
+.logo[src$="simbolo.webp"] { width: 84px; height: auto; border-radius: 0; box-shadow: none; filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
