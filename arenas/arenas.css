@@ -719,3 +719,53 @@ body { background: radial-gradient(110% 38% at 50% -8%, rgba(var(--verde-rgb), .
 .ck-itens b { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--texto-3); }
 .periodo { margin: 16px 0 0; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); }
 .periodo + .horarios { margin-top: 8px; }
+
+/* ---------- painel: topo, menu e placar sem brilho ---------- */
+.topo { background: rgba(15, 18, 20, .94); border-bottom: 1px solid var(--giz); }
+.topo-logo { border-radius: 10px; box-shadow: 0 0 0 1px var(--giz); }
+.nav-in { height: 58px; border-radius: 16px; background: #12161a; box-shadow: 0 8px 24px rgba(0,0,0,.5); border-color: var(--giz); }
+.nav button.on .i { filter: none; transform: none; }
+.nav button.on::after { bottom: auto; top: 0; width: 22px; height: 3px; border-radius: 0 0 3px 3px; box-shadow: none; }
+.nav button.on { color: var(--verde-claro); }
+.placar { border-radius: 14px; border-color: var(--giz); background: var(--sup-card); box-shadow: none; }
+.placar::after { display: none; }
+.placar-anel::before { background: var(--sup-card); }
+.barra span { background: var(--verde); }
+.sheet-painel { background: #14181b; border: 1px solid var(--giz); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.toast { border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.pedido .quando { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.pedido { border-left: 3px solid var(--ouro); }
+
+@media (min-width: 900px) {
+    .checklist .ck-itens { margin-bottom: 0; }
+    .checklist { max-width: 760px; }
+    #conteudo.cfg { columns: 2; column-gap: 28px; }
+    #conteudo.cfg .cf-sec { break-inside: avoid; margin-bottom: 4px; }
+    #conteudo.cfg > .cf-sec > .card, #conteudo.cfg > .cf-sec > .titulo-secao, #conteudo.cfg > .cf-sec > .btns { max-width: none; }
+}
+
+/* pedido enviado: comprovante */
+.ok-tela { padding-top: max(36px, env(safe-area-inset-top)); max-width: 480px; margin: 0 auto; }
+.ok-selo { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: var(--verde); color: #04170b; margin-bottom: 14px; }
+.ok-selo .i { width: 30px; height: 30px; stroke-width: 2.4; }
+.ok-tela h1 { margin: 0 0 4px; font-size: 1.7rem; letter-spacing: -.03em; }
+.ticket { position: relative; margin: 18px 0 14px; border-radius: 14px; background: var(--sup-card); border: 1px solid var(--giz); }
+.ticket-topo { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
+.ticket-topo img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.ticket-topo b { display: block; } .ticket-topo small { color: var(--texto-3); }
+.ticket-corte { position: relative; border-top: 2px dashed var(--giz); margin: 0; }
+.ticket-corte::before, .ticket-corte::after { content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--fundo); border: 1px solid var(--giz); }
+.ticket-corte::before { left: -11px; } .ticket-corte::after { right: -11px; }
+.ticket-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin: 0; padding: 16px; }
+.ticket-dados dt { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); }
+.ticket-dados dd { margin: 2px 0 0; font-weight: 700; font-size: 1.02rem; text-transform: capitalize; }
+.ticket-status { margin: 0; padding: 10px 16px; border-top: 1px solid var(--giz); font-size: .8rem; font-weight: 700; color: var(--ouro); }
+.ticket-dados > div:first-child { grid-column: 1 / -1; }
+
+/* entrada (login e criar conta) */
+.abas { border-radius: 10px; background: #101417; border-color: var(--giz); }
+.abas button { border-radius: 7px; height: 38px; }
+.abas button.on { background: var(--verde); color: #04170b; }
+.entrada-tela .card { background: rgba(16, 20, 23, .9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.entrada-tela .logo { border-radius: 16px; box-shadow: 0 0 0 1px var(--giz); }
+.vt-cadastro, .vt-dono { border-radius: 14px; background: var(--sup-card); border-color: var(--giz); box-shadow: none; }
