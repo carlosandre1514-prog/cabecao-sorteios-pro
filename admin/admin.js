@@ -38,6 +38,11 @@
             catch (e) { falhou(); erro('E-mail ou senha incorretos.'); }
             b.disabled = false; $('lg-senha').value = '';
         });
+        $('lg-google').addEventListener('click', async () => {
+            if (trancadoAte() > Date.now()) return erro('Muitas tentativas. Espere alguns minutos.');
+            try { await fb.google(); erro(''); }
+            catch (e) { if (!/popup-closed|cancelled/.test((e && e.code) || '')) erro('Não foi possível entrar.'); }
+        });
         fb.aoMudarLogin(async (u) => {
             parar();
             if (!u || u.isAnonymous) { st.user = null; $('raiz').innerHTML = ''; return mostrar('tela-login'); }
