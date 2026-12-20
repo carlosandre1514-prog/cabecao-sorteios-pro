@@ -134,7 +134,20 @@
     function abrirArena(id) {
         pararTudo();
         st.arenaId = id;
-        st.parar.push(fb.ouvir('arenas/' + id, (a) => { if (!a) return; st.arena = a; desenharTopo(); desenhar(); sincronizarVitrine(); }));
+        // a chave Pix fica num lugar privado (arenas_privado): só o dono lê. Arenas antigas guardavam em arenas/<id>/pix (público): migra sozinho.
+        st.pix = undefined;
+        st.parar.push(fb.ouvir('arenas_privado/' + id, (v) => {
+            st.pix = (v && v.pix) || null;
+            if (st.arena) st.arena = Object.assign({}, st.arena, { pix: st.pix });
+        }));
+        st.parar.push(fb.ouvir('arenas/' + id, (a) => {
+            if (!a) return;
+            if (a.pix) {
+                if (!st.pix) { st.pix = a.pix; fb.mudarVarios({ ['arenas_privado/' + id + '/pix']: a.pix, ['arenas/' + id + '/pix']: null }).catch(() => {}); }
+                else fb.mudarVarios({ ['arenas/' + id + '/pix']: null }).catch(() => {});
+            }
+            st.arena = Object.assign({}, a, { pix: st.pix || null }); desenharTopo(); desenhar(); sincronizarVitrine();
+        }));
         st.aprovada = undefined;
         st.parar.push(fb.ouvir('arenas_aprovadas/' + id, (v) => {
             const antes = st.aprovada; st.aprovada = !!v;
@@ -207,6 +220,26 @@
     }
 
     // =================================================================== AGENDA
+    // "Deixe sua arena pronta": o que falta para a página de reservas ficar completa
+    function checklistHtml() {
+        const a = st.arena || {};
+        let fechado = false; try { fechado = localStorage.getItem('ck_fechado_' + st.arenaId) === '1'; } catch (e) { /* ok */ }
+        const quadrasOk = Object.values(a.quadras || {}).some((q) => q && q.ativa !== false && q.preco > 0);
+        const itens = [
+            ['Foto da arena', !!a.temFoto], ['Endereço', !!a.endereco], ['WhatsApp', !!a.whats], ['Quadra com preço', quadrasOk],
+            ['Horário de funcionamento', !!a.funcionamento], ['Formas de pagamento', !!Object.keys(a.pagamento || {}).length], ['Texto sobre a arena', !!a.sobre]
+        ];
+        const feitos = itens.filter(([, ok]) => ok).length;
+        if (fechado || feitos === itens.length) return '';
+        return `<div class="card checklist"><div class="ck-topo"><div><h2>Deixe sua arena pronta</h2><p class="sub">${feitos} de ${itens.length} passos feitos. Falta:</p></div><button type="button" class="icon-btn" id="ck-fechar" aria-label="Esconder">${ic('x')}</button></div>
+            <div class="ck-barra"><i style="width:${Math.round(feitos / itens.length * 100)}%"></i></div>
+            <div class="ck-itens">${itens.filter(([, ok]) => !ok).map(([t]) => `<span><b></b>${t}</span>`).join('')}</div>
+            <div class="btns"><button type="button" class="btn btn-verde" data-ir="arena">Completar agora</button></div></div>`;
+    }
+    function ligarChecklist(c) {
+        const b = c.querySelector('#ck-fechar');
+        if (b) b.onclick = () => { try { localStorage.setItem('ck_fechado_' + st.arenaId, '1'); } catch (e) { /* ok */ } desenhar(); };
+    }
     function desenharAgenda() {
         if (ehPC()) return desenharAgendaPC();
         const hoje = A.agoraLocal().data;
@@ -229,6 +262,7 @@
             : s.estado === 'reservada' ? `${R(s.reserva.valor)}${s.reserva.origem === 'link' ? ' · pelo link' : ''}${s.reserva.fixa ? ' · mensalista' : ''}`
                 : s.estado === 'bloqueio' ? 'Horário fechado' : s.estado === 'passado' ? (ehAgora(s) ? 'Horário vago, já começou' : 'Ninguém marcou') : 'Toque para reservar';
         $('conteudo').innerHTML = `
+            ${checklistHtml()}
             <div class="nav-dia">
                 <button type="button" class="icon-btn" data-mudar="-1" aria-label="Dia anterior">${ic('left')}</button>
                 <h2>${st.data === hoje ? 'Hoje · ' : ''}${A.dataBR(st.data, true)}</h2>
@@ -260,6 +294,7 @@
         c.querySelectorAll('[data-data]').forEach((b) => b.addEventListener('click', () => irParaData(b.dataset.data)));
         c.querySelectorAll('[data-quadra]').forEach((b) => b.addEventListener('click', () => { st.quadra = b.dataset.quadra; desenhar(); }));
         c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
+        ligarChecklist(c);
         c.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => {
             const [qid, hora] = b.dataset.slot.split('|');
             const q = dia.find((x) => x.quadraId === qid), s = q && q.slots.find((x) => x.hora === hora);
@@ -351,6 +386,7 @@
                 <input type="date" id="ag-data" value="${st.data}" aria-label="Ir para a data">
                 <div class="seg-vista" role="tablist"><button type="button" class="${semana ? '' : 'on'}" data-vista="dia">${ic('grade', 'i-sm')}Dia</button><button type="button" class="${semana ? 'on' : ''}" data-vista="semana">${ic('cal', 'i-sm')}Semana</button></div>
             </div>
+            ${checklistHtml()}
             ${grade}
             <div class="legenda">
                 <span><i style="--c:transparent;border-style:dashed"></i>Livre (clique para reservar)</span><span><i style="--c:rgba(110,166,255,.4)"></i>A receber</span>
@@ -364,6 +400,7 @@
         c.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => { st.vista = b.dataset.vista; st.semanaDe = null; desenhar(); });
         c.querySelectorAll('[data-qsem]').forEach((b) => b.onclick = () => { st.quadraSemana = b.dataset.qsem; desenhar(); });
         c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
+        ligarChecklist(c);
         c.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
             const [d, qid, h] = b.dataset.c.split('|');
             const abrir = () => {
@@ -545,7 +582,7 @@
         const q = (id) => ((st.arena.quadras || {})[id] || {}).nome || 'quadra';
         $('conteudo').innerHTML = `
             <p class="titulo-secao">Pedidos pelo link <span class="acao"><button type="button" class="link-btn" id="pd-link">${ic('share', 'i-sm')} Divulgar o link</button></span></p>
-            ${st.arena.aceitaPedidos === false ? '<div class="card"><p class="sub">Os pedidos pelo link estão desligados. Ligue em Arena → Reservas pelo link.</p></div>' : ''}
+            ${st.arena.aceitaPedidos === false ? '<div class="card"><p class="sub">Os pedidos pelo link estão desligados. Ligue em Arena, na seção Reservas pelo link.</p></div>' : ''}
             ${lista.length ? '<div class="lista-cards">' + lista.map((p) => `
                 <div class="card pedido">
                     <div class="quando">${A.dataBR(p.data)} · ${esc(p.hora)}</div>
@@ -720,8 +757,8 @@
         corpo.querySelectorAll('[data-cobrar]').forEach((b) => b.onclick = () => {
             const x = pend[Number(b.dataset.cobrar)];
             let t = `Fala, ${String(x.nome).split(' ')[0]}! O jogo de ${A.dataBR(x.data, true)} às ${x.hora} no ${st.arena.nome} ficou em aberto: ${R(x.valor)}.`;
-            if (st.arena.pix && st.arena.pix.chave) t += `\n💠 Pix: ${st.arena.pix.chave}${st.arena.pix.nome ? ' (' + st.arena.pix.nome + ')' : ''}`;
-            abrirZap(x.fone, t + '\nValeu! ⚽');
+            if (st.arena.pix && st.arena.pix.chave) t += `\nPix: ${st.arena.pix.chave}${st.arena.pix.nome ? ' (' + st.arena.pix.nome + ')' : ''}`;
+            abrirZap(x.fone, t + '\nValeu!');
         });
     }
 
@@ -807,7 +844,7 @@
                     <div class="campo"><label for="cf-pix">Chave Pix</label><input id="cf-pix" maxlength="80" value="${esc((a.pix || {}).chave || '')}"></div>
                 </div>
                 <div class="campo"><label for="cf-pixnome">Nome de quem recebe o Pix</label><input id="cf-pixnome" maxlength="40" value="${esc((a.pix || {}).nome || '')}"></div>
-                <p class="dica" style="margin-top:8px;">O nome, a cidade, o endereço, o WhatsApp e o Pix aparecem na página de reservas para os clientes.</p>
+                <p class="dica" style="margin-top:8px;">O nome, a cidade, o endereço e o WhatsApp aparecem na página de reservas. A chave Pix é privada: só você vê e usa nas mensagens de WhatsApp.</p>
                 <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-dados">Salvar dados</button></div>
             </div>
 
@@ -838,8 +875,9 @@
             const chave = tipo && window.Logica ? Logica.normalizarChavePix(tipo, chaveTxt) : '';
             if (tipo && !chave) return toast('A chave Pix não bate com o tipo escolhido', 'erro');
             const locais = lerLocais(); if (locais === false) return toast('Preencha o endereço de cada unidade', 'erro');
-            salvar({ nome, cidade: c.querySelector('#cf-cidade').value.trim(), whats, endereco: c.querySelector('#cf-end').value.trim(), locais,
-                pix: tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null }, 'Dados salvos');
+            const pix = tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null, base = 'arenas/' + st.arenaId + '/';
+            fb.mudarVarios({ [base + 'nome']: nome, [base + 'cidade']: c.querySelector('#cf-cidade').value.trim(), [base + 'whats']: whats, [base + 'endereco']: c.querySelector('#cf-end').value.trim(), [base + 'locais']: locais, [base + 'pix']: null, ['arenas_privado/' + st.arenaId + '/pix']: pix })
+                .then(() => toast('Dados salvos')).catch((e) => toast(erroTxt(e), 'erro'));
         };
         c.querySelector('#cf-sair').onclick = () => { if (confirm('Sair da conta neste aparelho?')) fb.sair(); };
         // foto da arena: reduzida no aparelho (16:9, JPEG) e guardada à parte, para a vitrine carregar só quando precisa
@@ -851,14 +889,14 @@
             if (!/^image\//.test(arq.type) || arq.size > 20 * 1024 * 1024) return toast('Escolha uma foto de até 20 MB', 'erro');
             const b = c.querySelector('#cf-foto-trocar'); ocupado(b, true);
             try {
-                const foto = await reduzirFoto(arq);
-                await fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: foto, ['arenas/' + st.arenaId + '/temFoto']: true });
+                const foto = await reduzirFoto(arq), mini = await reduzirFoto(arq, 480, 270, 80000);
+                await fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: foto, ['arenas_miniaturas/' + st.arenaId]: mini, ['arenas/' + st.arenaId + '/temFoto']: true });
                 toast('Foto salva');
             } catch (er) { toast(er && er.message === 'foto' ? 'Não consegui abrir essa foto. Tente outra.' : erroTxt(er), 'erro'); }
             ocupado(b, false);
         };
         const tirar = c.querySelector('#cf-foto-tirar');
-        if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
+        if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas_miniaturas/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
         // fotos extras (1 a 4): cada uma é guardada à parte; o contador nGaleria diz quantas existem
         let galN = 0;
         const galArq = c.querySelector('#cf-gal-arq');
@@ -894,7 +932,7 @@
         let tags = Object.values(a.tags || {}).filter(Boolean).slice(0, 12);
         const SUG = ['Vestiário', 'Bar', 'Estacionamento', 'Churrasqueira', 'Bola', 'Coletes', 'Iluminação', 'Wi-Fi'];
         const desenharTags = () => {
-            c.querySelector('#cf-tags').innerHTML = tags.length ? tags.map((t, i) => `<button type="button" class="chip on" data-tag-x="${i}" aria-label="Tirar ${esc(t)}">${esc(t)} ✕</button>`).join('') : '<span class="dica">Nenhuma etiqueta ainda.</span>';
+            c.querySelector('#cf-tags').innerHTML = tags.length ? tags.map((t, i) => `<button type="button" class="chip on" data-tag-x="${i}" aria-label="Tirar ${esc(t)}">${esc(t)} ${ic('x', 'i-sm')}</button>`).join('') : '<span class="dica">Nenhuma etiqueta ainda.</span>';
             c.querySelector('#cf-tags-sug').innerHTML = SUG.filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase())).map((t) => `<button type="button" class="chip" data-tag-s="${esc(t)}">+ ${esc(t)}</button>`).join('');
             c.querySelectorAll('[data-tag-x]').forEach((b) => b.onclick = () => { tags.splice(Number(b.dataset.tagX), 1); desenharTags(); });
             c.querySelectorAll('[data-tag-s]').forEach((b) => b.onclick = () => addTag(b.dataset.tagS));
@@ -934,20 +972,20 @@
         c.querySelector('#cf-loc-add').onclick = () => { if (locais.length >= 4) return toast('No máximo 4 outras unidades', 'erro'); locais = lerLocais(true); locais.push({ nome: '', endereco: '' }); desenharLocais(); };
     }
     // recorta no meio em 16:9 e reduz para no máximo 1280x720 (fica entre 60 e 250 KB)
-    function reduzirFoto(arq) {
+    function reduzirFoto(arq, W = 1280, H = 720, maximo = 340000) {
         return new Promise((pronto, falhou) => {
             const url = URL.createObjectURL(arq), img = new Image();
             img.onload = () => {
                 URL.revokeObjectURL(url);
-                const W = 1280, H = 720, alvo = W / H, r = img.width / img.height;
+                const alvo = W / H, r = img.width / img.height;
                 let sw = img.width, sh = img.height, sx = 0, sy = 0;
                 if (r > alvo) { sw = img.height * alvo; sx = (img.width - sw) / 2; } else { sh = img.width / alvo; sy = (img.height - sh) / 2; }
                 const fator = Math.min(1, W / sw), cv = document.createElement('canvas');
                 cv.width = Math.round(sw * fator); cv.height = Math.round(sh * fator);
                 cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
                 let q = 0.78, out = cv.toDataURL('image/jpeg', q);
-                while (out.length > 340000 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
-                out.length > 340000 ? falhou(new Error('foto')) : pronto(out);
+                while (out.length > maximo && q > 0.3) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+                out.length > maximo ? falhou(new Error('foto')) : pronto(out);
             };
             img.onerror = () => { URL.revokeObjectURL(url); falhou(new Error('foto')); };
             img.src = url;

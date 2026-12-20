@@ -39,7 +39,9 @@
         if (st.fotos[id] !== undefined) return;
         st.fotos[id] = null;
         try {
-            const f = await window.fb.ler('arenas_fotos/' + id);
+            // miniatura leve (uns 30 KB); arenas antigas, sem miniatura, usam a foto inteira
+            let f = await window.fb.ler('arenas_miniaturas/' + id);
+            if (typeof f !== 'string') f = await window.fb.ler('arenas_fotos/' + id);
             if (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(f)) {
                 st.fotos[id] = f;
                 const el = document.querySelector(`[data-foto="${CSS.escape(id)}"]`);
@@ -108,7 +110,7 @@
     $('sheet').addEventListener('click', (e) => { if (e.target.closest('[data-fechar]')) fechar(); });
     $('vt-cadastrar').addEventListener('click', () => {
         const p = $('sheet-painel');
-        p.innerHTML = `<div class="sheet-alca"></div><div class="sheet-cab"><h2>Cadastrar minha arena</h2><button type="button" class="icon-btn" data-fechar aria-label="Fechar">✕</button></div>
+        p.innerHTML = `<div class="sheet-alca"></div><div class="sheet-cab"><h2>Cadastrar minha arena</h2><button type="button" class="icon-btn" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
             <p class="sub">Mande seus dados. A gente fala com você pelo WhatsApp para colocar sua arena no Cabeção Arenas.</p>
             <div class="campo"><label for="cd-nome">Seu nome</label><input id="cd-nome" maxlength="60" autocomplete="name"></div>
             <div class="campo"><label for="cd-arena">Nome da arena</label><input id="cd-arena" maxlength="60"></div>
@@ -128,7 +130,7 @@
             const b = $('cd-ok'); b.disabled = true; b.setAttribute('aria-busy', 'true');
             try {
                 const u = await window.fb.anonimo();
-                const texto = `🏟️ QUERO CADASTRAR MINHA ARENA\nArena: ${arena}\nCidade: ${cidade}\nNome: ${nome}\nWhatsApp: ${fone}` + (msg ? `\nRecado: ${msg}` : '');
+                const texto = `QUERO CADASTRAR MINHA ARENA\nArena: ${arena}\nCidade: ${cidade}\nNome: ${nome}\nWhatsApp: ${fone}` + (msg ? `\nRecado: ${msg}` : '');
                 await window.fb.gravar('suporte/' + A.idNovo(), { de: nome.slice(0, 60), email: u.email || '', racha: 'Cabeção Arenas: ' + arena.slice(0, 60), texto: texto.slice(0, 1000), em: Date.now(), ok: false, uid: u.uid });
                 fechar();
                 toast('Enviado! A gente fala com você pelo WhatsApp.');

@@ -177,7 +177,7 @@
     // ---------- o dia na página pública (sem nomes: só ocupado ou livre) ----------
     function livresPublico({ arena, data, ocupacao, fixasPub, agora }) {
         return montarDia({ arena, data, reservas: Object.fromEntries(Object.keys(ocupacao || {}).map(k => [k, { status: 'confirmada' }])), fixas: fixasPub, agora })
-            .map(q => ({ ...q, slots: q.slots.map(s => ({ hora: s.hora, chave: s.chave, preco: s.preco, livre: s.estado === 'livre' })) }));
+            .map(q => ({ ...q, slots: q.slots.map(s => ({ hora: s.hora, chave: s.chave, preco: s.preco, livre: s.estado === 'livre', passou: !!s.passou })) }));
     }
 
     // ---------- financeiro ----------
@@ -258,20 +258,20 @@
     // o cliente avisa a arena depois de pedir pelo link
     function textoPedidoCliente(arena, p) {
         return `Olá! Pedi uma reserva pelo link do ${arena.nome}:\n` +
-            `📅 ${dataBR(p.data, true)} às ${p.hora}\n🏟️ ${nomeQuadra(arena, p.quadra)}\n👤 ${p.nome}` +
-            (p.valor ? `\n💰 ${reais(p.valor)}` : '') + `\nPode confirmar?`;
+            `Data: ${dataBR(p.data, true)} às ${p.hora}\nQuadra: ${nomeQuadra(arena, p.quadra)}\nNome: ${p.nome}` +
+            (p.valor ? `\nValor: ${reais(p.valor)}` : '') + `\nPode confirmar?`;
     }
     // a arena confirma para o cliente
     function textoConfirmacao(arena, r, data) {
-        let t = `Olá, ${String(r.nome || '').split(' ')[0]}! Sua reserva no ${arena.nome} está *confirmada* ✅\n` +
-            `📅 ${dataBR(data, true)} às ${r.hora}\n🏟️ ${nomeQuadra(arena, r.quadra)}`;
-        if (r.valor) t += `\n💰 ${reais(r.valor)}${r.status === 'paga' ? ' (pago, obrigado!)' : ''}`;
-        if (r.status !== 'paga' && arena.pix && arena.pix.chave) t += `\n💠 Pix: ${arena.pix.chave}${arena.pix.nome ? ' (' + arena.pix.nome + ')' : ''}`;
-        if (arena.endereco) t += `\n📍 ${arena.endereco}`;
-        return t + '\nBom jogo! ⚽';
+        let t = `Olá, ${String(r.nome || '').split(' ')[0]}! Sua reserva no ${arena.nome} está *confirmada*.\n` +
+            `Data: ${dataBR(data, true)} às ${r.hora}\nQuadra: ${nomeQuadra(arena, r.quadra)}`;
+        if (r.valor) t += `\nValor: ${reais(r.valor)}${r.status === 'paga' ? ' (pago, obrigado!)' : ''}`;
+        if (r.status !== 'paga' && arena.pix && arena.pix.chave) t += `\nPix: ${arena.pix.chave}${arena.pix.nome ? ' (' + arena.pix.nome + ')' : ''}`;
+        if (arena.endereco) t += `\nLocal: ${arena.endereco}`;
+        return t + '\nBom jogo!';
     }
     function textoLembrete(arena, r, data) {
-        return `Fala, ${String(r.nome || '').split(' ')[0]}! Lembrete da sua reserva no ${arena.nome}: ${dataBR(data, true)} às ${r.hora} (${nomeQuadra(arena, r.quadra)}). Até lá! ⚽`;
+        return `Fala, ${String(r.nome || '').split(' ')[0]}! Lembrete da sua reserva no ${arena.nome}: ${dataBR(data, true)} às ${r.hora} (${nomeQuadra(arena, r.quadra)}). Até lá!`;
     }
     function textoRecusa(arena, p) {
         return `Olá, ${String(p.nome || '').split(' ')[0]}! Infelizmente o horário de ${dataBR(p.data, true)} às ${p.hora} no ${arena.nome} não está disponível. Quer tentar outro horário?`;

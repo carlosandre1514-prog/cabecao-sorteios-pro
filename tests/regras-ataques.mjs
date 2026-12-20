@@ -216,6 +216,24 @@ await t('galeria, sobre e comodidades: só o dono grava e só dados válidos', a
     await assertFails(set(ref(db('hacker'), 'arenas/gol/sobre'), 'invadido'));
 });
 
+await t('Pix privado, arena só por conta real, valor do pedido limitado, miniaturas', async () => {
+    const pix = { tipo: 'telefone', chave: '88999990000', nome: 'Zé' };
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas_privado/gol/pix'), pix));
+    await assertSucceeds(get(ref(db('donoArena'), 'arenas_privado/gol/pix')));
+    await assertFails(get(ref(db('hacker'), 'arenas_privado/gol/pix')));
+    await assertFails(get(ref(db(null), 'arenas_privado/gol')));
+    await assertFails(set(ref(db('hacker'), 'arenas_privado/gol/pix'), pix));
+    await assertFails(set(ref(db('donoArena'), 'arenas_privado/gol/pix'), { tipo: 'cripto', chave: 'x' }));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/pix'), pix));
+    await assertFails(set(ref(db('anonX', { firebase: { sign_in_provider: 'anonymous' } }), 'arenas/spam-arena'), { dono: 'anonX', nome: 'Spam' }));
+    await assertFails(set(ref(db('cli9'), 'arenas_pedidos/gol/pv'), { data: '2027-01-03', quadra: 'q1', hora: '19:00', nome: 'Zé', fone: '88999999999', em: 1, uid: 'cli9', valor: 99999999 }));
+    const mini = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas_miniaturas/gol'), mini));
+    await assertSucceeds(get(ref(db(null), 'arenas_miniaturas/gol')));
+    await assertFails(set(ref(db('hacker'), 'arenas_miniaturas/gol'), mini));
+    await assertFails(set(ref(db('donoArena'), 'arenas_miniaturas/gol'), 'data:image/jpeg;base64,' + 'A'.repeat(95000)));
+});
+
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);

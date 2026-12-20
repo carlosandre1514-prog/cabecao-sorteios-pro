@@ -175,6 +175,22 @@ t('vitrine: horários livres hoje (só os que ainda não passaram)', () => {
     assert.deepStrictEqual(A.livresHoje({ arena: fechado, ocupacao: {}, fixasPub: {}, agora }), { livres: 0, total: 0 });
 });
 
+t('mensagens de WhatsApp saem sem emojis (texto limpo)', () => {
+    const r = { quadra: 'q1', hora: '19:00', nome: 'Ana Souza', valor: 140, status: 'confirmada' };
+    const emoji = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B50]/u;
+    [A.textoConfirmacao(arena, r, '2026-12-18'), A.textoLembrete(arena, r, '2026-12-18'), A.textoPedidoCliente(arena, { ...r, data: '2026-12-18' }), A.textoRecusa(arena, { ...r, data: '2026-12-18' })]
+        .forEach((txt) => assert.ok(!emoji.test(txt), 'sem emoji: ' + txt.slice(0, 40)));
+});
+
+t('página pública: horário que já passou vem marcado (não aparece como ocupado)', () => {
+    const agora = new Date(2026, 11, 21, 19, 30).getTime();   // segunda 19:30
+    const dia = A.livresPublico({ arena, data: '2026-12-21', ocupacao: {}, fixasPub: {}, agora });
+    const slots = dia[0].slots;
+    assert.ok(slots.every((s) => typeof s.passou === 'boolean'));
+    assert.ok(slots.find((s) => s.hora === '19:00').passou === true && slots.find((s) => s.hora === '19:00').livre === false);
+    assert.ok(slots.some((s) => !s.passou && s.livre), 'ainda há horários futuros livres');
+});
+
 t('mensagens de WhatsApp: confirmação com Pix, pedido do cliente e link', () => {
     const r = { quadra: 'q1', hora: '19:00', nome: 'Ana Souza', valor: 140, status: 'confirmada' };
     const c = A.textoConfirmacao(arena, r, '2026-12-18');
