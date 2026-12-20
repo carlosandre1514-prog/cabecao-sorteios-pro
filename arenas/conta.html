@@ -10,13 +10,13 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="../img/icon-192.png">
     <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=d9a0730e66">
+    <link rel="stylesheet" href="arenas.css?v=c76c29a83b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
 </svg>
-<div class="fundo-3d" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=d9a0730e66" type="video/mp4"></video></div>
+<div class="fundo-3d" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=c76c29a83b" type="video/mp4"></video></div>
 <div id="carregando" class="carregando" aria-label="Carregando"></div>
 
 <!-- ENTRAR / CRIAR CONTA (clientes) -->
@@ -40,28 +40,37 @@
 </section>
 
 <!-- CONTA DO CLIENTE -->
-<main id="tela-conta" class="tela hidden" style="padding-bottom:32px;">
+<main id="tela-conta" class="tela conta-tela hidden" style="padding-bottom:32px;">
     <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
-    <h1 class="marca" style="text-align:left;margin-top:14px;">Minha <span>conta</span></h1>
-    <p class="sub" id="ct-email"></p>
-    <form id="form-perfil" class="card" novalidate style="margin-top:14px;">
+    <div class="ct-topo">
+        <div class="ct-avatar" id="ct-avatar" aria-hidden="true">?</div>
+        <div><h1 class="marca" style="text-align:left;margin:0;">Minha <span>conta</span></h1><p class="sub" id="ct-email" style="margin:2px 0 0;"></p></div>
+    </div>
+    <div class="ct-grade">
+    <section>
+    <form id="form-perfil" class="card" novalidate>
         <h2>Meus dados para reservar</h2>
         <div class="campo"><label for="ct-nome">Seu nome</label><input id="ct-nome" maxlength="60" autocomplete="name"></div>
         <div class="campo"><label for="ct-fone">Seu WhatsApp</label><input id="ct-fone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(88) 99999-9999"></div>
         <p class="aviso-publico">Usados só para preencher o pedido de reserva. A arena recebe quando você pede um horário.</p>
         <div id="ct-erro" class="erro hidden" role="alert"></div>
-        <div class="btns"><button type="submit" class="btn btn-verde" id="ct-salvar">Salvar</button><a class="btn btn-cinza" href="index.html">Procurar quadra</a></div>
+        <div class="btns"><button type="submit" class="btn btn-verde" id="ct-salvar">Salvar</button></div>
     </form>
-    <p class="titulo-secao">Meus pedidos</p>
-    <div id="ct-pedidos"></div>
-    <div class="btns" style="margin-top:22px;"><button type="button" class="btn btn-cinza" id="ct-sair">Sair da conta</button></div>
+    <div class="btns ct-sair-linha"><button type="button" class="btn btn-cinza" id="ct-sair">Sair da conta</button></div>
     <p style="text-align:center;margin-top:10px;"><button type="button" class="link-btn" id="ct-excluir" style="color:var(--texto-3);">Excluir minha conta</button></p>
+    </section>
+    <section>
+    <p class="titulo-secao">Meus pedidos <span class="acao" id="ct-qtd" style="color:var(--texto-3);font-weight:600;"></span></p>
+    <div class="chips ct-abas" role="tablist" style="margin-top:0;"><button type="button" class="chip on" data-aba="prox">Próximos</button><button type="button" class="chip" data-aba="ant">Anteriores</button></div>
+    <div id="ct-pedidos"></div>
+    </section>
+    </div>
     <p class="legal-pub"><a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
 </main>
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="js/agenda.js?v=d9a0730e66"></script>
-<script type="module" src="js/fb.js?v=d9a0730e66"></script>
-<script src="js/conta.js?v=d9a0730e66"></script>
+<script src="js/agenda.js?v=c76c29a83b"></script>
+<script type="module" src="js/fb.js?v=c76c29a83b"></script>
+<script src="js/conta.js?v=c76c29a83b"></script>
 </body>
 </html>
