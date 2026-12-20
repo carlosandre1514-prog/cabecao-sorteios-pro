@@ -40,3 +40,10 @@
 .adm-entrar:active { transform: scale(.98); }
 .adm-entrar::after { content: '\2192'; margin-left: 12px; display: inline-block; transition: transform .2s; }
 .adm-entrar:hover::after { transform: translateX(4px); }
+
+/* painel da administração: mais enxuto */
+.adm-num { padding: 11px 13px; border-radius: 14px; background: rgba(255,255,255,.03); }
+.adm-num small { font-size: .66rem; letter-spacing: .1em; }
+.adm-num b { font-size: 1.45rem; font-weight: 700; margin-top: 2px; }
+.topo-txt p { display: none; }
+.adm-item .btn-verde, .adm-item .btn.btn-verde { background: linear-gradient(100deg, #12a84a, #2fd05a); color: #03140a; box-shadow: 0 6px 18px rgba(23,184,87,.3); }
