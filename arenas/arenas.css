@@ -617,3 +617,21 @@ body::after {
 .res-pag { margin: 12px 0 0 !important; color: var(--texto) !important; } .res-pag small { display: block; color: var(--texto-3); margin-top: 2px; }
 .linha-add { display: flex; gap: 8px; margin-top: 10px; } .linha-add input { flex: 1; min-width: 0; }
 .loc-ed { margin-top: 8px; }
+
+/* Minha conta */
+.ct-topo { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+.ct-avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--verde), #0b7a38); box-shadow: 0 0 0 3px rgba(var(--verde-rgb), .25); }
+.ct-grade { display: grid; gap: 4px; }
+.ct-sair-linha { margin-top: 12px; }
+.ct-abas { margin-bottom: 12px; }
+.ct-pedido { display: flex; gap: 14px; margin-bottom: 10px; }
+.ct-pedido.passou { opacity: .65; }
+.ct-data { flex: none; width: 56px; height: 64px; border-radius: 14px; display: grid; place-content: center; text-align: center; background: rgba(var(--verde-rgb), .14); border: 1px solid rgba(var(--verde-rgb), .35); }
+.ct-data b { font-size: 1.5rem; line-height: 1; } .ct-data small { font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: var(--verde-claro); }
+.passou .ct-data { background: rgba(255,255,255,.05); border-color: var(--linha-forte); } .passou .ct-data small { color: var(--texto-3); }
+.ct-info { min-width: 0; flex: 1; } .ct-info h3 { margin: 0 0 2px; font-size: 1.05rem; } .ct-info p { margin: 0; color: var(--texto-2); font-size: .9rem; } .ct-info .ct-sub { color: var(--texto-3); }
+.ct-status { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: rgba(255,255,255,.06); color: var(--texto-3); }
+.ct-status.on { background: rgba(212, 168, 50, .16); color: var(--ouro); }
+.ct-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .ct-acoes .btn { flex: 1 1 auto; min-height: 40px; }
+@media (min-width: 900px) { .conta-tela { max-width: 1000px; } .ct-grade { grid-template-columns: 380px 1fr; gap: 32px; align-items: start; } }
+@media (max-width: 899px) { .ct-grade { display: flex; flex-direction: column; } .ct-grade > section:nth-child(2) { order: -1; margin-bottom: 14px; } }

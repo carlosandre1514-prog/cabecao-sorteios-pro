@@ -56,19 +56,42 @@
         });
     }
 
+    let pedidos = [], aba = 'prox';
+    const whatsArena = {};   // id da arena -> WhatsApp (lido uma vez de arenas/<id>, que é público)
+    const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
     function desenharPedidos(lista) {
-        const itens = Object.values(lista || {}).filter((p) => p && p.data).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+        if (lista !== undefined) pedidos = Object.values(lista || {}).filter((p) => p && p.data && p.hora);
         const hoje = A.agoraLocal().data;
-        $('ct-pedidos').innerHTML = itens.length ? itens.map((p) => `
-            <a class="card vt-card" style="margin-bottom:10px;${p.data < hoje ? 'opacity:.6;' : ''}" href="reservar.html?a=${encodeURIComponent(p.arena || '')}">
-                <h2 style="font-size:1.05rem;">${esc(p.nomeArena || 'Arena')}</h2>
-                <p class="sub">${A.dataBR(p.data, true)} às ${esc(p.hora)}${p.quadra ? ' · ' + esc(p.quadra) : ''}${p.valor ? ' · ' + A.reais(p.valor) : ''}</p>
-                <p class="dica">${p.data < hoje ? 'Já passou' : 'A arena confirma pelo WhatsApp'}</p>
-            </a>`).join('')
-            : `<div class="card vazio"><svg class="i"><use href="#i-cal"/></svg><p>Você ainda não pediu nenhum horário.</p></div>`;
+        const prox = pedidos.filter((p) => p.data >= hoje).sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
+        const ant = pedidos.filter((p) => p.data < hoje).sort((x, y) => (y.data + y.hora).localeCompare(x.data + x.hora));
+        $('ct-qtd').textContent = pedidos.length ? pedidos.length + (pedidos.length === 1 ? ' pedido' : ' pedidos') : '';
+        document.querySelectorAll('[data-aba]').forEach((b) => { b.classList.toggle('on', b.dataset.aba === aba); b.textContent = (b.dataset.aba === 'prox' ? 'Próximos' : 'Anteriores') + ' (' + (b.dataset.aba === 'prox' ? prox : ant).length + ')'; });
+        const itens = aba === 'prox' ? prox : ant;
+        $('ct-pedidos').innerHTML = itens.length ? itens.map((p) => {
+            const [, m, d] = p.data.split('-'), zap = whatsArena[p.arena];
+            return `<div class="card ct-pedido ${p.data < hoje ? 'passou' : ''}">
+                <div class="ct-data"><b>${d}</b><small>${MESES[Number(m) - 1] || ''}</small></div>
+                <div class="ct-info">
+                    <h3>${esc(p.nomeArena || 'Arena')}</h3>
+                    <p>${esc(A.dataBR(p.data, true))} às <b>${esc(p.hora)}</b></p>
+                    <p class="ct-sub">${p.quadra ? esc(p.quadra) : ''}${p.quadra && p.valor ? ' · ' : ''}${p.valor ? A.reais(p.valor) : ''}</p>
+                    <span class="ct-status ${p.data < hoje ? '' : 'on'}">${p.data < hoje ? 'Já passou' : 'Aguardando a arena confirmar'}</span>
+                    <div class="ct-acoes">
+                        ${zap && p.data >= hoje ? `<a class="btn btn-zap btn-peq" href="${A.linkWhats(zap, 'Olá! Pedi o horário de ' + A.dataBR(p.data, true) + ' às ' + p.hora + ' pelo Cabeção Arenas.')}" target="_blank" rel="noopener">WhatsApp da arena</a>` : ''}
+                        <a class="btn btn-cinza btn-peq" href="reservar.html?a=${encodeURIComponent(p.arena || '')}">${p.data < hoje ? 'Reservar de novo' : 'Ver arena'}</a>
+                    </div>
+                </div></div>`;
+        }).join('')
+            : `<div class="card vazio"><svg class="i"><use href="#i-cal"/></svg><p>${pedidos.length ? (aba === 'prox' ? 'Nenhum pedido para os próximos dias.' : 'Nenhum pedido anterior.') : 'Você ainda não pediu nenhum horário.'}</p>${pedidos.length ? '' : '<div class="btns"><a class="btn btn-verde" href="index.html">Procurar quadra</a></div>'}</div>`;
+        // WhatsApp da arena: lido uma vez por arena
+        [...new Set(prox.map((p) => p.arena).filter((x) => x && whatsArena[x] === undefined))].forEach((id) => {
+            whatsArena[id] = null;
+            fb.ler('arenas/' + id + '/whats').then((w) => { if (typeof w === 'string' && w) { whatsArena[id] = w; desenharPedidos(); } }).catch(() => {});
+        });
     }
 
     function ligarConta() {
+        document.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { aba = b.dataset.aba; desenharPedidos(); }));
         $('form-perfil').addEventListener('submit', async (ev) => {
             ev.preventDefault();
             const nome = $('ct-nome').value.trim().replace(/\s+/g, ' '), fone = A.normalizarFone($('ct-fone').value);
@@ -104,12 +127,14 @@
             if (!u || u.isAnonymous) { uid = null; return mostrar('tela-login'); }
             uid = u.uid;
             $('ct-email').textContent = u.email || '';
+            $('ct-avatar').textContent = ((u.displayName || u.email || '?').trim()[0] || '?').toUpperCase();
             mostrar('tela-conta');
             parar = fb.ouvir('arenas_clientes/' + uid, (d) => {
                 d = d || {};
                 if (document.activeElement !== $('ct-nome')) $('ct-nome').value = d.nome || u.displayName || '';
+                if (d.nome) $('ct-avatar').textContent = d.nome.trim()[0].toUpperCase();
                 if (document.activeElement !== $('ct-fone')) $('ct-fone').value = d.fone || '';
-                desenharPedidos(d.pedidos);
+                desenharPedidos(d.pedidos || {});
             });
         });
     }
