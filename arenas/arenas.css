@@ -779,11 +779,11 @@ body { background: radial-gradient(110% 38% at 50% -8%, rgba(var(--verde-rgb), .
 }
 body {
     background:
-        radial-gradient(90% 55% at 5% 0%, rgba(20, 200, 90, .5), transparent 65%),
-        radial-gradient(80% 50% at 100% 30%, rgba(30, 120, 230, .42), transparent 65%),
-        radial-gradient(75% 45% at 90% 100%, rgba(250, 190, 20, .3), transparent 65%),
-        radial-gradient(80% 50% at 0% 75%, rgba(140, 70, 240, .38), transparent 65%),
-        #04060a;
+        radial-gradient(90% 55% at 5% 0%, rgba(23, 184, 87, .5), transparent 65%),
+        radial-gradient(80% 50% at 100% 28%, rgba(10, 120, 70, .45), transparent 65%),
+        radial-gradient(75% 45% at 90% 100%, rgba(120, 200, 40, .22), transparent 65%),
+        radial-gradient(80% 50% at 0% 78%, rgba(8, 90, 60, .5), transparent 65%),
+        #03070a;
     background-attachment: fixed;
 }
 .topo { background: rgba(5, 7, 10, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -818,8 +818,58 @@ body {
 .ad-pontos { position: absolute; right: 10px; bottom: 8px; display: flex; gap: 5px; pointer-events: none; }
 .ad-pontos i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.4); transition: width .25s, background .25s; }
 .ad-pontos i.on { width: 16px; border-radius: 4px; background: #fff; }
-.ad-vazio { height: 100%; display: grid; place-content: center; justify-items: center; gap: 2px; text-align: center; padding: 8px 16px; color: var(--texto); text-decoration: none; background: linear-gradient(120deg, rgba(20,200,90,.12), rgba(30,120,230,.12), rgba(250,190,20,.1)); border: 0; }
+.ad-vazio { height: 100%; display: grid; place-content: center; justify-items: center; gap: 2px; text-align: center; padding: 8px 16px; color: var(--texto); text-decoration: none; background: linear-gradient(120deg, rgba(23,184,87,.14), rgba(10,120,70,.12)); border: 0; }
 .ad-vazio b { font-size: 1.05rem; letter-spacing: -.02em; }
 .ad-vazio small { color: var(--texto-3); font-size: .75rem; }
 .ad-vazio .ad-tag { color: var(--texto-3); }
 @media (min-width: 900px) { .vt-ads { max-width: 720px; margin-left: auto; margin-right: auto; } }
+
+/* =========================================================
+   Minimalista: botões, cartões e campos menores (o menu de navegação fica como está)
+   ========================================================= */
+.btn { min-height: 38px; padding: 0 12px; border-radius: 10px; font-size: .86rem; font-weight: 650; gap: 6px; }
+.btn .i { width: 17px; height: 17px; }
+.btn-verde { background: var(--verde); text-shadow: none; box-shadow: none; border-color: transparent; }
+.btn-peq { min-height: 32px; padding: 0 11px; font-size: .8rem; border-radius: 9px; }
+.btns { gap: 6px; margin-top: 10px; }
+.icon-btn { width: 34px; height: 34px; border-radius: 10px; }
+.icon-btn .i { width: 18px; height: 18px; }
+.card { padding: 12px; border-radius: 12px; box-shadow: none; background-image: none; }
+.card + .card { margin-top: 8px; }
+.card h2 { font-size: .96rem; }
+.resumo { gap: 8px; margin-top: 10px; }
+.resumo > div { padding: 9px 10px; border-radius: 10px; box-shadow: none; }
+.resumo strong { font-size: clamp(.85rem, 3.6vw, 1.02rem); }
+.campo { gap: 4px; margin-top: 10px; }
+.campo > label, .rotulo { font-size: .76rem; }
+.campo input, .campo select, .campo textarea, .entrada { min-height: 40px; height: auto; padding: 0 11px; font-size: 15px; border-radius: 9px; }
+.campo input, .campo select, .entrada { height: 40px; }
+.campo textarea { min-height: 68px; padding: 9px 11px; }
+.chip { height: 30px; padding: 0 11px; font-size: .8rem; }
+.dia { width: 48px; padding: 6px 0; border-radius: 10px; }
+.dia b { font-size: 1rem; }
+.slot { min-height: 50px; padding: 8px 10px; border-radius: 10px; gap: 10px; }
+.slot-hora { width: 46px; font-size: .95rem; }
+.slot-txt b { font-size: .88rem; }
+.hora-btn { padding: 7px 4px; border-radius: 9px; }
+.hora-btn b { font-size: .95rem; }
+.hora-btn small { font-size: .7rem; }
+.titulo-secao { margin: 14px 2px 8px; font-size: .68rem; }
+.topo { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 8px; gap: 10px; }
+.topo-logo { width: 34px; height: 34px; border-radius: 10px; box-shadow: none; }
+.topo-txt h1 { font-size: 1.05rem; }
+.topo-txt p { font-size: .72rem; }
+.vt-busca { height: 44px; border-radius: 10px; margin-top: 14px; }
+.vt-card { padding: 8px; border-radius: 12px; gap: 7px; }
+.vt-media { height: 108px; border-radius: 9px; }
+.vt-corpo { font-size: 13.5px; gap: 4px; }
+.vt-corpo h2 { font-size: 15px; }
+.res-acoes .btn { min-height: 38px; }
+.res-acoes { gap: 8px; margin-top: 10px; }
+.capa-logo { width: 60px; height: 60px; border-radius: 15px; bottom: -28px; }
+.capa + .hero-arena.com-capa { padding-top: 36px; }
+.sheet-painel { padding-left: 16px; padding-right: 16px; }
+.pedido .quando { font-size: .96rem; }
+.adm-item { padding: 11px; margin-bottom: 8px; }
+.adm-num { padding: 10px 12px; border-radius: 10px; }
+.adm-num b { font-size: 1.35rem; }
