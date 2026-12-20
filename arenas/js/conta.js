@@ -39,6 +39,7 @@
             ev.preventDefault();
             const email = $('lg-email').value.trim(), senha = $('lg-senha').value;
             if (modo === 'criar' && !$('lg-aceite').checked) return erroLogin('Marque que aceita os Termos para criar a conta.');
+            if (modo === 'criar' && window.SenhaForca && !window.SenhaForca.ok(senha)) return erroLogin('A senha precisa de 8 ou mais caracteres, uma letra maiúscula e um símbolo (como ! @ # $).');
             const b = $('lg-ok'); ocupado(b, true); erroLogin('');
             try { if (modo === 'criar') await fb.criarConta(email, senha); else await fb.entrar(email, senha); }
             catch (e) { erroLogin(traduz(e)); }

@@ -10,14 +10,14 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="img/icone-192.png">
     <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=26a71fedfb">
+    <link rel="stylesheet" href="arenas.css?v=f868614865">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
 </svg>
-<div class="fundo-3d" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=26a71fedfb" type="video/mp4"></video></div>
+<div class="fundo-3d" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=f868614865" type="video/mp4"></video></div>
 <div id="carregando" class="carregando" aria-label="Carregando"></div>
 
 <!-- ENTRAR / CRIAR CONTA (clientes) -->
@@ -25,10 +25,11 @@
     <a href="index.html"><img src="img/simbolo.webp" alt="Cabeção Arenas" class="logo"></a>
     <h1 class="marca">Cabeção <span>Arenas</span></h1>
     <p class="slogan">Entre para reservar mais rápido:<br>seu nome e WhatsApp ficam salvos e você vê seus pedidos.</p>
-    <form id="form-login" class="card" novalidate>
+    <form id="form-login" class="card card-login" novalidate>
+        <div class="card-login-topo"><h2>Bem-vindo de volta</h2><p>Reserve mais rápido e acompanhe seus pedidos.</p></div>
         <div class="abas" role="tablist"><button type="button" class="on" data-modo="entrar">Entrar</button><button type="button" data-modo="criar">Criar conta</button></div>
         <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" autocomplete="email" inputmode="email" autocapitalize="none"></div>
-        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
+        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" autocomplete="current-password" data-forca></div>
         <label class="chk hidden" id="lg-aceite-linha"><input type="checkbox" id="lg-aceite"><span>Tenho <b>18 anos ou mais</b>, moro no <b>Brasil</b> e aceito os <a href="../termos-uso.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
         <div id="lg-erro" class="erro hidden" role="alert"></div>
         <div class="btns">
@@ -70,8 +71,9 @@
 </main>
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="js/agenda.js?v=26a71fedfb"></script>
-<script type="module" src="js/fb.js?v=26a71fedfb"></script>
-<script src="js/conta.js?v=26a71fedfb"></script>
+<script src="js/agenda.js?v=f868614865"></script>
+<script type="module" src="js/fb.js?v=f868614865"></script>
+<script src="js/senha.js?v=f868614865"></script>
+<script src="js/conta.js?v=f868614865"></script>
 </body>
 </html>
