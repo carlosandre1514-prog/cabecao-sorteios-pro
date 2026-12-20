@@ -73,10 +73,10 @@
     // ---------- estrutura ----------
     function montar() {
         mostrar('');
-        $('raiz').innerHTML = `<div class="layout"><aside class="lateral" aria-label="Menu"><div class="lateral-topo"><img class="topo-logo" src="../img/icon-192.png" alt=""><div class="topo-txt"><h1>Administração</h1><p>Cabeção</p></div></div>
+        $('raiz').innerHTML = `<div class="layout"><aside class="lateral" aria-label="Menu"><div class="lateral-topo"><img class="topo-logo" src="../arenas/img/icone-192.png" alt=""><div class="topo-txt"><h1>Administração</h1><p>Cabeção</p></div></div>
             <nav class="lateral-nav">${ABAS.map(([k, t, i]) => `<button type="button" data-aba="${k}" class="${k === st.aba ? 'on' : ''}">${ic(i)}${t}<span class="badge-lat hidden" data-b="${k}">0</span></button>`).join('')}</nav>
             <div class="lateral-pe"><button type="button" class="btn btn-cinza" data-sair>${ic('sair')}Sair</button></div></aside>
-            <div class="principal"><header class="topo"><img class="topo-logo so-celular" src="../img/icon-192.png" alt=""><div class="topo-txt"><h1 id="adm-titulo">Resumo</h1><p>Administração do Cabeção</p></div></header>
+            <div class="principal"><header class="topo"><img class="topo-logo so-celular" src="../arenas/img/icone-192.png" alt=""><div class="topo-txt"><h1 id="adm-titulo">Resumo</h1><p>Administração do Cabeção</p></div></header>
             <main class="tela" id="conteudo"></main></div>
             <nav class="nav" aria-label="Menu"><div class="nav-in">${ABAS.map(([k, t, i]) => `<button type="button" data-aba="${k}" class="${k === st.aba ? 'on' : ''}">${ic(i)}${t}<span class="badge hidden" data-b="${k}">0</span></button>`).join('')}</div></nav></div>`;
         $('raiz').addEventListener('click', clique);

@@ -15,7 +15,7 @@
     let fb = null, tToast = 0;
     const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.add('hidden'), 3000); };
     const legal = `<p class="legal-pub"><a href="index.html">Cabeção Arenas: todas as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>`;
-    const aviso = (titulo, msg) => { $('pub').innerHTML = `<div class="entrada-tela" style="min-height:70vh"><img src="../img/icon-192.png" class="logo" alt=""><h1 class="marca" style="font-size:1.4rem">${titulo}</h1><p class="slogan">${msg}</p></div>${legal}`; };
+    const aviso = (titulo, msg) => { $('pub').innerHTML = `<div class="entrada-tela" style="min-height:70vh"><img src="img/icone-192.png" class="logo" alt=""><h1 class="marca" style="font-size:1.4rem">${titulo}</h1><p class="slogan">${msg}</p></div>${legal}`; };
 
     function iniciar() {
         fb = window.fb;
@@ -85,9 +85,9 @@
         $('pub').innerHTML = `
             <a class="voltar-vt" href="index.html"><svg class="i i-sm"><use href="#i-left"/></svg>Todas as arenas</a>
             <div class="res-grid"><div class="res-esq">
-            ${fh ? `<div class="capa">${fh}<img class="capa-logo" src="${esc(a.logo || '../img/icon-192.png')}" alt=""></div>` : ''}
+            ${fh ? `<div class="capa">${fh}<img class="capa-logo" src="${esc(a.logo || 'img/icone-192.png')}" alt=""></div>` : ''}
             <div class="hero-arena ${fh ? 'com-capa' : ''}">
-                ${fh ? '' : `<img src="${esc(a.logo || '../img/icon-192.png')}" alt="">`}
+                ${fh ? '' : `<img src="${esc(a.logo || 'img/icone-192.png')}" alt="">`}
                 <div><h1>${esc(a.nome)}</h1><p class="sub">${ic('pin', 'i-sm')} ${esc([a.endereco, a.cidade].filter(Boolean).join(' · ') || 'Reserve seu horário')}</p></div>
             </div>
             ${acoesHtml(a)}
@@ -246,7 +246,7 @@
                 <h1>Pedido enviado</h1>
                 <p class="sub">A ${esc(a.nome)} confirma com você pelo WhatsApp.</p>
                 <div class="ticket">
-                    <div class="ticket-topo"><img src="${esc(a.logo || '../img/icon-192.png')}" alt=""><div><b>${esc(a.nome)}</b><small>${esc([a.endereco, a.cidade].filter(Boolean).join(' · '))}</small></div></div>
+                    <div class="ticket-topo"><img src="${esc(a.logo || 'img/icone-192.png')}" alt=""><div><b>${esc(a.nome)}</b><small>${esc([a.endereco, a.cidade].filter(Boolean).join(' · '))}</small></div></div>
                     <div class="ticket-corte"></div>
                     <dl class="ticket-dados">
                         <div><dt>Data</dt><dd>${A.dataBR(p.data, true)}</dd></div>

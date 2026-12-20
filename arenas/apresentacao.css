@@ -51,3 +51,7 @@ body::before {
 
 /* a cena 3D se funde com o fundo (sem borda retangular) */
 .hero-palco canvas { -webkit-mask-image: radial-gradient(closest-side at 50% 56%, #000 38%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 56%, #000 38%, transparent 100%); }
+
+.reserva { border-radius: 0; box-shadow: none; width: 52%; max-width: 260px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.5)); }
+.selo-final { width: 120px; height: auto; border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 12px 30px rgba(0,0,0,.5)); }
+.marca img { border-radius: 8px; }

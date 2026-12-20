@@ -788,7 +788,7 @@
 
             <p class="titulo-secao">Banner e logo</p>
             <div class="card">
-                <div class="capa-ed"><div class="foto-arena ${a.temFoto ? '' : 'vazia'}" id="cf-foto-ver">${a.temFoto ? '' : `${ic('foto')}<span>Sem banner</span>`}</div><img class="capa-logo" id="cf-logo-ver" src="${esc(a.logo || '../img/icon-192.png')}" alt="Logo"></div>
+                <div class="capa-ed"><div class="foto-arena ${a.temFoto ? '' : 'vazia'}" id="cf-foto-ver">${a.temFoto ? '' : `${ic('foto')}<span>Sem banner</span>`}</div><img class="capa-logo" id="cf-logo-ver" src="${esc(a.logo || 'img/icone-192.png')}" alt="Logo"></div>
                 <p class="dica" style="margin-top:10px;">O banner é a foto grande no topo da sua página e no cartão da vitrine (use uma foto da quadra, deitada). O logo é a marca pequena, como a foto de perfil de uma loja.</p>
                 <input type="file" id="cf-logo-arq" accept="image/*" class="hidden">
                 <div class="btns btns-2"><button type="button" class="btn btn-cinza" id="cf-logo-trocar">${ic('foto')}${a.logo ? 'Trocar logo' : 'Colocar logo'}</button>${a.logo ? '<button type="button" class="btn btn-cinza" id="cf-logo-tirar">Tirar logo</button>' : ''}</div>
