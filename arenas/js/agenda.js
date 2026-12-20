@@ -177,7 +177,7 @@
     // ---------- o dia na página pública (sem nomes: só ocupado ou livre) ----------
     function livresPublico({ arena, data, ocupacao, fixasPub, agora }) {
         return montarDia({ arena, data, reservas: Object.fromEntries(Object.keys(ocupacao || {}).map(k => [k, { status: 'confirmada' }])), fixas: fixasPub, agora })
-            .map(q => ({ ...q, slots: q.slots.map(s => ({ hora: s.hora, chave: s.chave, preco: s.preco, livre: s.estado === 'livre' })) }));
+            .map(q => ({ ...q, slots: q.slots.map(s => ({ hora: s.hora, chave: s.chave, preco: s.preco, livre: s.estado === 'livre', passou: !!s.passou })) }));
     }
 
     // ---------- financeiro ----------
