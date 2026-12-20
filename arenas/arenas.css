@@ -873,3 +873,5 @@ body {
 .adm-item { padding: 11px; margin-bottom: 8px; }
 .adm-num { padding: 10px 12px; border-radius: 10px; }
 .adm-num b { font-size: 1.35rem; }
+.capa-ed .foto-arena { aspect-ratio: 21 / 9; max-height: 170px; width: 100%; }
+.capa-ed { margin-bottom: 34px; }
