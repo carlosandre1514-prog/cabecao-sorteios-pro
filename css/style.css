@@ -656,3 +656,10 @@ input[type="text"], input[type="number"], input[type="password"], input[type="em
 .cx-lanc strong { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.92rem; }
 .cx-escolha { max-height: 50vh; overflow-y: auto; }
 .cx-escolha .item-presenca { display: block; margin-bottom: 6px; }
+
+/* Anúncio em vídeo antes do sorteio */
+.anuncio-sorteio{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center}
+.anuncio-sorteio video{width:100%;height:100%;object-fit:contain;background:#000}
+.anuncio-sorteio .as-tag{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;background:rgba(0,0,0,.6);color:#fff;font:600 12px system-ui,sans-serif;padding:5px 10px;border-radius:999px;letter-spacing:.04em}
+.anuncio-sorteio .as-pular{position:absolute;right:14px;bottom:max(22px,env(safe-area-inset-bottom));background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:10px 16px;font:600 14px system-ui,sans-serif}
+.anuncio-sorteio .as-pular:disabled{opacity:.7}
