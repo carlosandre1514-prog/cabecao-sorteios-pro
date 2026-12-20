@@ -238,16 +238,29 @@
         const a = st.arena;
         const pg = Object.keys(NOMES_PAG).filter((k) => (a.pagamento || {})[k]).map((k) => NOMES_PAG[k]);
         const pagTxt = (pg.length ? 'Formas de pagamento: ' + pg.join(', ') + '. ' : '') + 'O pagamento é combinado com a arena pelo WhatsApp' + ((a.pagamento || {}).pix ? ' (se for Pix, ela envia a chave por lá).' : '.');
+        const qn = ((a.quadras || {})[p.quadra] || {}).nome || '';
         $('pub').innerHTML = `
-            <div class="entrada-tela" style="min-height:auto;padding-top:max(40px, env(safe-area-inset-top));">
-                <div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(20,181,81,.18);color:#7fe04a;">${ic('check')}</div>
-                <h1 class="marca" style="font-size:1.5rem;">Pedido enviado!</h1>
-                <p class="slogan">${A.dataBR(p.data, true)} às ${esc(p.hora)} · ${esc(((a.quadras || {})[p.quadra] || {}).nome || '')}<br>A ${esc(a.nome)} vai confirmar pelo WhatsApp.</p>
-                <div class="card" style="text-align:left;">
-                    ${a.whats ? `<a class="btn btn-zap" href="${A.linkWhats(a.whats, A.textoPedidoCliente(a, p))}" target="_blank" rel="noopener">${ic('zap')}Avisar a arena no WhatsApp</a>` : ''}
-                    <p class="aviso-publico" style="margin-top:12px;">${pagTxt}</p>
+            <div class="ok-tela">
+                <div class="ok-selo">${ic('check')}</div>
+                <h1>Pedido enviado</h1>
+                <p class="sub">A ${esc(a.nome)} confirma com você pelo WhatsApp.</p>
+                <div class="ticket">
+                    <div class="ticket-topo"><img src="${esc(a.logo || '../img/icon-192.png')}" alt=""><div><b>${esc(a.nome)}</b><small>${esc([a.endereco, a.cidade].filter(Boolean).join(' · '))}</small></div></div>
+                    <div class="ticket-corte"></div>
+                    <dl class="ticket-dados">
+                        <div><dt>Data</dt><dd>${A.dataBR(p.data, true)}</dd></div>
+                        <div><dt>Horário</dt><dd class="num">${esc(p.hora)}</dd></div>
+                        <div><dt>Quadra</dt><dd>${esc(qn)}</dd></div>
+                        <div><dt>Valor</dt><dd class="num">${p.valor ? R(p.valor) : 'a combinar'}</dd></div>
+                    </dl>
+                    <p class="ticket-status">Aguardando a arena confirmar</p>
                 </div>
-                <p style="margin-top:14px;"><button type="button" class="link-btn" id="outro">Reservar outro horário</button></p>
+                ${a.whats ? `<a class="btn btn-zap" href="${A.linkWhats(a.whats, A.textoPedidoCliente(a, p))}" target="_blank" rel="noopener">${ic('zap')}Avisar a arena no WhatsApp</a>` : ''}
+                <p class="aviso-publico" style="margin-top:12px;">${pagTxt}</p>
+                <div class="btns btns-2" style="margin-top:14px;">
+                    <button type="button" class="btn btn-cinza" id="outro">Outro horário</button>
+                    <a class="btn btn-cinza" href="${st.cliente ? 'conta.html' : 'index.html'}">${st.cliente ? 'Meus pedidos' : 'Outras arenas'}</a>
+                </div>
             </div>${legal}`;
         $('outro').onclick = () => { st.escolha = null; st.concluido = false; chaveTela = ''; desenhar(); };
     }

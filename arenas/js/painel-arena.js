@@ -216,6 +216,7 @@
     }
     function desenhar() {
         if (!st.arena) return;
+        $('conteudo').classList.remove('cfg');
         ({ agenda: desenharAgenda, pedidos: desenharPedidos, mensalistas: desenharMensalistas, caixa: desenharCaixa, arena: desenharConfig })[st.aba]();
     }
 
@@ -587,7 +588,7 @@
                 <div class="card pedido">
                     <div class="quando">${A.dataBR(p.data)} · ${esc(p.hora)}</div>
                     <p class="sub">${esc(q(p.quadra))}${p.valor ? ' · ' + R(p.valor) : ''}</p>
-                    <div class="item" style="padding-bottom:0;"><div class="txt"><b>${esc(p.nome)}</b><small>${esc(p.fone)}${p.obs ? ' · ' + esc(p.obs) : ''}</small></div>
+                    <div class="item" style="padding-bottom:0;"><div class="txt"><b>${esc(p.nome)}</b><small>${esc(A.formatarFone(p.fone))}${p.obs ? ' · ' + esc(p.obs) : ''}</small></div>
                         <button type="button" class="icon-btn" data-pzap="${p.id}" aria-label="Conversar no WhatsApp">${ic('zap')}</button></div>
                     <div class="btns btns-2"><button type="button" class="btn btn-cinza" data-recusar="${p.id}">Recusar</button><button type="button" class="btn btn-verde" data-aceitar="${p.id}">${ic('check')}Aceitar</button></div>
                 </div>`).join('') + '</div>' : `<div class="card vazio">${ic('inbox')}<p>Nenhum pedido agora. Quando alguém pedir um horário pelo link, aparece aqui.</p></div>`}`;
@@ -854,6 +855,8 @@
                 <div class="btns"><a class="btn btn-cinza" href="../index.html">Abrir o Cabeção Sorteios Pro</a><button type="button" class="btn btn-perigo" id="cf-sair">${ic('sair')}Sair da conta</button></div>
                 <p class="dica" style="text-align:center;margin-top:12px;"><a href="../termos-uso.html">Termos de uso</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
             </div>`;
+        // cada título + cartão vira um bloco, para o computador distribuir em duas colunas
+        (() => { const raiz = $('conteudo'); raiz.classList.add('cfg'); [...raiz.querySelectorAll(':scope > .titulo-secao')].forEach((t) => { const w = document.createElement('section'); w.className = 'cf-sec'; t.before(w); let n = t; while (n && (n === t || !n.classList.contains('titulo-secao'))) { const prox = n.nextElementSibling; w.appendChild(n); n = prox; } }); })();
         const c = $('conteudo'), salvar = (dados, msg) => fb.mudar('arenas/' + st.arenaId, dados).then(() => toast(msg)).catch((e) => toast(erroTxt(e), 'erro'));
         c.querySelector('#cf-copiar').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copiado')).catch(() => toast('Segure o link acima para copiar'));
         c.querySelector('#cf-share').onclick = compartilharLink;

@@ -230,6 +230,12 @@
         if (d.length >= 12 && d.startsWith('55')) d = d.slice(2);
         return d.length === 10 || d.length === 11 ? d : '';
     }
+    // 88991234567 -> (88) 99123-4567 (para mostrar; guardar continua só com números)
+    function formatarFone(s) {
+        const d = normalizarFone(s);
+        if (!d) return String(s || '');
+        return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    }
     function validarPedido(p, arena, agora) {
         p = p || {};
         const nome = String(p.nome || '').trim();
@@ -335,6 +341,6 @@
         FUNCIONAMENTO_PADRAO, horariosDoDia, minutoNoDia, chaveSlot, precoHorario, fixaValeNoDia, quadrasAtivas,
         FREQS, ORDINAIS, descreverFixa, vezesPorMes, proximasDatas, fixasConflitam, semanaDoMes, ehUltimaDoMes,
         montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido,
-        resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
+        formatarFone, resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
     };
 });
