@@ -72,6 +72,7 @@
         const o = (c, k, pos) => { const off = fb.ouvir(c, (v) => { st[k] = pos ? pos(v) : (v || {}); rec(); }); if (typeof off === 'function') st.parar.push(off); };
         o('arenas', 'arenas'); o('arenas_acessos', 'acessos'); o('arenas_aprovadas', 'aprov'); o('suporte', 'suporte'); o('arenas_anuncios', 'anuncios');
         o('arenas_anuncios_ativo', 'ativo', (v) => v === true);
+        o('anuncios_sorteio', 'videos'); o('anuncios_sorteio_ativo', 'vativo', (v) => v === true);
         const dia = new Date().toISOString().slice(0, 10); o('metricas/' + dia, 'metricasHoje');
     }
 
@@ -119,7 +120,7 @@
             <p class="dica">${nq} quadra${nq === 1 ? '' : 's'}${a.whats ? ' · ' + esc(A.formatarFone(a.whats)) : ''} · criada em ${dataHora(a.criadoEm)}</p>
             <div class="btns btns-2">${ok ? `<button type="button" class="btn btn-cinza" data-revogar="${esc(id)}">Tirar da vitrine</button>` : `<button type="button" class="btn btn-verde" data-aprovar="${esc(id)}">${ic('check')}Aprovar</button>`}${fone}</div>
             ${(st.acessos[id] || {}).email ? `<p class="dica">Acesso: ${esc(st.acessos[id].email)} · <button type="button" class="link-btn" data-redefinir="${esc(id)}">Enviar link de nova senha</button></p>` : ''}
-            <p class="dica"><a href="../arenas/reservar.html?a=${encodeURIComponent(id)}" target="_blank" rel="noopener">Abrir a página da arena</a></p></div>`;
+            <p class="dica"><a href="../arenas/reservar.html?a=${encodeURIComponent(id)}" target="_blank" rel="noopener">Abrir a página da arena</a> · <button type="button" class="link-btn" data-copiar-link="${esc(id)}">Copiar link de reservas</button></p></div>`;
     }
     function arenas() {
         const ids = Object.keys(st.arenas).sort((x, y) => (Number(st.arenas[y].criadoEm) || 0) - (Number(st.arenas[x].criadoEm) || 0));
@@ -153,7 +154,15 @@
                 <div id="a-previa" class="vt-ads" style="margin-top:12px;">${st.imagem ? `<img src="${st.imagem}" alt="" style="width:100%;height:100%;object-fit:cover">` : '<div class="ad-vazio"><b>Escolha o banner</b><small>1200 x 400</small></div>'}</div>
                 <div id="a-erro" class="erro hidden" role="alert"></div>
                 <div class="btns btns-2"><button type="button" class="btn btn-cinza" id="a-escolher">Escolher imagem</button><button type="button" class="btn btn-verde" id="a-publicar">Publicar</button></div></div>
-            <p class="titulo-secao">No ar</p>${itens.length ? itens.map(([id, a]) => `<div class="card adm-item"><div class="vt-ads" style="margin:0 0 10px;"><img src="${esc(a.img)}" alt="" style="width:100%;height:100%;object-fit:cover"></div><b>${esc(a.nome || 'Sem nome')}</b><p class="dica">${a.ate ? 'Até ' + new Date(a.ate).toLocaleDateString('pt-BR') + (a.ate < Date.now() ? ' (vencido)' : '') : 'Sem data para acabar'}${a.link ? ' · ' + esc(a.link) : ''}</p><div class="btns"><button type="button" class="btn btn-cinza" data-tirar="${esc(id)}">Tirar do ar</button></div></div>`).join('') : '<p class="dica">Nenhum anúncio ainda.</p>'}`;
+            <p class="titulo-secao">No ar</p>${itens.length ? itens.map(([id, a]) => `<div class="card adm-item"><div class="vt-ads" style="margin:0 0 10px;"><img src="${esc(a.img)}" alt="" style="width:100%;height:100%;object-fit:cover"></div><b>${esc(a.nome || 'Sem nome')}</b><p class="dica">${a.ate ? 'Até ' + new Date(a.ate).toLocaleDateString('pt-BR') + (a.ate < Date.now() ? ' (vencido)' : '') : 'Sem data para acabar'}${a.link ? ' · ' + esc(a.link) : ''}</p><div class="btns"><button type="button" class="btn btn-cinza" data-tirar="${esc(id)}">Tirar do ar</button></div></div>`).join('') : '<p class="dica">Nenhum anúncio ainda.</p>'}
+            <p class="titulo-secao">Vídeo antes do sorteio (Cabeção Sorteios)</p>
+            <div class="card"><label class="adm-sel"><input type="checkbox" id="v-ativo" ${st.vativo ? 'checked' : ''}><span>Ligado (passa um vídeo ao apertar Sortear)</span></label><p class="dica" style="padding:0 14px 12px;">Com um só vídeo, é sempre ele. Com vários, passa um de cada vez, na ordem, e volta ao primeiro. O jogador pode pular depois de 5 segundos.</p></div>
+            <div class="card" style="padding:14px;margin-top:10px;">
+                <div class="campo" style="margin-top:0;"><label for="v-nome">Nome do anunciante</label><input id="v-nome" maxlength="60"></div>
+                <div class="campo"><label for="v-url">Link do vídeo (https://..., arquivo .mp4)</label><input id="v-url" maxlength="300" inputmode="url"></div>
+                <div id="v-erro" class="erro hidden" role="alert"></div>
+                <div class="btns"><button type="button" class="btn btn-verde" id="v-publicar">Adicionar vídeo</button></div></div>
+            ${Object.entries(st.videos || {}).sort((a, b) => (a[1].criado || 0) - (b[1].criado || 0)).map(([id, a], i) => `<div class="card adm-item"><b>${i + 1}. ${esc(a.nome || 'Sem nome')}</b><p class="dica" style="word-break:break-all">${esc(a.url)}</p><div class="btns"><button type="button" class="btn btn-cinza" data-tirar-video="${esc(id)}">Tirar</button></div></div>`).join('') || '<p class="dica">Nenhum vídeo ainda.</p>'}`;
     }
     function seguranca() {
         const u = st.user || {};
@@ -180,13 +189,18 @@
             <div id="n-erro" class="erro hidden" role="alert"></div>
             <div class="btns btns-2"><button type="button" class="btn btn-cinza" data-novo-cancelar>Cancelar</button><button type="button" class="btn btn-verde" id="n-criar">Criar arena e acesso</button></div></div>`;
     }
+    const raiz = () => location.origin + location.pathname.replace(/admin\/.*$/, '');
+    const linkReservas = (id) => raiz() + 'arenas/reservar.html?a=' + encodeURIComponent(id);
+    const copiar = (txt, ok) => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(ok || 'Copiado')).catch(() => toast('Não consegui copiar', true));
     function textoAcesso(r) {
         const link = location.origin + location.pathname.replace(/admin\/.*$/, '') + 'arenas/painel.html';
-        return `Olá! A ${r.nome} já está no Cabeção Arenas.\n\nPara gerenciar os horários e as reservas, entre aqui:\n${link}\n\nE-mail: ${r.email}\nSenha: ${r.senha}\n\nDepois de entrar, troque a senha em "Arena e quadras", no fim da página. O e-mail não muda.`;
+        return `Olá! A ${r.nome} já está no Cabeção Arenas.\n\nPara gerenciar os horários e as reservas, entre aqui:\n${link}\n\nE-mail: ${r.email}\nSenha: ${r.senha}\n\nO link de reservas para mandar aos seus clientes (no grupo, na bio, no cartão):\n${linkReservas(r.id)}\n\nDepois de entrar, troque a senha em "Arena e quadras", no fim da página. O e-mail não muda.`;
     }
     function resultadoHtml() {
         const r = st.resultado;
         return `<div class="card adm-item pend" style="margin-top:12px;"><h3>Arena criada e aprovada</h3><p>Mande o acesso para o dono. A senha só aparece agora.</p><div class="adm-pre">${esc(textoAcesso(r))}</div>
+            <p class="dica" style="margin-top:10px">Link de reservas da arena (para os clientes):</p><div class="adm-pre" style="white-space:normal;word-break:break-all">${esc(linkReservas(r.id))}</div>
+            <div class="btns" style="margin-top:8px"><button type="button" class="btn btn-cinza" data-copiar-link="${esc(r.id)}">${ic('copy')}Copiar link de reservas</button></div>
             <div class="btns btns-2"><button type="button" class="btn btn-cinza" data-copiar-acesso>${ic('copy')}Copiar</button>${r.whats ? `<a class="btn btn-verde" href="${A.linkWhats(r.whats, textoAcesso(r))}" target="_blank" rel="noopener">${ic('zap')}Enviar no WhatsApp</a>` : ''}</div>
             <div class="btns"><button type="button" class="btn btn-cinza" data-fechar-resultado>Pronto</button></div></div>`;
     }
@@ -208,7 +222,7 @@
         const arena = { dono: uid, nome, cidade, whats, endereco: '', duracao: 60, funcionamento: func, quadras: { q1: { nome: v('n-quadra') || 'Quadra 1', tipo: 'Society', preco, ativa: true } }, aceitaPedidos: true, diasAntecedencia: 14, criadoEm: Date.now() };
         try {
             await window.fb.mudarVarios({ ['arenas/' + id]: arena, ['arenas_de/' + uid + '/' + id]: true, ['arenas_acessos/' + id]: { email, uid, criado: Date.now() }, ['arenas_aprovadas/' + id]: { em: Date.now() } });
-            st.novo = false; st.resultado = { nome, email, senha, whats }; desenhar(); toast('Arena criada');
+            st.novo = false; st.resultado = { id, nome, email, senha, whats }; desenhar(); toast('Arena criada');
         } catch (e) { b.disabled = false; erro('O login foi criado, mas a arena não gravou (' + (e && e.code || 'erro') + '). Publique as regras novas do banco.'); }
     }
 
@@ -226,12 +240,14 @@
         else if (d.gerar !== undefined) $('n-senha').value = gerarSenha();
         else if (t.id === 'n-criar') criarArena();
         else if (d.fecharResultado !== undefined) { st.resultado = null; desenhar(); }
+        else if (d.copiarLink) copiar(linkReservas(d.copiarLink), 'Link copiado');
         else if (d.copiarAcesso !== undefined) { (navigator.clipboard ? navigator.clipboard.writeText(textoAcesso(st.resultado)) : Promise.reject()).then(() => toast('Copiado')).catch(() => toast('Não consegui copiar', true)); }
         else if (d.redefinir) { const em = (st.acessos[d.redefinir] || {}).email; if (em && confirm('Enviar para ' + em + ' um link para criar outra senha?')) fb.esqueci(em).then(() => toast('Link enviado')).catch(() => toast('Não consegui enviar agora', true)); }
         else if (d.aprovar) fazer(fb.gravar('arenas_aprovadas/' + d.aprovar, { em: Date.now() }), 'Arena aprovada');
         else if (d.revogar) { if (confirm('Tirar esta arena da vitrine? Os pedidos pelo link param.')) fazer(fb.apagar('arenas_aprovadas/' + d.revogar).then(() => fb.apagar('arenas_vitrine/' + d.revogar)), 'Arena tirada da vitrine'); }
         else if (d.resolver) fazer(fb.gravar('suporte/' + d.resolver + '/ok', true), 'Marcado como resolvido');
         else if (d.apagarSup) { if (confirm('Apagar esta mensagem?')) fazer(fb.apagar('suporte/' + d.apagarSup), 'Apagada'); }
+        else if (d.tirarVideo) { if (confirm('Tirar este vídeo?')) fazer(fb.apagar('anuncios_sorteio/' + d.tirarVideo), 'Vídeo tirado'); }
         else if (d.tirar) { if (confirm('Tirar este anúncio do ar?')) fazer(fb.apagar('arenas_anuncios/' + d.tirar), 'Anúncio tirado'); }
     }
     function reduzir(arq) {
@@ -255,6 +271,13 @@
     function ligarAnuncios() {
         const fb = window.fb, erro = (m) => { const e = $('a-erro'); e.textContent = m; e.classList.toggle('hidden', !m); };
         $('a-ativo').onchange = (e) => fazer(fb.gravar('arenas_anuncios_ativo', e.target.checked), e.target.checked ? 'Carrossel ligado' : 'Carrossel desligado');
+        $('v-ativo').onchange = (e) => fazer(fb.gravar('anuncios_sorteio_ativo', e.target.checked), e.target.checked ? 'Vídeo do sorteio ligado' : 'Vídeo do sorteio desligado');
+        $('v-publicar').onclick = async () => {
+            const e = $('v-erro'), url = $('v-url').value.trim();
+            if (!/^https:\/\/.{4,}/.test(url)) { e.textContent = 'O link precisa começar com https://'; e.classList.remove('hidden'); return; }
+            try { await fb.gravar('anuncios_sorteio/' + A.idNovo(), { url: url.slice(0, 300), nome: $('v-nome').value.trim().slice(0, 60), criado: Date.now() }); toast('Vídeo adicionado'); }
+            catch (x) { e.textContent = 'Sem permissão.'; e.classList.remove('hidden'); }
+        };
         $('a-escolher').onclick = () => $('a-arq').click();
         $('a-arq').onchange = async (e) => {
             const arq = e.target.files && e.target.files[0]; e.target.value = ''; if (!arq) return;
