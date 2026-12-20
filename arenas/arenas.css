@@ -937,3 +937,33 @@ body {
 .card-login .senha-caixa input, .card-login input[type=password] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317b857' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.500' y='10.500' width='15' height='10' rx='3'/%3E%3Cpath d='M8 10.500V8a4 4 0 0 1 8 0v2.500'/%3E%3C/svg%3E"); }
 .card-login #lg-google { position: relative; }
 .card-login .btn-verde { box-shadow: 0 8px 22px rgba(23,184,87,.3); }
+
+/* ===== cartão de login v2: vidro com cantos cortados, título com destaque, "ou continue com" ===== */
+.entrada-tela:has(.card-login) .slogan { display: none; }
+.entrada-tela:has(.card-login) .marca { font-size: 22px; margin: 6px 0 18px; }
+.entrada-tela:has(.card-login)::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .55;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1200' preserveAspectRatio='none' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2317b857' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%2317b857' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23f6b90c' stop-opacity='.7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg stroke='url(%23g)' stroke-width='2.500'%3E%3Cpath d='M-50 300C200 180 380 520 850 360'/%3E%3Cpath d='M-50 340C220 240 400 560 850 420' opacity='.6'/%3E%3Cpath d='M-50 900C250 1020 520 700 850 820'/%3E%3Cpath d='M-50 950C260 1080 540 760 850 890' opacity='.5'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
+.card-login { --corte: 26px; border: 0 !important; border-radius: 0 !important; overflow: visible !important; isolation: isolate; padding: 30px 24px 22px; max-width: 400px;
+    clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte));
+    background: linear-gradient(135deg, rgba(23,184,87,.9), rgba(255,255,255,.12) 35%, rgba(255,255,255,.08) 65%, rgba(246,185,12,.85)) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.card-login::before { content: ''; position: absolute; inset: 1.500px; z-index: -1; left: 1.500px; right: 1.500px; top: 1.500px; bottom: 1.500px; height: auto; border-radius: 0; background: linear-gradient(180deg, rgba(14,20,18,.94), rgba(8,12,12,.96));
+    clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte)); }
+.card-login-topo { text-align: left; margin: 0 0 18px; }
+.card-login-topo h2 { font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
+.card-login-topo h2 b { color: var(--ouro, #f6b90c); font-weight: 750; }
+.card-login-topo p { font-size: 13px; margin-top: 6px; }
+.card-login .abas { display: none; }
+.card-login .campo label { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--texto-2, #a2abb1); }
+.card-login .campo input { background-color: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); height: 48px; border-radius: 12px; }
+.card-login .campo input::placeholder { color: rgba(255,255,255,.28); }
+.cl-linha { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 14px; }
+.cl-linha .link-btn { font-size: 13px; }
+.cl-entrar { width: 100%; height: 50px; font-size: 16px; font-weight: 750; border-radius: 12px; background: linear-gradient(90deg, #17b857, #7ad33a); color: #04110a; box-shadow: 0 10px 26px rgba(23,184,87,.35); }
+.cl-entrar::after { content: '\2192'; margin-left: 10px; font-weight: 700; }
+.cl-ou { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3, #6e777d); }
+.cl-ou::before, .cl-ou::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.1); }
+.cl-google { width: 100%; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+.cl-rodape { text-align: center; margin: 18px 0 0; font-size: 13px; color: var(--texto-2, #a2abb1); }
+.cl-rodape .link-btn, .cl-rodape a { color: var(--ouro, #f6b90c); font-weight: 650; }
+.entrada-tela:has(.card-login) { justify-content: flex-start; padding-top: 28px; }
+.entrada-tela:has(.card-login) .logo { width: 72px; }

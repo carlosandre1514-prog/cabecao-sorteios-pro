@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="img/icone-192.png">
     <link rel="apple-touch-icon" href="img/icone-192.png">
     <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=f868614865">
+    <link rel="stylesheet" href="arenas.css?v=1f1c30053d">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,7 +37,7 @@
     <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l4-4-4-4M14 12H4"/></symbol>
 </svg>
 
-<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=f868614865" type="video/mp4"></video></div>
+<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=1f1c30053d" type="video/mp4"></video></div>
 <div id="carregando" class="carregando" aria-label="Carregando"></div>
 
 <!-- LOGIN -->
@@ -46,13 +46,13 @@
     <h1 class="marca">Cabeção <span>Arenas</span></h1>
     <p class="slogan">Área de quem gerencia a arena: agenda, reservas, mensalistas e caixa.<br>Entre com o e-mail e a senha que a administração enviou.</p>
     <form id="form-login" class="card card-login" novalidate>
-        <div class="card-login-topo"><h2>Painel da arena</h2><p>Entre para ver a agenda de hoje.</p></div>
-        <div class="campo" style="margin-top:0;"><label for="lg-email">E-mail</label><input type="email" id="lg-email" autocomplete="username" inputmode="email" autocapitalize="none"></div>
-        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
+        <div class="card-login-topo"><h2>Bem-vindo <b>de volta</b></h2><p>Entre com o acesso que a administração enviou.</p></div>
+        <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" placeholder="seu@email.com" autocomplete="username" inputmode="email" autocapitalize="none"></div>
+        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" placeholder="Sua senha" autocomplete="current-password"></div>
+        <div class="cl-linha"><span></span><button type="button" class="link-btn" id="lg-esqueci">Esqueci minha senha</button></div>
         <div id="lg-erro" class="erro hidden" role="alert"></div>
-        <div class="btns"><button type="submit" class="btn btn-verde" id="lg-ok">Entrar</button></div>
-        <p style="text-align:center;margin:10px 0 0;"><button type="button" class="link-btn" id="lg-esqueci">Esqueci minha senha</button></p>
-        <p class="dica" style="text-align:center;">Ainda não tem acesso? Peça pelo WhatsApp na <a href="index.html">vitrine de arenas</a>.</p>
+        <button type="submit" class="btn btn-verde cl-entrar" id="lg-ok">Entrar</button>
+        <p class="cl-rodape">Ainda não tem acesso? Peça pelo WhatsApp na <a href="index.html">vitrine de arenas</a>.</p>
     </form>
     <p class="rodape-legal"><a href="index.html">Vitrine de arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
 </section>
@@ -110,12 +110,12 @@
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-fundo" data-fechar></div><div class="sheet-painel" id="sheet-painel"></div></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="../js/logica.js?v=f868614865"></script>
-<script src="js/agenda.js?v=f868614865"></script>
-<script type="module" src="js/fb.js?v=f868614865"></script>
+<script src="../js/logica.js?v=1f1c30053d"></script>
+<script src="js/agenda.js?v=1f1c30053d"></script>
+<script type="module" src="js/fb.js?v=1f1c30053d"></script>
 <link rel="modulepreload" href="../js/vendor/three.module.min.js">
-<script type="module" src="js/efeitos.js?v=f868614865"></script>
-<script src="js/senha.js?v=f868614865"></script>
-<script src="js/painel-arena.js?v=f868614865"></script>
+<script type="module" src="js/efeitos.js?v=1f1c30053d"></script>
+<script src="js/senha.js?v=1f1c30053d"></script>
+<script src="js/painel-arena.js?v=1f1c30053d"></script>
 </body>
 </html>
