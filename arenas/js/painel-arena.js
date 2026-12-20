@@ -846,7 +846,7 @@
                 <div class="item"><div class="txt"><b>${esc(st.user.email || '')}</b><small>Seu e-mail de acesso não pode ser trocado</small></div></div>
                 <p class="titulo-secao" style="margin-top:12px;">Trocar a senha</p>
                 <div class="campo" style="margin-top:0;"><label for="cf-senha-atual">Senha de agora</label><input type="password" id="cf-senha-atual" autocomplete="current-password"></div>
-                <div class="campo"><label for="cf-senha-nova">Senha nova (mínimo 6 letras ou números)</label><input type="password" id="cf-senha-nova" autocomplete="new-password"></div>
+                <div class="campo"><label for="cf-senha-nova">Senha nova (mínimo 8, com maiúscula e símbolo)</label><input type="password" id="cf-senha-nova" autocomplete="new-password" data-forca></div>
                 <div class="btns btns-2"><button type="button" class="btn btn-cinza" id="cf-senha-ok">Trocar senha</button><button type="button" class="btn btn-perigo" id="cf-sair">${ic('sair')}Sair da conta</button></div>
                 <p class="dica" style="text-align:center;margin-top:12px;"><a href="../termos-uso.html">Termos de uso</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
             </div>`;
@@ -880,7 +880,7 @@
         c.querySelector('#cf-senha-ok').onclick = async () => {
             const at = c.querySelector('#cf-senha-atual').value, nv = c.querySelector('#cf-senha-nova').value;
             if (!at) return toast('Digite a senha de agora', 'erro');
-            if (nv.length < 6) return toast('A senha nova precisa de pelo menos 6 caracteres', 'erro');
+            if (!(window.SenhaForca ? window.SenhaForca.ok(nv) : nv.length >= 8)) return toast('A senha nova precisa de 8 caracteres, uma maiúscula e um símbolo', 'erro');
             if (nv === at) return toast('A senha nova precisa ser diferente', 'erro');
             const b = c.querySelector('#cf-senha-ok'); ocupado(b, true);
             try { await fb.trocarSenha(at, nv); c.querySelector('#cf-senha-atual').value = ''; c.querySelector('#cf-senha-nova').value = ''; toast('Senha trocada'); }
