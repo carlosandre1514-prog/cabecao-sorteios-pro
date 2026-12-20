@@ -332,6 +332,27 @@ a { color: var(--verde); }
 .vt-card-topo h2 { margin: 0; font-size: 1.08rem; }
 .vt-end { font-size: .8rem; }
 .vt-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+/* foto da arena no painel */
+.foto-arena { aspect-ratio: 16 / 9; border-radius: 14px; background: #101615 center / cover no-repeat; border: 1px solid var(--linha); }
+.foto-arena.vazia { display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--texto-3); font-size: .85rem; border-style: dashed; }
+/* foto da arena no topo da página de reservas */
+.res-foto { margin-top: 12px; aspect-ratio: 16 / 9; max-height: 340px; width: 100%; border-radius: 18px; background: #101615 center / cover no-repeat; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+/* foto da arena no cartão e selo de horários de hoje */
+.vt-card.com-foto { padding-top: 0; overflow: hidden; }
+.vt-foto { margin: 0 -16px 2px; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #14251b, #0d1311) center / cover no-repeat; position: relative; }
+.vt-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(15,18,20,.55)); }
+.vt-foto:not(.ok) { animation: pisca 1.4s ease-in-out infinite; }
+@keyframes pisca { 50% { opacity: .55; } }
+.vt-hoje { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; font-weight: 700; padding: 5px 11px; border-radius: 99px; }
+.vt-hoje.livre { color: #7fe04a; background: rgba(var(--verde-rgb), .12); }
+.vt-hoje.livre i { width: 8px; height: 8px; border-radius: 50%; background: #2ee06f; box-shadow: 0 0 0 0 rgba(46,224,111,.6); animation: pulso 1.8s infinite; }
+@keyframes pulso { 70% { box-shadow: 0 0 0 7px rgba(46,224,111,0); } 100% { box-shadow: 0 0 0 0 rgba(46,224,111,0); } }
+.vt-hoje.cheio { color: #f3a0a0; background: rgba(239,107,107,.1); }
+.vt-hoje.off, .vt-hoje.carregando-txt { color: var(--texto-3); background: rgba(255,255,255,.04); font-weight: 600; }
+.vt-cidades { align-items: center; }
+.vt-cid-rot { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: .78rem; font-weight: 700; color: var(--texto-2); }
+.vt-cidades .chip small { opacity: .6; font-weight: 700; margin-left: 2px; }
+.vt-cidades + .chips { margin-top: 8px; }
 .vt-tags span { padding: 3px 9px; border-radius: 99px; font-size: .72rem; font-weight: 650; background: rgba(255,255,255,.06); color: var(--texto-2); }
 .vt-card-pe { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--linha); font-size: .85rem; color: var(--texto-2); }
 .vt-card-pe b { color: var(--verde-claro); }

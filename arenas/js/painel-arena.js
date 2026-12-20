@@ -758,6 +758,14 @@
                 <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-func">Salvar funcionamento</button></div>
             </div>
 
+            <p class="titulo-secao">Foto da arena</p>
+            <div class="card">
+                <div class="foto-arena ${a.temFoto ? '' : 'vazia'}" id="cf-foto-ver">${a.temFoto ? '' : `${ic('foto')}<span>Sem foto</span>`}</div>
+                <p class="dica" style="margin-top:10px;">Aparece no cartão da sua arena na vitrine e no topo da página de reservas. Use uma foto da quadra, de preferência deitada.</p>
+                <input type="file" id="cf-foto-arq" accept="image/*" class="hidden">
+                <div class="btns btns-2"><button type="button" class="btn btn-verde" id="cf-foto-trocar">${ic('foto')}${a.temFoto ? 'Trocar foto' : 'Colocar foto'}</button>${a.temFoto ? '<button type="button" class="btn btn-cinza" id="cf-foto-tirar">Tirar foto</button>' : ''}</div>
+            </div>
+
             <p class="titulo-secao">Dados da arena</p>
             <div class="card">
                 <div class="campo" style="margin-top:0;"><label for="cf-nome">Nome</label><input id="cf-nome" maxlength="60" value="${esc(a.nome)}"></div>
@@ -805,6 +813,43 @@
                 pix: tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null }, 'Dados salvos');
         };
         c.querySelector('#cf-sair').onclick = () => { if (confirm('Sair da conta neste aparelho?')) fb.sair(); };
+        // foto da arena: reduzida no aparelho (16:9, JPEG) e guardada à parte, para a vitrine carregar só quando precisa
+        if (a.temFoto) fb.ler('arenas_fotos/' + st.arenaId).then((f) => { const v = $('cf-foto-ver'); if (v && typeof f === 'string') v.style.backgroundImage = `url("${f}")`; }).catch(() => {});
+        c.querySelector('#cf-foto-trocar').onclick = () => c.querySelector('#cf-foto-arq').click();
+        c.querySelector('#cf-foto-arq').onchange = async (e) => {
+            const arq = e.target.files && e.target.files[0]; e.target.value = '';
+            if (!arq) return;
+            if (!/^image\//.test(arq.type) || arq.size > 20 * 1024 * 1024) return toast('Escolha uma foto de até 20 MB', 'erro');
+            const b = c.querySelector('#cf-foto-trocar'); ocupado(b, true);
+            try {
+                const foto = await reduzirFoto(arq);
+                await fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: foto, ['arenas/' + st.arenaId + '/temFoto']: true });
+                toast('Foto salva');
+            } catch (er) { toast(er && er.message === 'foto' ? 'Não consegui abrir essa foto. Tente outra.' : erroTxt(er), 'erro'); }
+            ocupado(b, false);
+        };
+        const tirar = c.querySelector('#cf-foto-tirar');
+        if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
+    }
+    // recorta no meio em 16:9 e reduz para no máximo 1280x720 (fica entre 60 e 250 KB)
+    function reduzirFoto(arq) {
+        return new Promise((pronto, falhou) => {
+            const url = URL.createObjectURL(arq), img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const W = 1280, H = 720, alvo = W / H, r = img.width / img.height;
+                let sw = img.width, sh = img.height, sx = 0, sy = 0;
+                if (r > alvo) { sw = img.height * alvo; sx = (img.width - sw) / 2; } else { sh = img.width / alvo; sy = (img.height - sh) / 2; }
+                const fator = Math.min(1, W / sw), cv = document.createElement('canvas');
+                cv.width = Math.round(sw * fator); cv.height = Math.round(sh * fator);
+                cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+                let q = 0.78, out = cv.toDataURL('image/jpeg', q);
+                while (out.length > 340000 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+                out.length > 340000 ? falhou(new Error('foto')) : pronto(out);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); falhou(new Error('foto')); };
+            img.src = url;
+        });
     }
     function editarQuadra(id) {
         const q = id ? (st.arena.quadras || {})[id] : { nome: 'Quadra ' + (Object.keys(st.arena.quadras || {}).length + 1), tipo: 'Society', preco: 0, ativa: true };

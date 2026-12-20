@@ -31,6 +31,10 @@
             const primeira = !st.arena;
             st.arena = a;
             document.title = 'Reservar · ' + a.nome;
+            if (a.temFoto && st.foto === undefined) {
+                st.foto = null;
+                fb.ler('arenas_fotos/' + id).then((f) => { if (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(f)) { st.foto = f; chaveTela = ''; desenhar(); } }).catch(() => {});
+            }
             if (primeira) {
                 // a arena só recebe pedidos depois de aprovada pelo Cabeção Arenas
                 fb.ouvir('arenas_aprovadas/' + id, (v) => { st.aprovada = !!v; chaveTela = ''; desenhar(); });
@@ -76,6 +80,7 @@
         $('pub').innerHTML = `
             <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
             <div class="res-grid"><div class="res-esq">
+            ${st.foto ? `<div class="res-foto" style="background-image:url('${st.foto}')" role="img" aria-label="Foto da ${esc(a.nome)}"></div>` : ''}
             <div class="hero-arena" style="margin-top:12px;">
                 <img src="${esc(a.logo || '../img/icon-192.png')}" alt="">
                 <div><h1>${esc(a.nome)}</h1><p class="sub">${ic('pin', 'i-sm')} ${esc([a.endereco, a.cidade].filter(Boolean).join(' · ') || 'Reserve seu horário')}</p></div>

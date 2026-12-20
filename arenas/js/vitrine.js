@@ -9,25 +9,68 @@
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const ic = (n, c = '') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
-    const st = { lista: [], busca: '', tipo: '' };
-    try { st.busca = new URLSearchParams(location.search).get('q') || ''; } catch (e) { /* ok */ }
+    const st = { lista: [], busca: '', tipo: '', cidade: '', fotos: {}, livres: {}, dados: {} };
+    try { const q = new URLSearchParams(location.search); st.busca = q.get('q') || ''; st.cidade = q.get('cidade') || ''; } catch (e) { /* ok */ }
+    if (!st.cidade) { try { st.cidade = localStorage.getItem('vt_cidade') || ''; } catch (e) { /* ok */ } }
+    const guardarCidade = () => { try { localStorage.setItem('vt_cidade', st.cidade); } catch (e) { /* ok */ } };
+
+    // "3 horários livres hoje" / "Lotado hoje" / "Sem horários hoje"
+    function selo(id) {
+        const l = st.livres[id];
+        if (!l) return '<span class="vt-hoje carregando-txt">vendo horários de hoje…</span>';
+        if (!l.total) return '<span class="vt-hoje off">Sem horários hoje</span>';
+        if (!l.livres) return '<span class="vt-hoje cheio">Lotado hoje</span>';
+        return `<span class="vt-hoje livre"><i></i>${l.livres} ${l.livres === 1 ? 'horário livre' : 'horários livres'} hoje</span>`;
+    }
+    // lê agenda pública de hoje de cada arena (funcionamento, ocupados e mensalistas) e conta os livres
+    async function contarLivres(id) {
+        try {
+            const hoje = A.agoraLocal().data;
+            const [arena, ocupacao, fixasPub] = await Promise.all([
+                st.dados[id] ? Promise.resolve(st.dados[id]) : window.fb.ler('arenas/' + id),
+                window.fb.ler('arenas_ocupacao/' + id + '/' + hoje), window.fb.ler('arenas_fixas_pub/' + id)]);
+            if (!arena) return;
+            st.dados[id] = arena;
+            st.livres[id] = A.livresHoje({ arena, ocupacao: ocupacao || {}, fixasPub: fixasPub || {} });
+            const el = document.querySelector(`[data-selo="${CSS.escape(id)}"]`); if (el) el.innerHTML = selo(id);
+        } catch (e) { /* sem internet: fica sem o selo */ }
+    }
+    async function carregarFoto(id) {
+        if (st.fotos[id] !== undefined) return;
+        st.fotos[id] = null;
+        try {
+            const f = await window.fb.ler('arenas_fotos/' + id);
+            if (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(f)) {
+                st.fotos[id] = f;
+                const el = document.querySelector(`[data-foto="${CSS.escape(id)}"]`);
+                if (el) { el.style.backgroundImage = `url("${f}")`; el.classList.add('ok'); }
+            }
+        } catch (e) { /* ok */ }
+    }
 
     function desenhar() {
         const tipos = [...new Set(st.lista.flatMap((a) => a.tipos || []))].sort();
         $('vt-tipos').innerHTML = tipos.length > 1 ? `<button type="button" class="chip ${!st.tipo ? 'on' : ''}" data-tipo="">Todas</button>` + tipos.map((t) => `<button type="button" class="chip ${st.tipo === t ? 'on' : ''}" data-tipo="${esc(t)}">${esc(t)}</button>`).join('') : '';
         $('vt-tipos').querySelectorAll('[data-tipo]').forEach((b) => b.onclick = () => { st.tipo = b.dataset.tipo; desenhar(); });
-        const achadas = A.filtrarVitrine(st.lista, st.busca, st.tipo);
-        $('vt-contagem').textContent = achadas.length + (achadas.length === 1 ? ' arena' : ' arenas') + (st.busca ? ` para "${st.busca}"` : '');
+        const cidades = A.cidadesVitrine(st.lista);
+        if (st.cidade && !cidades.some((c) => A.cidadeBase(c.nome).toLowerCase() === st.cidade.toLowerCase())) st.cidade = '';
+        $('vt-cidades').innerHTML = cidades.length > 1 ? `<span class="vt-cid-rot">${ic('pin', 'i-sm')} Cidade</span><button type="button" class="chip ${!st.cidade ? 'on' : ''}" data-cidade="">Todas</button>` + cidades.map((c) => `<button type="button" class="chip ${st.cidade.toLowerCase() === c.nome.toLowerCase() ? 'on' : ''}" data-cidade="${esc(c.nome)}">${esc(c.nome)} <small>${c.qtd}</small></button>`).join('') : '';
+        $('vt-cidades').querySelectorAll('[data-cidade]').forEach((b) => b.onclick = () => { st.cidade = b.dataset.cidade; guardarCidade(); desenhar(); });
+        const achadas = A.filtrarVitrine(st.lista, st.busca, st.tipo, st.cidade);
+        $('vt-contagem').textContent = achadas.length + (achadas.length === 1 ? ' arena' : ' arenas') + (st.cidade ? ' em ' + st.cidade : '') + (st.busca ? ` para "${st.busca}"` : '');
         $('vt-lista').innerHTML = achadas.length ? achadas.map((a) => `
-            <a class="card vt-card" href="reservar.html?a=${encodeURIComponent(a.id)}">
+            <a class="card vt-card ${a.foto ? 'com-foto' : ''}" href="reservar.html?a=${encodeURIComponent(a.id)}">
+                ${a.foto ? `<div class="vt-foto ${st.fotos[a.id] ? 'ok' : ''}" data-foto="${esc(a.id)}" ${st.fotos[a.id] ? `style="background-image:url('${st.fotos[a.id]}')"` : ''}></div>` : ''}
                 <div class="vt-card-topo">
                     <img src="${esc(a.logo || '../img/icon-192.png')}" alt="" loading="lazy">
                     <div><h2>${esc(a.nome)}</h2><p class="sub">${ic('pin', 'i-sm')} ${esc(a.cidade || 'Brasil')}</p></div>
                 </div>
                 ${a.endereco ? `<p class="sub vt-end">${esc(a.endereco)}</p>` : ''}
                 <div class="vt-tags">${(a.tipos || []).map((t) => `<span>${esc(t)}</span>`).join('')}<span>${a.quadras} ${a.quadras === 1 ? 'quadra' : 'quadras'}</span></div>
+                <div data-selo="${esc(a.id)}">${selo(a.id)}</div>
                 <div class="vt-card-pe">${a.precoMin ? `<span>a partir de <b>${A.reais(a.precoMin)}</b>/hora</span>` : '<span></span>'}<span class="vt-ver">Ver horários ${ic('right', 'i-sm')}</span></div>
             </a>`).join('') : `<div class="card vazio" style="grid-column:1/-1;">${ic('campo')}<p>${st.lista.length ? 'Nenhuma arena encontrada com essa busca.' : 'Ainda não há arenas cadastradas.'}</p></div>`;
+        achadas.forEach((a) => { if (a.foto) carregarFoto(a.id); if (!st.livres[a.id]) contarLivres(a.id); });
     }
 
     function iniciar() {
@@ -47,6 +90,8 @@
             vitrine = v || {};
             juntar();
         });
+        // de minuto em minuto: horários que passaram ou foram reservados saem da conta
+        setInterval(() => { if (document.hidden) return; st.dados = {}; A.filtrarVitrine(st.lista, st.busca, st.tipo, st.cidade).forEach((a) => contarLivres(a.id)); }, 60000);
     }
     // botão do topo: "Login" ou "Minha conta" (só clientes; o dono usa o painel)
     function ligarLogin() {
