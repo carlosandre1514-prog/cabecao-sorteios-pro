@@ -796,12 +796,14 @@
                 <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-func">Salvar funcionamento</button></div>
             </div>
 
-            <p class="titulo-secao">Foto da arena</p>
+            <p class="titulo-secao">Banner e logo</p>
             <div class="card">
-                <div class="foto-arena ${a.temFoto ? '' : 'vazia'}" id="cf-foto-ver">${a.temFoto ? '' : `${ic('foto')}<span>Sem foto</span>`}</div>
-                <p class="dica" style="margin-top:10px;">Aparece no cartão da sua arena na vitrine e no topo da página de reservas. Use uma foto da quadra, de preferência deitada.</p>
+                <div class="capa-ed"><div class="foto-arena ${a.temFoto ? '' : 'vazia'}" id="cf-foto-ver">${a.temFoto ? '' : `${ic('foto')}<span>Sem banner</span>`}</div><img class="capa-logo" id="cf-logo-ver" src="${esc(a.logo || '../img/icon-192.png')}" alt="Logo"></div>
+                <p class="dica" style="margin-top:10px;">O banner é a foto grande no topo da sua página e no cartão da vitrine (use uma foto da quadra, deitada). O logo é a marca pequena, como a foto de perfil de uma loja.</p>
+                <input type="file" id="cf-logo-arq" accept="image/*" class="hidden">
+                <div class="btns btns-2"><button type="button" class="btn btn-cinza" id="cf-logo-trocar">${ic('foto')}${a.logo ? 'Trocar logo' : 'Colocar logo'}</button>${a.logo ? '<button type="button" class="btn btn-cinza" id="cf-logo-tirar">Tirar logo</button>' : ''}</div>
                 <input type="file" id="cf-foto-arq" accept="image/*" class="hidden">
-                <div class="btns btns-2"><button type="button" class="btn btn-verde" id="cf-foto-trocar">${ic('foto')}${a.temFoto ? 'Trocar foto' : 'Colocar foto'}</button>${a.temFoto ? '<button type="button" class="btn btn-cinza" id="cf-foto-tirar">Tirar foto</button>' : ''}</div>
+                <div class="btns btns-2"><button type="button" class="btn btn-verde" id="cf-foto-trocar">${ic('foto')}${a.temFoto ? 'Trocar banner' : 'Colocar banner'}</button>${a.temFoto ? '<button type="button" class="btn btn-cinza" id="cf-foto-tirar">Tirar banner</button>' : ''}</div>
             </div>
 
             <p class="titulo-secao">Mais fotos</p>
@@ -900,6 +902,19 @@
         };
         const tirar = c.querySelector('#cf-foto-tirar');
         if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas_miniaturas/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
+        // logo: quadrado pequeno (256x256), guardado dentro da própria arena para aparecer na vitrine
+        c.querySelector('#cf-logo-trocar').onclick = () => c.querySelector('#cf-logo-arq').click();
+        c.querySelector('#cf-logo-arq').onchange = async (e) => {
+            const arq = e.target.files && e.target.files[0]; e.target.value = '';
+            if (!arq) return;
+            if (!/^image\//.test(arq.type) || arq.size > 20 * 1024 * 1024) return toast('Escolha uma imagem de até 20 MB', 'erro');
+            const b = c.querySelector('#cf-logo-trocar'); ocupado(b, true);
+            try { await fb.mudarVarios({ ['arenas/' + st.arenaId + '/logo']: await reduzirFoto(arq, 256, 256, 30000) }); toast('Logo salvo'); }
+            catch (er) { toast(er && er.message === 'foto' ? 'Não consegui abrir essa imagem. Tente outra.' : erroTxt(er), 'erro'); }
+            ocupado(b, false);
+        };
+        const tirarLogo = c.querySelector('#cf-logo-tirar');
+        if (tirarLogo) tirarLogo.onclick = () => { if (confirm('Tirar o logo?')) fb.mudarVarios({ ['arenas/' + st.arenaId + '/logo']: null }).then(() => toast('Logo tirado')).catch((er) => toast(erroTxt(er), 'erro')); };
         // fotos extras (1 a 4): cada uma é guardada à parte; o contador nGaleria diz quantas existem
         let galN = 0;
         const galArq = c.querySelector('#cf-gal-arq');

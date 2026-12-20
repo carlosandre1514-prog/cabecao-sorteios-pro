@@ -81,12 +81,13 @@
         st.animou = true; st.ultimaEscolha = st.data + st.quadra;
         pub.classList.toggle('anima', anima === 'tudo');
         clearTimeout(st.tAnima); st.tAnima = setTimeout(() => pub.classList.remove('anima'), 1000);
+        const fh = fotosHtml(a);
         $('pub').innerHTML = `
             <a class="voltar-vt" href="index.html"><svg class="i i-sm"><use href="#i-left"/></svg>Todas as arenas</a>
             <div class="res-grid"><div class="res-esq">
-            ${fotosHtml(a)}
-            <div class="hero-arena" style="margin-top:12px;">
-                <img src="${esc(a.logo || '../img/icon-192.png')}" alt="">
+            ${fh ? `<div class="capa">${fh}<img class="capa-logo" src="${esc(a.logo || '../img/icon-192.png')}" alt=""></div>` : ''}
+            <div class="hero-arena ${fh ? 'com-capa' : ''}">
+                ${fh ? '' : `<img src="${esc(a.logo || '../img/icon-192.png')}" alt="">`}
                 <div><h1>${esc(a.nome)}</h1><p class="sub">${ic('pin', 'i-sm')} ${esc([a.endereco, a.cidade].filter(Boolean).join(' · ') || 'Reserve seu horário')}</p></div>
             </div>
             ${acoesHtml(a)}

@@ -324,6 +324,9 @@
         ".validate": "newData.hasChildren(['nome', 'quadras', 'precoMin'])",
         "nome": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "logo": {
+          ".validate": "newData.isString() && newData.val().length <= 400000"
         }
       }
     },
