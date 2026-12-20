@@ -219,3 +219,14 @@ h3 { font-size: 19px; letter-spacing: -0.02em; }
 }
 
 .nota-apk { margin-top: 12px; max-width: 46ch; color: var(--c-texto-3, #6e777d); font-size: 13px; line-height: 1.45; }
+
+/* convite para donos de quadra */
+.faixa-arenas { padding-top: 56px; }
+.cartao-arenas { display: flex; align-items: center; gap: 16px; padding: 20px; border-radius: var(--r-xl); text-decoration: none; color: inherit;
+    background: linear-gradient(120deg, rgba(246, 185, 12, 0.10), rgba(20, 181, 81, 0.10) 60%), var(--c-sup-1); border: 1px solid rgba(246, 185, 12, 0.30); transition: transform .2s, border-color .2s; }
+.cartao-arenas:hover { transform: translateY(-2px); border-color: rgba(246, 185, 12, 0.6); }
+.cartao-arenas img { flex: 0 0 auto; width: 64px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+.cartao-arenas div { flex: 1; min-width: 0; }
+.cartao-arenas h3 { margin-top: 4px; font-size: 19px; }
+.cartao-arenas div p:last-child { margin-top: 4px; color: var(--c-texto-2); font-size: 14px; }
+.cartao-arenas .i { flex: 0 0 auto; width: 22px; height: 22px; color: var(--c-ouro); }
