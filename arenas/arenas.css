@@ -875,3 +875,22 @@ body {
 .adm-num b { font-size: 1.35rem; }
 .capa-ed .foto-arena { aspect-ratio: 21 / 9; max-height: 170px; width: 100%; }
 .capa-ed { margin-bottom: 34px; }
+
+/* calendário do mês */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.cal-ano { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.cal-mes { font-size: 1.1rem; letter-spacing: -.02em; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.cal-sem span { text-align: center; font-size: .68rem; font-weight: 700; color: var(--texto-3); }
+.cal-dia { aspect-ratio: 1 / 1.05; border-radius: 9px; border: 1px solid var(--linha); background: rgba(255,255,255,.03); color: var(--texto); display: grid; place-content: center; justify-items: center; gap: 1px; cursor: pointer; padding: 0; }
+.cal-dia b { font-size: .92rem; }
+.cal-dia small { font-size: .6rem; color: var(--texto-3); min-height: 10px; font-variant-numeric: tabular-nums; }
+.cal-dia.parcial { background: rgba(23,184,87,.14); border-color: rgba(23,184,87,.35); }
+.cal-dia.parcial small { color: var(--verde-claro); }
+.cal-dia.cheio { background: rgba(250,190,20,.16); border-color: rgba(250,190,20,.4); }
+.cal-dia.cheio small { color: var(--ouro); }
+.cal-dia.fechado { opacity: .45; }
+.cal-dia.passou b { color: var(--texto-3); }
+.cal-dia.hoje { box-shadow: inset 0 0 0 1.5px var(--verde); }
+.cal-dia.on { background: var(--verde); border-color: var(--verde); }
+.cal-dia.on b, .cal-dia.on small { color: #04170b; }

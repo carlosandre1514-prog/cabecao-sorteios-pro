@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="../img/icon-192.png">
     <link rel="apple-touch-icon" href="../img/icon-192.png">
     <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=afd2d409ec">
+    <link rel="stylesheet" href="arenas.css?v=c109752736">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,54 +37,31 @@
     <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l4-4-4-4M14 12H4"/></symbol>
 </svg>
 
-<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=afd2d409ec" type="video/mp4"></video></div>
+<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=c109752736" type="video/mp4"></video></div>
 <div id="carregando" class="carregando" aria-label="Carregando"></div>
 
 <!-- LOGIN -->
 <section id="tela-login" class="entrada-tela hidden">
     <img src="../img/icon-192.png" alt="" class="logo">
     <h1 class="marca">Cabeção <span>Arenas</span></h1>
-    <p class="slogan">O painel da sua arena: agenda, reservas, mensalistas e caixa.<br>Os clientes reservam pela vitrine de arenas.</p>
+    <p class="slogan">Área de quem gerencia a arena: agenda, reservas, mensalistas e caixa.<br>Entre com o e-mail e a senha que a administração enviou.</p>
     <form id="form-login" class="card" novalidate>
-        <div class="abas" role="tablist"><button type="button" class="on" data-modo="entrar">Entrar</button><button type="button" data-modo="criar">Criar conta</button></div>
-        <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" autocomplete="email" inputmode="email" autocapitalize="none"></div>
+        <div class="campo" style="margin-top:0;"><label for="lg-email">E-mail</label><input type="email" id="lg-email" autocomplete="username" inputmode="email" autocapitalize="none"></div>
         <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
-        <label class="chk hidden" id="lg-aceite-linha"><input type="checkbox" id="lg-aceite"><span>Tenho <b>18 anos ou mais</b>, <b>moro no Brasil</b> e aceito os <a href="../termos-uso.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
         <div id="lg-erro" class="erro hidden" role="alert"></div>
-        <div class="btns">
-            <button type="submit" class="btn btn-verde" id="lg-ok">Entrar</button>
-            <button type="button" class="btn btn-cinza" id="lg-google">Continuar com o Google</button>
-        </div>
+        <div class="btns"><button type="submit" class="btn btn-verde" id="lg-ok">Entrar</button></div>
         <p style="text-align:center;margin:10px 0 0;"><button type="button" class="link-btn" id="lg-esqueci">Esqueci minha senha</button></p>
-        <p class="dica" style="text-align:center;">Já usa o Cabeção Sorteios Pro? É a mesma conta.</p>
+        <p class="dica" style="text-align:center;">Ainda não tem acesso? Peça pelo WhatsApp na <a href="index.html">vitrine de arenas</a>.</p>
     </form>
-    <p class="rodape-legal"><a href="index.html">Vitrine de arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a> · <a href="../index.html">Cabeção Sorteios Pro</a></p>
+    <p class="rodape-legal"><a href="index.html">Vitrine de arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
 </section>
 
 <!-- PRIMEIRA VEZ: CADASTRAR A ARENA -->
 <section id="tela-criar" class="entrada-tela hidden">
     <img src="../img/icon-192.png" alt="" class="logo">
-    <h1 class="marca">Sua <span>arena</span></h1>
-    <p class="slogan">Leva um minuto. Dá para mudar tudo depois.</p>
-    <form id="form-criar" class="card" novalidate>
-        <div class="campo"><label for="cr-nome">Nome da arena</label><input id="cr-nome" maxlength="60" placeholder="Ex.: Arena do Zé"></div>
-        <div class="linha-2">
-            <div class="campo"><label for="cr-cidade">Cidade/UF</label><input id="cr-cidade" maxlength="60" placeholder="Morada Nova/CE"></div>
-            <div class="campo"><label for="cr-whats">WhatsApp da arena</label><input id="cr-whats" inputmode="tel" maxlength="20" placeholder="88 99999-9999"></div>
-        </div>
-        <div class="linha-2">
-            <div class="campo"><label for="cr-quadra">Primeira quadra</label><input id="cr-quadra" maxlength="40" value="Quadra 1"></div>
-            <div class="campo"><label for="cr-preco">Preço da hora (R$)</label><input id="cr-preco" inputmode="decimal" placeholder="100"></div>
-        </div>
-        <div class="linha-2">
-            <div class="campo"><label for="cr-abre">Abre</label><input id="cr-abre" type="time" value="08:00"></div>
-            <div class="campo"><label for="cr-fecha">Fecha</label><input id="cr-fecha" type="time" value="23:00"></div>
-        </div>
-        <label class="chk"><input type="checkbox" id="cr-aceite"><span>Tenho <b>18 anos ou mais</b>, <b>moro no Brasil</b> e aceito os <a href="../termos-uso.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>. Sou responsável pelos dados dos clientes que eu cadastrar.</span></label>
-        <div id="cr-erro" class="erro hidden" role="alert"></div>
-        <div class="btns"><button type="submit" class="btn btn-verde" id="cr-ok">Criar minha arena</button></div>
-        <p style="text-align:center;margin:10px 0 0;"><button type="button" class="link-btn" id="cr-sair">Sair da conta</button></p>
-    </form>
+    <h1 class="marca">Sem <span>arena</span></h1>
+    <p class="slogan">Esta conta ainda não está ligada a nenhuma arena.<br>Fale com a administração do Cabeção Arenas.</p>
+    <div class="card"><div class="btns" style="margin-top:0;"><button type="button" class="btn btn-cinza" id="cr-sair">Sair da conta</button></div></div>
 </section>
 
 <!-- PAINEL -->
@@ -132,11 +109,11 @@
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-fundo" data-fechar></div><div class="sheet-painel" id="sheet-painel"></div></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="../js/logica.js?v=afd2d409ec"></script>
-<script src="js/agenda.js?v=afd2d409ec"></script>
-<script type="module" src="js/fb.js?v=afd2d409ec"></script>
+<script src="../js/logica.js?v=c109752736"></script>
+<script src="js/agenda.js?v=c109752736"></script>
+<script type="module" src="js/fb.js?v=c109752736"></script>
 <link rel="modulepreload" href="../js/vendor/three.module.min.js">
-<script type="module" src="js/efeitos.js?v=afd2d409ec"></script>
-<script src="js/painel-arena.js?v=afd2d409ec"></script>
+<script type="module" src="js/efeitos.js?v=c109752736"></script>
+<script src="js/painel-arena.js?v=c109752736"></script>
 </body>
 </html>
