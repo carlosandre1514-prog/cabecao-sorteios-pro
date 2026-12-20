@@ -11,8 +11,8 @@
     <link rel="icon" type="image/png" href="../arenas/img/icone-192.png">
     <link rel="apple-touch-icon" href="../arenas/img/icone-192.png">
     <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../arenas/arenas.css?v=1f1c30053d">
-    <link rel="stylesheet" href="admin.css?v=1f1c30053d">
+    <link rel="stylesheet" href="../arenas/arenas.css?v=ffe89bf2fb">
+    <link rel="stylesheet" href="admin.css?v=ffe89bf2fb">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,18 +37,19 @@
 <section id="tela-login" class="entrada-tela hidden">
     <img src="../arenas/img/simbolo.webp" alt="" class="logo">
     <h1 class="marca" style="font-size:1.5rem;">Administração</h1>
-    <form id="form-login" class="card" novalidate>
-        <div class="campo" style="margin-top:0;"><label for="lg-email">E-mail</label><input type="email" id="lg-email" autocomplete="username" inputmode="email" autocapitalize="none"></div>
-        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
-        <div id="lg-erro" class="erro hidden" role="alert"></div>
-        <div class="btns"><button type="submit" class="btn btn-verde" id="lg-ok">Entrar</button></div>
+    <form id="form-login" class="card card-login" novalidate>
+        <div class="card-login-topo"><h2>Acesso <b>restrito</b></h2><p>Entre com e-mail e senha.</p></div>
+        <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" placeholder="seu@email.com" autocomplete="username" inputmode="email" autocapitalize="none"></div>
+        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" placeholder="Sua senha" autocomplete="current-password"></div>
+        <div id="lg-erro" class="erro hidden" role="alert" style="margin-top:14px"></div>
+        <button type="submit" class="btn btn-verde cl-entrar" id="lg-ok" style="margin-top:16px">Entrar</button>
     </form>
 </section>
 <div id="raiz"></div>
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="../arenas/js/agenda.js?v=1f1c30053d"></script>
-<script type="module" src="../arenas/js/fb.js?v=1f1c30053d"></script>
-<script src="../arenas/js/senha.js?v=1f1c30053d"></script>
-<script src="admin.js?v=1f1c30053d"></script>
+<script src="../arenas/js/agenda.js?v=ffe89bf2fb"></script>
+<script type="module" src="../arenas/js/fb.js?v=ffe89bf2fb"></script>
+<script src="../arenas/js/senha.js?v=ffe89bf2fb"></script>
+<script src="admin.js?v=ffe89bf2fb"></script>
 </body>
 </html>
