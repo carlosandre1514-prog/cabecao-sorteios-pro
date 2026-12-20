@@ -82,7 +82,7 @@
         pub.classList.toggle('anima', anima === 'tudo');
         clearTimeout(st.tAnima); st.tAnima = setTimeout(() => pub.classList.remove('anima'), 1000);
         $('pub').innerHTML = `
-            <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
+            <a class="voltar-vt" href="index.html"><svg class="i i-sm"><use href="#i-left"/></svg>Todas as arenas</a>
             <div class="res-grid"><div class="res-esq">
             ${fotosHtml(a)}
             <div class="hero-arena" style="margin-top:12px;">
@@ -150,13 +150,20 @@
             </div>
             ${unidades.length > 1 ? `<div class="res-locais hidden" id="res-locais"><p class="sub">Escolha a unidade:</p>${unidades.map((u) => `<a class="res-local" href="${mapa(u)}" target="_blank" rel="noopener">${ic('pin')}<span><b>${esc(u.nome)}</b><small>${esc(u.endereco)}</small></span></a>`).join('')}</div>` : ''}`;
     }
+    // cada etiqueta conhecida ganha seu ícone; as criadas pelo dono usam um traço genérico
+    function iconeTag(t) {
+        const n = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const mapa = [['vestiario', 'vestiario'], ['bar', 'bar'], ['lanchonete', 'bar'], ['estacionamento', 'estacionamento'], ['churrasq', 'churrasqueira'], ['bola', 'bola'], ['colete', 'colete'], ['ilumin', 'iluminacao'], ['wi-fi', 'wifi'], ['wifi', 'wifi']];
+        const h = mapa.find(([k]) => n.includes(k));
+        return h ? h[1] : 'outro';
+    }
     const NOMES_PAG = { dinheiro: 'Dinheiro', pix: 'Pix', cartao: 'Cartão' };
     function sobreHtml(a) {
         const tags = Object.values(a.tags || {}).filter((t) => typeof t === 'string' && t);
         const pag = Object.keys(NOMES_PAG).filter((k) => (a.pagamento || {})[k]);
         const sobre = typeof a.sobre === 'string' ? a.sobre.trim() : '';
         if (!sobre && !tags.length && !pag.length) return '';
-        return `<div class="card res-sobre"><h2>Sobre a arena</h2>${sobre ? `<p>${esc(sobre)}</p>` : ''}${tags.length ? `<div class="vt-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${pag.length ? `<p class="res-pag"><b>Pagamento:</b> ${pag.map((k) => NOMES_PAG[k]).join(' · ')}<small>Combinado direto com a arena pelo WhatsApp. Nada é cobrado aqui.</small></p>` : ''}</div>`;
+        return `<div class="card res-sobre"><h2>Sobre a arena</h2>${sobre ? `<p>${esc(sobre)}</p>` : ''}${tags.length ? `<div class="vt-tags">${tags.map((t) => `<span><svg class="i i-sm"><use href="#t-${iconeTag(t)}"/></svg>${esc(t)}</span>`).join('')}</div>` : ''}${pag.length ? `<p class="res-pag"><b>Pagamento:</b> ${pag.map((k) => NOMES_PAG[k]).join(' · ')}<small>Combinado direto com a arena pelo WhatsApp. Nada é cobrado aqui.</small></p>` : ''}</div>`;
     }
 
     function desenharFormulario(semRolar) {

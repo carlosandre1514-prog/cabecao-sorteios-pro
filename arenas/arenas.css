@@ -635,3 +635,85 @@ body::after {
 .ct-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .ct-acoes .btn { flex: 1 1 auto; min-height: 40px; }
 @media (min-width: 900px) { .conta-tela { max-width: 1000px; } .ct-grade { grid-template-columns: 380px 1fr; gap: 32px; align-items: start; } }
 @media (max-width: 899px) { .ct-grade { display: flex; flex-direction: column; } .ct-grade > section:nth-child(2) { order: -1; margin-bottom: 14px; } }
+.res-sobre .vt-tags span { display: inline-flex; align-items: center; gap: 6px; }
+.res-sobre .vt-tags .i { width: 15px; height: 15px; color: var(--verde-claro); }
+
+/* =========================================================
+   Refinamento visual (identidade própria): superfícies planas, cantos firmes,
+   verde sólido, números de placar e linhas de giz. Sem brilho nem degradê decorativo.
+   ========================================================= */
+:root { --r-md: 10px; --r-lg: 12px; --r-xl: 16px; --giz: rgba(255, 255, 255, .09); --sup-card: #14181b; }
+body { background: radial-gradient(110% 38% at 50% -8%, rgba(var(--verde-rgb), .09), transparent 65%), var(--fundo); }
+
+.card { padding: 16px; border-radius: 14px; border: 1px solid var(--giz); background: var(--sup-card); box-shadow: none; }
+.card h2 { font-size: 1rem; letter-spacing: -.01em; }
+.resumo > div { border-radius: 12px; border: 1px solid var(--giz); background: var(--sup-card); box-shadow: none; }
+.resumo strong { font-variant-numeric: tabular-nums; }
+.icon-btn { border-radius: 10px; background: var(--sup-card); border: 1px solid var(--giz); }
+
+/* título de seção: rótulo + linha de giz, sem ponto brilhante */
+.titulo-secao { margin: 22px 2px 10px; gap: 10px; font-size: .7rem; letter-spacing: .1em; color: var(--texto-3); }
+.titulo-secao::before { display: none; }
+.titulo-secao::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--giz); }
+.titulo-secao .acao { order: 2; margin-left: 0; color: var(--texto-2); }
+
+/* botões */
+.btn { min-height: 46px; border-radius: 10px; font-weight: 650; letter-spacing: -.005em; }
+.btn-verde { background: var(--verde); color: #04170b; text-shadow: none; border-color: transparent; box-shadow: none; }
+.btn-verde:hover { background: #19c85d; }
+.btn-ouro { background: var(--ouro); color: #231b05; box-shadow: none; }
+.btn-cinza { background: transparent; border-color: var(--linha-forte); }
+.btn-cinza:hover { background: rgba(255,255,255,.05); }
+.btn-zap { background: #1b8a4a; }
+.btn-perigo { border-style: solid; border-color: rgba(239,107,107,.4); }
+.btn:focus-visible, .chip:focus-visible, .dia:focus-visible, .slot:focus-visible, .hora-btn:focus-visible, .icon-btn:focus-visible, a:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+
+/* campos */
+.campo input, .campo select, .campo textarea, .entrada { border-radius: 10px; background: #101417; border-color: var(--linha-forte); }
+.campo input:focus, .campo select:focus, .campo textarea:focus { box-shadow: none; border-color: var(--verde); outline: 2px solid rgba(var(--verde-rgb), .35); outline-offset: 0; }
+.troca input:checked + span { box-shadow: none; }
+
+/* dias, chips: retangulares, o selecionado é verde cheio */
+.dia { width: 54px; border-radius: 10px; background: var(--sup-card); border-color: var(--giz); }
+.dia.on { background: var(--verde); border-color: var(--verde); color: #04170b; box-shadow: none; }
+.dia.on b, .dia.on small { color: #04170b; }
+.chip { height: 34px; border-radius: 8px; background: var(--sup-card); border-color: var(--giz); font-weight: 600; }
+.chip.on { background: rgba(var(--verde-rgb), .16); border-color: var(--verde); color: #fff; }
+
+/* agenda: linhas compactas, hora em destaque como no placar */
+.slots { gap: 6px; }
+.slot { min-height: 54px; padding: 8px 12px; border-radius: 10px; background: var(--sup-card); border-color: var(--giz); }
+.slot-hora { width: 56px; font-size: 1.1rem; font-weight: 750; letter-spacing: -.02em; }
+.slot.livre { background: transparent; border: 1px dashed rgba(255,255,255,.1); min-height: 48px; }
+.slot.livre .slot-hora { color: var(--texto-3); }
+.selo { border-radius: 6px; letter-spacing: .01em; }
+
+/* horários da página pública */
+.hora-btn { border-radius: 10px; background: var(--sup-card); border-color: rgba(var(--verde-rgb), .3); }
+.hora-btn b { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.hora-btn.on, .hora-btn:not(.ocupado):hover { background: var(--verde); border-color: var(--verde); box-shadow: none; transform: none; }
+.hora-btn.on b, .hora-btn.on small, .hora-btn:not(.ocupado):hover b, .hora-btn:not(.ocupado):hover small { color: #04170b; }
+
+/* vitrine */
+.vt-card { border-radius: 14px; background: var(--sup-card); border-color: var(--giz); box-shadow: none; }
+.vt-card:hover { border-color: rgba(var(--verde-rgb), .55); transform: none; box-shadow: none; }
+.vt-tags span, .vt-corpo .vt-tags span { border-radius: 6px; }
+.vt-busca { border-radius: 12px; }
+.res-foto, .res-gal { border-radius: 14px; box-shadow: none; }
+.hero-arena img { border-radius: 14px; box-shadow: 0 0 0 1px var(--giz); }
+.ct-data, .ct-avatar { box-shadow: none; }
+.ct-data { border-radius: 10px; }
+.res-aberto, .ct-status { border-radius: 6px; }
+.sheet-painel { border-radius: 16px; }
+.slot.livre .slot-txt small { display: none; }
+.slot.livre { min-height: 44px; padding: 4px 12px; }
+/* lista "Deixe sua arena pronta" */
+.checklist { margin-top: 14px; border-color: rgba(var(--ouro-rgb), .3); }
+.ck-topo { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.ck-topo .icon-btn { width: 34px; height: 34px; }
+.ck-barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); margin: 12px 0; overflow: hidden; }
+.ck-barra i { display: block; height: 100%; background: var(--ouro); border-radius: 3px; transition: width .4s; }
+.ck-itens { display: flex; flex-wrap: wrap; gap: 6px; }
+.ck-itens span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 6px; font-size: .78rem; font-weight: 600; background: rgba(255,255,255,.05); color: var(--texto-2); }
+.ck-itens span.ok { color: var(--verde-claro); background: rgba(var(--verde-rgb), .1); }
+.ck-itens b { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--texto-3); }

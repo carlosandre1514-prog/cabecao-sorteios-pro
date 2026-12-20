@@ -207,6 +207,26 @@
     }
 
     // =================================================================== AGENDA
+    // "Deixe sua arena pronta": o que falta para a página de reservas ficar completa
+    function checklistHtml() {
+        const a = st.arena || {};
+        let fechado = false; try { fechado = localStorage.getItem('ck_fechado_' + st.arenaId) === '1'; } catch (e) { /* ok */ }
+        const quadrasOk = Object.values(a.quadras || {}).some((q) => q && q.ativa !== false && q.preco > 0);
+        const itens = [
+            ['Foto da arena', !!a.temFoto], ['Endereço', !!a.endereco], ['WhatsApp', !!a.whats], ['Quadra com preço', quadrasOk],
+            ['Horário de funcionamento', !!a.funcionamento], ['Formas de pagamento', !!Object.keys(a.pagamento || {}).length], ['Texto sobre a arena', !!a.sobre]
+        ];
+        const feitos = itens.filter(([, ok]) => ok).length;
+        if (fechado || feitos === itens.length) return '';
+        return `<div class="card checklist"><div class="ck-topo"><div><h2>Deixe sua arena pronta</h2><p class="sub">${feitos} de ${itens.length} passos feitos. Falta:</p></div><button type="button" class="icon-btn" id="ck-fechar" aria-label="Esconder">${ic('x')}</button></div>
+            <div class="ck-barra"><i style="width:${Math.round(feitos / itens.length * 100)}%"></i></div>
+            <div class="ck-itens">${itens.filter(([, ok]) => !ok).map(([t]) => `<span><b></b>${t}</span>`).join('')}</div>
+            <div class="btns"><button type="button" class="btn btn-verde" data-ir="arena">Completar agora</button></div></div>`;
+    }
+    function ligarChecklist(c) {
+        const b = c.querySelector('#ck-fechar');
+        if (b) b.onclick = () => { try { localStorage.setItem('ck_fechado_' + st.arenaId, '1'); } catch (e) { /* ok */ } desenhar(); };
+    }
     function desenharAgenda() {
         if (ehPC()) return desenharAgendaPC();
         const hoje = A.agoraLocal().data;
@@ -229,6 +249,7 @@
             : s.estado === 'reservada' ? `${R(s.reserva.valor)}${s.reserva.origem === 'link' ? ' · pelo link' : ''}${s.reserva.fixa ? ' · mensalista' : ''}`
                 : s.estado === 'bloqueio' ? 'Horário fechado' : s.estado === 'passado' ? (ehAgora(s) ? 'Horário vago, já começou' : 'Ninguém marcou') : 'Toque para reservar';
         $('conteudo').innerHTML = `
+            ${checklistHtml()}
             <div class="nav-dia">
                 <button type="button" class="icon-btn" data-mudar="-1" aria-label="Dia anterior">${ic('left')}</button>
                 <h2>${st.data === hoje ? 'Hoje · ' : ''}${A.dataBR(st.data, true)}</h2>
@@ -260,6 +281,7 @@
         c.querySelectorAll('[data-data]').forEach((b) => b.addEventListener('click', () => irParaData(b.dataset.data)));
         c.querySelectorAll('[data-quadra]').forEach((b) => b.addEventListener('click', () => { st.quadra = b.dataset.quadra; desenhar(); }));
         c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
+        ligarChecklist(c);
         c.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => {
             const [qid, hora] = b.dataset.slot.split('|');
             const q = dia.find((x) => x.quadraId === qid), s = q && q.slots.find((x) => x.hora === hora);
@@ -351,6 +373,7 @@
                 <input type="date" id="ag-data" value="${st.data}" aria-label="Ir para a data">
                 <div class="seg-vista" role="tablist"><button type="button" class="${semana ? '' : 'on'}" data-vista="dia">${ic('grade', 'i-sm')}Dia</button><button type="button" class="${semana ? 'on' : ''}" data-vista="semana">${ic('cal', 'i-sm')}Semana</button></div>
             </div>
+            ${checklistHtml()}
             ${grade}
             <div class="legenda">
                 <span><i style="--c:transparent;border-style:dashed"></i>Livre (clique para reservar)</span><span><i style="--c:rgba(110,166,255,.4)"></i>A receber</span>
@@ -364,6 +387,7 @@
         c.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => { st.vista = b.dataset.vista; st.semanaDe = null; desenhar(); });
         c.querySelectorAll('[data-qsem]').forEach((b) => b.onclick = () => { st.quadraSemana = b.dataset.qsem; desenhar(); });
         c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
+        ligarChecklist(c);
         c.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
             const [d, qid, h] = b.dataset.c.split('|');
             const abrir = () => {
@@ -545,7 +569,7 @@
         const q = (id) => ((st.arena.quadras || {})[id] || {}).nome || 'quadra';
         $('conteudo').innerHTML = `
             <p class="titulo-secao">Pedidos pelo link <span class="acao"><button type="button" class="link-btn" id="pd-link">${ic('share', 'i-sm')} Divulgar o link</button></span></p>
-            ${st.arena.aceitaPedidos === false ? '<div class="card"><p class="sub">Os pedidos pelo link estão desligados. Ligue em Arena → Reservas pelo link.</p></div>' : ''}
+            ${st.arena.aceitaPedidos === false ? '<div class="card"><p class="sub">Os pedidos pelo link estão desligados. Ligue em Arena, na seção Reservas pelo link.</p></div>' : ''}
             ${lista.length ? '<div class="lista-cards">' + lista.map((p) => `
                 <div class="card pedido">
                     <div class="quando">${A.dataBR(p.data)} · ${esc(p.hora)}</div>
@@ -720,8 +744,8 @@
         corpo.querySelectorAll('[data-cobrar]').forEach((b) => b.onclick = () => {
             const x = pend[Number(b.dataset.cobrar)];
             let t = `Fala, ${String(x.nome).split(' ')[0]}! O jogo de ${A.dataBR(x.data, true)} às ${x.hora} no ${st.arena.nome} ficou em aberto: ${R(x.valor)}.`;
-            if (st.arena.pix && st.arena.pix.chave) t += `\n💠 Pix: ${st.arena.pix.chave}${st.arena.pix.nome ? ' (' + st.arena.pix.nome + ')' : ''}`;
-            abrirZap(x.fone, t + '\nValeu! ⚽');
+            if (st.arena.pix && st.arena.pix.chave) t += `\nPix: ${st.arena.pix.chave}${st.arena.pix.nome ? ' (' + st.arena.pix.nome + ')' : ''}`;
+            abrirZap(x.fone, t + '\nValeu!');
         });
     }
 
@@ -894,7 +918,7 @@
         let tags = Object.values(a.tags || {}).filter(Boolean).slice(0, 12);
         const SUG = ['Vestiário', 'Bar', 'Estacionamento', 'Churrasqueira', 'Bola', 'Coletes', 'Iluminação', 'Wi-Fi'];
         const desenharTags = () => {
-            c.querySelector('#cf-tags').innerHTML = tags.length ? tags.map((t, i) => `<button type="button" class="chip on" data-tag-x="${i}" aria-label="Tirar ${esc(t)}">${esc(t)} ✕</button>`).join('') : '<span class="dica">Nenhuma etiqueta ainda.</span>';
+            c.querySelector('#cf-tags').innerHTML = tags.length ? tags.map((t, i) => `<button type="button" class="chip on" data-tag-x="${i}" aria-label="Tirar ${esc(t)}">${esc(t)} ${ic('x', 'i-sm')}</button>`).join('') : '<span class="dica">Nenhuma etiqueta ainda.</span>';
             c.querySelector('#cf-tags-sug').innerHTML = SUG.filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase())).map((t) => `<button type="button" class="chip" data-tag-s="${esc(t)}">+ ${esc(t)}</button>`).join('');
             c.querySelectorAll('[data-tag-x]').forEach((b) => b.onclick = () => { tags.splice(Number(b.dataset.tagX), 1); desenharTags(); });
             c.querySelectorAll('[data-tag-s]').forEach((b) => b.onclick = () => addTag(b.dataset.tagS));
