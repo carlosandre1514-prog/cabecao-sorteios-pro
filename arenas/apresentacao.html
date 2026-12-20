@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Cabeção Arenas — agenda e reservas para quem tem quadra</title>
+    <meta name="description" content="Seus clientes reservam pelo link, você aceita com um toque e a agenda da quadra fica sempre em dia. Veja como funciona o Cabeção Arenas.">
+    <meta name="theme-color" content="#03070a">
+    <link rel="icon" type="image/png" href="../img/icon-192.png">
+    <link rel="apple-touch-icon" href="../img/icon-192.png">
+    <meta property="og:title" content="Cabeção Arenas">
+    <meta property="og:description" content="Agenda, reservas pelo link, mensalistas e caixa para quem tem quadra.">
+    <meta property="og:image" content="https://carlosandre1514-prog.github.io/cabecao-sorteios-pro/img/icon-512.png">
+    <meta property="og:type" content="website">
+    <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/conheca.css?v=efe3e16cd1">
+    <link rel="stylesheet" href="apresentacao.css?v=efe3e16cd1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .4l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3l3.5 3.5L17 10M3.5 11V9.5A3 3 0 0 1 6.5 6.5h14M7 21l-3.5-3.5L7 14M20.5 13v1.5a3 3 0 0 1-3 3h-14"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10.5h18M16 15h2M6.5 6l8.5-2.5L16.5 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0C5.5 15.400 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.500H10L5.500 20v-4H4z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.500 18.500h3"/></symbol>
+</svg>
+
+<header class="topo" id="topo">
+    <a class="marca" href="#inicio" aria-label="Cabeção Arenas, início">
+        <img src="../img/icon-192.png" alt="" width="32" height="32">
+        <span>Cabeção <b>Arenas</b></span>
+    </a>
+    <a class="btn btn-pequeno" href="#" data-zap="topo">Falar com a gente</a>
+</header>
+
+<main>
+    <section class="hero" id="inicio">
+        <div class="hero-texto">
+            <p class="sobretitulo">Para quem tem quadra ou arena</p>
+            <h1>Sua quadra cheia, sem passar o dia <em>no WhatsApp.</em></h1>
+            <p class="lead">O cliente escolhe o horário pelo link, você aceita com um toque e a agenda se atualiza sozinha. Mensalistas, caixa e a vitrine das arenas da sua cidade, tudo num só lugar.</p>
+            <div class="acoes">
+                <a class="btn btn-primario" href="#" data-zap="hero">Quero cadastrar minha arena</a>
+                <a class="btn btn-fantasma" href="#como-funciona">Ver como funciona</a>
+            </div>
+            <ul class="selos">
+                <li><svg class="i"><use href="#i-check"/></svg>Funciona no celular e no computador</li>
+                <li><svg class="i"><use href="#i-check"/></svg>Seu cliente não precisa baixar nada</li>
+            </ul>
+        </div>
+        <div class="hero-palco" id="palco-bola" aria-hidden="true">
+            <img class="reserva" src="../img/icon-512.png" alt="">
+        </div>
+    </section>
+
+    <section class="faixa" aria-label="Resumo">
+        <div class="faixa-item"><b>1 link</b><span>para todos os seus clientes</span></div>
+        <div class="faixa-item"><b>1 toque</b><span>para aceitar o pedido</span></div>
+        <div class="faixa-item"><b>0 papel</b><span>agenda sempre atualizada</span></div>
+    </section>
+
+    <section class="secao" id="como-funciona">
+        <header class="secao-cab">
+            <p class="sobretitulo">Como funciona</p>
+            <h2>Do pedido do cliente à quadra reservada, em segundos.</h2>
+        </header>
+
+        <div class="passos">
+            <article class="passo">
+                <figure class="celular tilt"><video muted loop playsinline preload="none" poster="video/cliente.webp" data-src="video/cliente.mp4" aria-label="Cliente escolhendo dia e horário e enviando o pedido de reserva"></video></figure>
+                <div class="passo-texto">
+                    <span class="passo-num">1</span>
+                    <h3>O cliente reserva pelo link</h3>
+                    <p>Ele abre a página da sua arena, vê só os horários livres, escolhe a quadra e manda o pedido. Sem ligar, sem esperar resposta no grupo.</p>
+                    <ul class="miudos">
+                        <li><svg class="i"><use href="#i-check"/></svg>Horário ocupado nem aparece como opção</li>
+                        <li><svg class="i"><use href="#i-check"/></svg>Seu link vai na bio, no grupo e no cartão</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="passo">
+                <figure class="celular tilt"><video muted loop playsinline preload="none" poster="video/dono.webp" data-src="video/dono.mp4" aria-label="Dono da arena aceitando o pedido e vendo a agenda do dia"></video></figure>
+                <div class="passo-texto">
+                    <span class="passo-num">2</span>
+                    <h3>Você aceita com um toque</h3>
+                    <p>O pedido chega no seu painel. Aceitou, o horário já fica reservado na agenda e a confirmação sai pronta para o WhatsApp do cliente.</p>
+                    <ul class="miudos">
+                        <li><svg class="i"><use href="#i-check"/></svg>Agenda por quadra, dia a dia</li>
+                        <li><svg class="i"><use href="#i-check"/></svg>Marque quem já pagou e quem falta</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="passo">
+                <figure class="celular tilt"><img src="video/calendario.webp" alt="Calendário do painel mostrando os dias do mês" loading="lazy" width="300" height="650"></figure>
+                <div class="passo-texto">
+                    <span class="passo-num">3</span>
+                    <h3>Racha marcado para daqui a um ano? Dá.</h3>
+                    <p>O calendário mostra quantos horários cada dia tem ocupado e deixa você pular para qualquer data, no mês que vem ou no ano que vem.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="secao" id="recursos">
+        <header class="secao-cab">
+            <p class="sobretitulo">Tudo que sua arena precisa</p>
+            <h2>Menos mensagem, mais jogo.</h2>
+        </header>
+        <div class="recursos">
+            <div class="recurso"><svg class="i"><use href="#i-cal"/></svg><h3>Agenda de cada quadra</h3><p>Todas as quadras e horários numa tela, com o preço de cada um e o resumo do dia.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-link"/></svg><h3>Link de reservas</h3><p>Uma página bonita da sua arena, com fotos, endereço, WhatsApp e botão de como chegar.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-repeat"/></svg><h3>Mensalistas</h3><p>O time que joga toda semana tem o horário fixo reservado, sem refazer toda vez.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-wallet"/></svg><h3>Caixa e Pix</h3><p>Veja o que entrou e o que falta receber. O cliente já vê o Pix da arena no pedido.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-pin"/></svg><h3>Vitrine da cidade</h3><p>Sua arena aparece na lista das arenas, com os horários livres de hoje. Cliente novo te acha.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-image"/></svg><h3>A cara da sua arena</h3><p>Logo, banner, galeria de fotos, comodidades e formas de pagamento.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-chat"/></svg><h3>Confirmação no WhatsApp</h3><p>Aceitou o pedido, a mensagem de confirmação sai pronta para enviar.</p></div>
+            <div class="recurso"><svg class="i"><use href="#i-phone"/></svg><h3>Celular ou computador</h3><p>Abre no navegador, sem instalar nada. Painel pensado para o celular e para a tela grande.</p></div>
+        </div>
+    </section>
+
+    <section class="secao" id="comecar">
+        <header class="secao-cab">
+            <p class="sobretitulo">Como começar</p>
+            <h2>Em três passos sua arena está no ar.</h2>
+        </header>
+        <ol class="trilha">
+            <li><b>1</b><div><h3>Chame a gente no WhatsApp</h3><p>Conte o nome e a cidade da sua arena.</p></div></li>
+            <li><b>2</b><div><h3>Criamos o seu acesso</h3><p>Você recebe o link do painel, o e-mail e a senha, prontos para entrar.</p></div></li>
+            <li><b>3</b><div><h3>Configure e divulgue</h3><p>Coloque quadras, preços e fotos, e mande seu link de reservas para os clientes.</p></div></li>
+        </ol>
+    </section>
+
+    <section class="secao" id="duvidas">
+        <header class="secao-cab">
+            <p class="sobretitulo">Dúvidas</p>
+            <h2>Perguntas frequentes</h2>
+        </header>
+        <div class="faq">
+            <details><summary>Meu cliente precisa baixar algum app?<svg class="i"><use href="#i-chevron"/></svg></summary>
+                <p>Não. Ele abre o link da sua arena no navegador, escolhe o horário e manda o pedido. Se quiser, pode criar uma conta para guardar os dados e ver os pedidos dele.</p></details>
+            <details><summary>E se dois clientes pedirem o mesmo horário?<svg class="i"><use href="#i-chevron"/></svg></summary>
+                <p>Quem manda o pedido ainda depende da sua aceitação. Ao aceitar um, o horário fecha na agenda e deixa de aparecer para os outros.</p></details>
+            <details><summary>Consigo cuidar dos horários fixos da semana?<svg class="i"><use href="#i-chevron"/></svg></summary>
+                <p>Sim. Os mensalistas ficam com o horário reservado toda semana, e você ainda pode bloquear horários para manutenção ou eventos.</p></details>
+            <details><summary>Funciona no celular?<svg class="i"><use href="#i-chevron"/></svg></summary>
+                <p>Funciona. O painel foi feito primeiro para o celular e também tem versão para o computador. É só entrar pelo navegador.</p></details>
+            <details><summary>Como faço para entrar?<svg class="i"><use href="#i-chevron"/></svg></summary>
+                <p>Você chama a gente no WhatsApp, nós criamos o seu acesso e te enviamos o e-mail e a senha. Depois você pode trocar a senha quando quiser.</p></details>
+        </div>
+    </section>
+
+    <section class="final">
+        <img src="../img/icon-192.png" alt="" width="72" height="72">
+        <h2>Quer ver a sua arena aqui?</h2>
+        <p>Mande uma mensagem. A gente explica tudo e cria o seu acesso.</p>
+        <a class="btn btn-primario" href="#" data-zap="final">Chamar no WhatsApp</a>
+        <a class="btn btn-fantasma" href="index.html">Ver as arenas que já estão no ar</a>
+    </section>
+</main>
+
+<footer class="rodape">
+    <span>Cabeção Arenas · serviço oferecido somente no Brasil</span>
+    <nav><a href="index.html">Arenas</a><a href="../termos-uso.html">Termos de uso</a><a href="../politica-privacidade.html">Privacidade</a><a href="../conheca.html">Cabeção Sorteios Pro</a></nav>
+</footer>
+
+<script src="js/apresentacao.js?v=efe3e16cd1"></script>
+<script type="module" src="js/apresentacao-3d.js?v=efe3e16cd1"></script>
+</body>
+</html>
