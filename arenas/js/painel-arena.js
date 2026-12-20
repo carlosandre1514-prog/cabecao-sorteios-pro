@@ -134,7 +134,20 @@
     function abrirArena(id) {
         pararTudo();
         st.arenaId = id;
-        st.parar.push(fb.ouvir('arenas/' + id, (a) => { if (!a) return; st.arena = a; desenharTopo(); desenhar(); sincronizarVitrine(); }));
+        // a chave Pix fica num lugar privado (arenas_privado): só o dono lê. Arenas antigas guardavam em arenas/<id>/pix (público): migra sozinho.
+        st.pix = undefined;
+        st.parar.push(fb.ouvir('arenas_privado/' + id, (v) => {
+            st.pix = (v && v.pix) || null;
+            if (st.arena) st.arena = Object.assign({}, st.arena, { pix: st.pix });
+        }));
+        st.parar.push(fb.ouvir('arenas/' + id, (a) => {
+            if (!a) return;
+            if (a.pix) {
+                if (!st.pix) { st.pix = a.pix; fb.mudarVarios({ ['arenas_privado/' + id + '/pix']: a.pix, ['arenas/' + id + '/pix']: null }).catch(() => {}); }
+                else fb.mudarVarios({ ['arenas/' + id + '/pix']: null }).catch(() => {});
+            }
+            st.arena = Object.assign({}, a, { pix: st.pix || null }); desenharTopo(); desenhar(); sincronizarVitrine();
+        }));
         st.aprovada = undefined;
         st.parar.push(fb.ouvir('arenas_aprovadas/' + id, (v) => {
             const antes = st.aprovada; st.aprovada = !!v;
@@ -831,7 +844,7 @@
                     <div class="campo"><label for="cf-pix">Chave Pix</label><input id="cf-pix" maxlength="80" value="${esc((a.pix || {}).chave || '')}"></div>
                 </div>
                 <div class="campo"><label for="cf-pixnome">Nome de quem recebe o Pix</label><input id="cf-pixnome" maxlength="40" value="${esc((a.pix || {}).nome || '')}"></div>
-                <p class="dica" style="margin-top:8px;">O nome, a cidade, o endereço, o WhatsApp e o Pix aparecem na página de reservas para os clientes.</p>
+                <p class="dica" style="margin-top:8px;">O nome, a cidade, o endereço e o WhatsApp aparecem na página de reservas. A chave Pix é privada: só você vê e usa nas mensagens de WhatsApp.</p>
                 <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-dados">Salvar dados</button></div>
             </div>
 
@@ -862,8 +875,9 @@
             const chave = tipo && window.Logica ? Logica.normalizarChavePix(tipo, chaveTxt) : '';
             if (tipo && !chave) return toast('A chave Pix não bate com o tipo escolhido', 'erro');
             const locais = lerLocais(); if (locais === false) return toast('Preencha o endereço de cada unidade', 'erro');
-            salvar({ nome, cidade: c.querySelector('#cf-cidade').value.trim(), whats, endereco: c.querySelector('#cf-end').value.trim(), locais,
-                pix: tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null }, 'Dados salvos');
+            const pix = tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null, base = 'arenas/' + st.arenaId + '/';
+            fb.mudarVarios({ [base + 'nome']: nome, [base + 'cidade']: c.querySelector('#cf-cidade').value.trim(), [base + 'whats']: whats, [base + 'endereco']: c.querySelector('#cf-end').value.trim(), [base + 'locais']: locais, [base + 'pix']: null, ['arenas_privado/' + st.arenaId + '/pix']: pix })
+                .then(() => toast('Dados salvos')).catch((e) => toast(erroTxt(e), 'erro'));
         };
         c.querySelector('#cf-sair').onclick = () => { if (confirm('Sair da conta neste aparelho?')) fb.sair(); };
         // foto da arena: reduzida no aparelho (16:9, JPEG) e guardada à parte, para a vitrine carregar só quando precisa
@@ -875,14 +889,14 @@
             if (!/^image\//.test(arq.type) || arq.size > 20 * 1024 * 1024) return toast('Escolha uma foto de até 20 MB', 'erro');
             const b = c.querySelector('#cf-foto-trocar'); ocupado(b, true);
             try {
-                const foto = await reduzirFoto(arq);
-                await fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: foto, ['arenas/' + st.arenaId + '/temFoto']: true });
+                const foto = await reduzirFoto(arq), mini = await reduzirFoto(arq, 480, 270, 80000);
+                await fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: foto, ['arenas_miniaturas/' + st.arenaId]: mini, ['arenas/' + st.arenaId + '/temFoto']: true });
                 toast('Foto salva');
             } catch (er) { toast(er && er.message === 'foto' ? 'Não consegui abrir essa foto. Tente outra.' : erroTxt(er), 'erro'); }
             ocupado(b, false);
         };
         const tirar = c.querySelector('#cf-foto-tirar');
-        if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
+        if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas_miniaturas/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
         // fotos extras (1 a 4): cada uma é guardada à parte; o contador nGaleria diz quantas existem
         let galN = 0;
         const galArq = c.querySelector('#cf-gal-arq');
@@ -958,20 +972,20 @@
         c.querySelector('#cf-loc-add').onclick = () => { if (locais.length >= 4) return toast('No máximo 4 outras unidades', 'erro'); locais = lerLocais(true); locais.push({ nome: '', endereco: '' }); desenharLocais(); };
     }
     // recorta no meio em 16:9 e reduz para no máximo 1280x720 (fica entre 60 e 250 KB)
-    function reduzirFoto(arq) {
+    function reduzirFoto(arq, W = 1280, H = 720, maximo = 340000) {
         return new Promise((pronto, falhou) => {
             const url = URL.createObjectURL(arq), img = new Image();
             img.onload = () => {
                 URL.revokeObjectURL(url);
-                const W = 1280, H = 720, alvo = W / H, r = img.width / img.height;
+                const alvo = W / H, r = img.width / img.height;
                 let sw = img.width, sh = img.height, sx = 0, sy = 0;
                 if (r > alvo) { sw = img.height * alvo; sx = (img.width - sw) / 2; } else { sh = img.width / alvo; sy = (img.height - sh) / 2; }
                 const fator = Math.min(1, W / sw), cv = document.createElement('canvas');
                 cv.width = Math.round(sw * fator); cv.height = Math.round(sh * fator);
                 cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
                 let q = 0.78, out = cv.toDataURL('image/jpeg', q);
-                while (out.length > 340000 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
-                out.length > 340000 ? falhou(new Error('foto')) : pronto(out);
+                while (out.length > maximo && q > 0.3) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+                out.length > maximo ? falhou(new Error('foto')) : pronto(out);
             };
             img.onerror = () => { URL.revokeObjectURL(url); falhou(new Error('foto')); };
             img.src = url;

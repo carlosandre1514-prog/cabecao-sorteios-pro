@@ -39,7 +39,9 @@
         if (st.fotos[id] !== undefined) return;
         st.fotos[id] = null;
         try {
-            const f = await window.fb.ler('arenas_fotos/' + id);
+            // miniatura leve (uns 30 KB); arenas antigas, sem miniatura, usam a foto inteira
+            let f = await window.fb.ler('arenas_miniaturas/' + id);
+            if (typeof f !== 'string') f = await window.fb.ler('arenas_fotos/' + id);
             if (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(f)) {
                 st.fotos[id] = f;
                 const el = document.querySelector(`[data-foto="${CSS.escape(id)}"]`);
