@@ -55,3 +55,9 @@ body::before {
 .reserva { border-radius: 0; box-shadow: none; width: 52%; max-width: 260px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.5)); }
 .selo-final { width: 120px; height: auto; border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 12px 30px rgba(0,0,0,.5)); }
 .marca img { border-radius: 8px; }
+
+.trilha li > b { flex: 0 0 auto; width: 38px; height: 38px; }
+@media (min-width: 900px) {
+    .recursos { grid-template-columns: repeat(4, 1fr); }
+    .trilha li { align-items: flex-start; }
+}
