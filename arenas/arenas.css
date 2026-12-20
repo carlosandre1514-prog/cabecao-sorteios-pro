@@ -967,3 +967,6 @@ body {
 .cl-rodape .link-btn, .cl-rodape a { color: var(--ouro, #f6b90c); font-weight: 650; }
 .entrada-tela:has(.card-login) { justify-content: flex-start; padding-top: 28px; }
 .entrada-tela:has(.card-login) .logo { width: 72px; }
+
+/* bolinha de aviso: no canto de cima do ícone */
+.nav button .badge { position: absolute !important; top: 3px; left: calc(50% + 6px); right: auto; min-width: 17px; height: 17px; padding: 0 4px; z-index: 2; box-shadow: 0 0 0 2px #12161a; }

@@ -13,7 +13,7 @@
     const ic = (n, c = '') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
     const dataHora = (ms) => ms ? new Date(Number(ms)).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
     const ABAS = [['resumo', 'Resumo', 'grafico'], ['arenas', 'Arenas', 'campo'], ['suporte', 'Suporte', 'msg'], ['anuncios', 'Anúncios', 'mega'], ['seguranca', 'Segurança', 'escudo']];
-    const st = { novo: false, resultado: null, acessos: {}, aba: 'resumo', user: null, arenas: {}, aprov: {}, suporte: {}, anuncios: {}, ativo: false, fArenas: 'esperando', fSup: 'abertos', imagem: '', parar: [] };
+    const st = { novo: false, resultado: null, acessos: {}, aba: 'resumo', user: null, arenas: {}, aprov: {}, suporte: {}, anuncios: {}, ativo: false, fArenas: 'todas', fSup: 'abertos', imagem: '', parar: [] };
     let tToast = 0, tIdle = 0;
     const toast = (m, erro) => { const t = $('toast'); t.textContent = m; t.className = 'toast' + (erro ? ' erro' : ''); clearTimeout(tToast); tToast = setTimeout(() => t.classList.add('hidden'), 3200); };
     const mostrar = (qual) => { ['carregando', 'tela-login'].forEach((id) => $(id).classList.toggle('hidden', id !== qual)); $('raiz').classList.toggle('hidden', !!qual); };
@@ -88,7 +88,7 @@
         const c = $('conteudo'); if (!c) return;
         document.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === st.aba));
         $('adm-titulo').textContent = (ABAS.find((a) => a[0] === st.aba) || [])[1];
-        const badges = { arenas: esperando().length, suporte: abertos().length };
+        const badges = { suporte: abertos().length };
         document.querySelectorAll('[data-b]').forEach((b) => { const n = badges[b.dataset.b] || 0; b.textContent = n; b.classList.toggle('hidden', !n); });
         const foco = document.activeElement && document.activeElement.id; const y = window.scrollY;
         c.innerHTML = ({ resumo, arenas, suporte, anuncios, seguranca })[st.aba]();
@@ -101,7 +101,7 @@
         const ar = Object.keys(st.arenas), m = st.metricasHoje || {}, nAds = Object.keys(st.anuncios).length;
         const num = (t, v, cls) => `<div class="adm-num card"><small>${t}</small><b class="${cls || ''}">${v}</b></div>`;
         const esp = esperando();
-        return `<div class="adm-grade">${num('Arenas', ar.length)}${num('Aprovadas', ar.length - esp.length)}${num('Esperando', esp.length, esp.length ? 'ouro' : '')}${num('Suporte aberto', abertos().length, abertos().length ? 'ouro' : '')}</div>
+        return `<div class="adm-grade">${num('Arenas', ar.length)}${num('Aprovadas', ar.length - esp.length)}${esp.length ? num('Esperando', esp.length, 'ouro') : ''}${num('Suporte aberto', abertos().length, abertos().length ? 'ouro' : '')}</div>
             <p class="titulo-secao">Carrossel de anúncios</p><div class="card adm-item"><div class="adm-linha"><b>${st.ativo ? 'Ligado' : 'Desligado'}</b><span class="adm-tag ${st.ativo ? 'ok' : ''}">${nAds} anúncio${nAds === 1 ? '' : 's'}</span></div></div>
             <p class="titulo-secao">Cabeção Sorteios Pro, hoje</p><div class="adm-grade">${num('Aberturas', m.abertura || 0)}${num('Cadastros', m.cadastro || 0)}${num('Sorteios', m.sorteio || 0)}${num('Assinar (Pro)', m.pro_assinar || 0)}</div>
             ${esp.length ? `<p class="titulo-secao">Arenas esperando aprovação</p>${esp.slice(0, 5).map((id) => itemArena(id)).join('')}` : ''}`;
