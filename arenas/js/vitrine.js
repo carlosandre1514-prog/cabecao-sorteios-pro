@@ -59,16 +59,19 @@
         const achadas = A.filtrarVitrine(st.lista, st.busca, st.tipo, st.cidade);
         $('vt-contagem').textContent = achadas.length + (achadas.length === 1 ? ' arena' : ' arenas') + (st.cidade ? ' em ' + st.cidade : '') + (st.busca ? ` para "${st.busca}"` : '');
         $('vt-lista').innerHTML = achadas.length ? achadas.map((a) => `
-            <a class="card vt-card ${a.foto ? 'com-foto' : ''}" href="reservar.html?a=${encodeURIComponent(a.id)}">
-                ${a.foto ? `<div class="vt-foto ${st.fotos[a.id] ? 'ok' : ''}" data-foto="${esc(a.id)}" ${st.fotos[a.id] ? `style="background-image:url('${st.fotos[a.id]}')"` : ''}></div>` : ''}
-                <div class="vt-card-topo">
-                    <img src="${esc(a.logo || '../img/icon-192.png')}" alt="" loading="lazy">
-                    <div><h2>${esc(a.nome)}</h2><p class="sub">${ic('pin', 'i-sm')} ${esc(a.cidade || 'Brasil')}</p></div>
+            <a class="card vt-card" href="reservar.html?a=${encodeURIComponent(a.id)}">
+                <div class="vt-media ${a.foto ? 'tem-foto' : ''}">
+                    ${a.foto ? `<div class="vt-foto ${st.fotos[a.id] ? 'ok' : ''}" data-foto="${esc(a.id)}" ${st.fotos[a.id] ? `style="background-image:url('${st.fotos[a.id]}')"` : ''}></div>` : ''}
+                    <img class="vt-logo" src="${esc(a.logo || '../img/icon-192.png')}" alt="" loading="lazy">
                 </div>
-                ${a.endereco ? `<p class="sub vt-end">${esc(a.endereco)}</p>` : ''}
-                <div class="vt-tags">${(a.tipos || []).map((t) => `<span>${esc(t)}</span>`).join('')}<span>${a.quadras} ${a.quadras === 1 ? 'quadra' : 'quadras'}</span></div>
-                <div data-selo="${esc(a.id)}">${selo(a.id)}</div>
-                <div class="vt-card-pe">${a.precoMin ? `<span>a partir de <b>${A.reais(a.precoMin)}</b>/hora</span>` : '<span></span>'}<span class="vt-ver">Ver horários ${ic('right', 'i-sm')}</span></div>
+                <div class="vt-corpo">
+                    <h2>${esc(a.nome)}</h2>
+                    <p class="sub vt-cid">${ic('pin', 'i-sm')} ${esc(a.cidade || 'Brasil')}</p>
+                    ${a.endereco ? `<p class="sub vt-end">${esc(a.endereco)}</p>` : ''}
+                    <div class="vt-tags">${(a.tipos || []).map((t) => `<span>${esc(t)}</span>`).join('')}<span>${a.quadras} ${a.quadras === 1 ? 'quadra' : 'quadras'}</span></div>
+                    <div data-selo="${esc(a.id)}">${selo(a.id)}</div>
+                    <div class="vt-card-pe">${a.precoMin ? `<span>a partir de <b>${A.reais(a.precoMin)}</b>/hora</span>` : '<span></span>'}<span class="vt-ver">Ver horários ${ic('right', 'i-sm')}</span></div>
+                </div>
             </a>`).join('') : `<div class="card vazio" style="grid-column:1/-1;">${ic('campo')}<p>${st.lista.length ? 'Nenhuma arena encontrada com essa busca.' : 'Ainda não há arenas cadastradas.'}</p></div>`;
         achadas.forEach((a) => { if (a.foto) carregarFoto(a.id); if (!st.livres[a.id]) contarLivres(a.id); });
     }
