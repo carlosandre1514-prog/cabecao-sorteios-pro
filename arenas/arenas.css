@@ -769,3 +769,39 @@ body { background: radial-gradient(110% 38% at 50% -8%, rgba(var(--verde-rgb), .
 .entrada-tela .card { background: rgba(16, 20, 23, .9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .entrada-tela .logo { border-radius: 16px; box-shadow: 0 0 0 1px var(--giz); }
 .vt-cadastro, .vt-dono { border-radius: 14px; background: var(--sup-card); border-color: var(--giz); box-shadow: none; }
+
+/* =========================================================
+   Fundo mais escuro com gradiente de várias cores (malha verde, azul-petróleo, roxo e ouro)
+   ========================================================= */
+:root {
+    --fundo: #05070a; --sup-1: #0b0f13; --sup-2: #11161b; --sup-3: #181e24; --sup-card: #0a0e12;
+    --giz: rgba(255, 255, 255, .08); --linha: rgba(255, 255, 255, .06);
+}
+body {
+    background:
+        radial-gradient(70% 45% at 8% -5%, rgba(20, 181, 81, .34), transparent 62%),
+        radial-gradient(60% 40% at 100% 12%, rgba(24, 110, 190, .26), transparent 64%),
+        radial-gradient(55% 38% at 92% 100%, rgba(246, 185, 12, .17), transparent 62%),
+        radial-gradient(60% 40% at 0% 88%, rgba(120, 70, 220, .19), transparent 64%),
+        #05070a;
+    background-attachment: fixed;
+}
+.topo { background: rgba(5, 7, 10, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.nav-in { background: rgba(8, 11, 14, .94); }
+.lateral { background: rgba(6, 9, 12, .72); }
+.card, .resumo > div, .placar, .slot, .dia, .chip, .hora-btn, .vt-card, .ticket, .icon-btn { background-color: rgba(10, 14, 18, .82); }
+.slot.livre { background: transparent; }
+.campo input, .campo select, .campo textarea, .entrada { background: rgba(3, 5, 7, .7); }
+.sheet-painel { background: #0a0e12; }
+
+/* banner + logo (como o perfil de uma loja) */
+.capa { position: relative; margin-top: 12px; }
+.capa .res-foto, .capa .res-gal-wrap { margin-top: 0; }
+.capa .res-foto { aspect-ratio: 21 / 9; max-height: 300px; }
+.capa-logo { position: absolute; left: 16px; bottom: -34px; width: 76px; height: 76px; border-radius: 20px; object-fit: cover; background: #0a0e12; border: 3px solid #05070a; box-shadow: 0 8px 22px rgba(0,0,0,.55); z-index: 3; }
+.capa:not(:has(.res-foto)) { display: none; }
+.capa + .hero-arena.com-capa { margin-top: 0; padding: 44px 4px 0 4px; }
+.hero-arena:not(.com-capa) { margin-top: 12px; }
+.capa-ed { position: relative; margin-bottom: 36px; }
+.capa-ed .capa-logo { left: 14px; bottom: -30px; width: 68px; height: 68px; border-radius: 18px; border-color: #0a0e12; }
+.vt-logo { border-radius: 14px; }
