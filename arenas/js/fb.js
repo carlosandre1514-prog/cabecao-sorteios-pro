@@ -3,7 +3,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
 import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-    sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInAnonymously, deleteUser
+    sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInAnonymously, deleteUser,
+    EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth as getAuthDe
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import {
     getDatabase, ref, get, set, update, remove, onValue, query, orderByKey, startAt, endAt, serverTimestamp
@@ -22,6 +23,13 @@ const app = initializeApp({
     appId: '1:35330544724:web:d9e200c94f376a86ae09c1'
 }, publico ? 'publico' : undefined);
 const auth = getAuth(app);
+// segundo app só para o administrador criar o login de um dono de arena sem sair da própria conta
+let appCriador = null;
+const criarAcesso = async (email, senha) => {
+    appCriador = appCriador || initializeApp(app.options, 'criador');
+    const a = getAuthDe(appCriador);
+    try { const c = await createUserWithEmailAndPassword(a, email, senha); return c.user.uid; } finally { try { await signOut(a); } catch (e) { /* ok */ } }
+};
 const db = getDatabase(app);
 const r = (caminho) => ref(db, caminho);
 
@@ -33,6 +41,9 @@ window.fb = {
     sair: () => signOut(auth),
     google: () => signInWithPopup(auth, new GoogleAuthProvider()),
     aoMudarLogin: (cb) => onAuthStateChanged(auth, cb),
+    criarAcesso,
+    // troca de senha: confirma a senha de agora e grava a nova (o e-mail não muda nunca)
+    trocarSenha: async (atual, nova) => { const u = auth.currentUser; await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, atual)); return updatePassword(u, nova); },
     excluirConta: () => deleteUser(auth.currentUser),
     // login anônimo (invisível) para quem pede reserva sem conta: as regras exigem login
     // e limitam a 1 pedido a cada 20 s por aparelho (contra spam)

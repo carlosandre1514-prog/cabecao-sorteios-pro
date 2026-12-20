@@ -53,81 +53,29 @@
     const linkPublico = () => new URL('reservar.html?a=' + encodeURIComponent(st.arenaId), location.href).href;
     const erroTxt = (e) => /permission/i.test(String(e && (e.code || e.message))) ? 'O Firebase não deixou. Publique as regras novas do banco (database.rules.json).' : 'Não deu certo. Confira a internet e tente de novo.';
 
-    // ---------- login ----------
-    let modoCriar = false;
+    // ---------- login (só entra quem a administração criou; não existe cadastro aqui) ----------
     function ligarLogin() {
         const f = $('form-login');
-        f.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
-            modoCriar = b.dataset.modo === 'criar';
-            f.querySelectorAll('[data-modo]').forEach((x) => x.classList.toggle('on', x === b));
-            $('lg-ok').textContent = modoCriar ? 'Criar conta' : 'Entrar';
-            $('lg-aceite-linha').classList.toggle('hidden', !modoCriar);
-            $('lg-senha').autocomplete = modoCriar ? 'new-password' : 'current-password';
-            $('lg-erro').classList.add('hidden');
-        }));
         const aviso = (m, ok) => { const e = $('lg-erro'); e.textContent = m; e.className = 'erro' + (ok ? ' ok-msg' : ''); };
         f.addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = $('lg-email').value.trim(), senha = $('lg-senha').value;
             if (!email || !senha) return aviso('Preencha o e-mail e a senha.');
-            if (modoCriar && senha.length < 6) return aviso('A senha precisa ter pelo menos 6 caracteres.');
-            if (modoCriar && !$('lg-aceite').checked) return aviso('Confirme que tem 18 anos ou mais, mora no Brasil e aceita os Termos.');
             ocupado($('lg-ok'), true);
-            try { await (modoCriar ? fb.criarConta(email, senha) : fb.entrar(email, senha)); }
+            try { await fb.entrar(email, senha); }
             catch (er) {
                 const c = er && er.code || '';
-                aviso(/invalid-credential|wrong-password|user-not-found/.test(c) ? 'E-mail ou senha incorretos.'
-                    : /email-already-in-use/.test(c) ? 'Este e-mail já tem conta. Toque em "Entrar".'
-                        : /invalid-email/.test(c) ? 'O e-mail não é válido.' : /network/.test(c) ? 'Sem internet.' : 'Não foi possível entrar (' + c + ').');
-            } finally { ocupado($('lg-ok'), false); }
+                aviso(/network/.test(c) ? 'Sem internet.' : /too-many/.test(c) ? 'Muitas tentativas. Espere um pouco e tente de novo.' : 'E-mail ou senha incorretos.');
+            } finally { ocupado($('lg-ok'), false); $('lg-senha').value = ''; }
         });
-        $('lg-google').addEventListener('click', async () => { try { await fb.google(); } catch (er) { if (!/popup-closed|cancelled/.test(er && er.code || '')) aviso('Não deu para entrar com o Google.'); } });
         $('lg-esqueci').addEventListener('click', async () => {
             const email = $('lg-email').value.trim();
             if (!email) return aviso('Digite seu e-mail acima e toque de novo em "Esqueci minha senha".');
-            try { await fb.esqueci(email); aviso('Se existir uma conta com esse e-mail, chegou um link para criar outra senha (veja o spam).', true); } catch (er) { aviso('Não deu para enviar agora.'); }
-        });
-        // no APK (WebView) o Google bloqueia o login com a conta Google
-        if (/CabecaoApp\//.test(navigator.userAgent || '')) $('lg-google').classList.add('hidden');
-    }
-
-    // ---------- primeira vez: criar a arena ----------
-    const slug = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
-    function ligarCriar() {
-        $('cr-sair').addEventListener('click', () => fb.sair());
-        $('form-criar').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const erro = (m) => { const el = $('cr-erro'); el.textContent = m; el.classList.remove('hidden'); };
-            const nome = $('cr-nome').value.trim(), cidade = $('cr-cidade').value.trim();
-            const whats = A.normalizarFone($('cr-whats').value), preco = num($('cr-preco').value);
-            if (nome.length < 3) return erro('Digite o nome da arena.');
-            if (!whats) return erro('Digite o WhatsApp da arena com DDD.');
-            if (!(preco > 0)) return erro('Digite o preço da hora.');
-            if (!$('cr-aceite').checked) return erro('Para continuar, aceite os Termos e a Política de Privacidade.');
-            const func = {};
-            for (let d = 0; d < 7; d++) func[d] = { abre: $('cr-abre').value || '08:00', fecha: $('cr-fecha').value || '23:00', fechado: false };
-            const arena = {
-                dono: st.user.uid, nome, cidade, whats, endereco: '', duracao: 60, funcionamento: func,
-                quadras: { q1: { nome: $('cr-quadra').value.trim() || 'Quadra 1', tipo: 'Society', preco, ativa: true } },
-                aceitaPedidos: true, diasAntecedencia: 14, criadoEm: Date.now(),
-                aceite: { versao: VERSAO_TERMOS, em: Date.now(), maior18: true, moraNoBrasil: true }
-            };
-            ocupado($('cr-ok'), true);
-            let base = slug(nome); if (base.length < 3) base = 'arena';
-            for (let i = 0; i < 4; i++) {
-                const id = i === 0 ? base : base + '-' + Math.random().toString(36).slice(2, 5);
-                try {
-                    await fb.gravar('arenas/' + id, arena);
-                    await fb.gravar('arenas_de/' + st.user.uid + '/' + id, true);
-                    ocupado($('cr-ok'), false);
-                    if (window.ArenasFx) window.ArenasFx.gol('Sua arena está no ar!');
-                    return abrirArena(id);
-                } catch (er) { if (!/permission/i.test(String(er && (er.code || er.message)))) { ocupado($('cr-ok'), false); return erro(erroTxt(er)); } }
-            }
-            ocupado($('cr-ok'), false);
-            erro('Não consegui criar a arena. Publique as regras novas do banco (database.rules.json) e tente de novo.');
+            try { await fb.esqueci(email); } catch (er) { /* não revela se o e-mail existe */ }
+            aviso('Se esse e-mail tiver acesso, chegou um link para criar outra senha (veja o spam).', true);
         });
     }
+    function ligarCriar() { $('cr-sair').addEventListener('click', () => fb.sair()); }
 
     // ---------- abrir a arena e escutar o banco ----------
     function pararTudo() { st.parar.forEach((p) => { try { p(); } catch (e) { /* ok */ } }); st.parar = []; if (st.pararDia) st.pararDia(); st.pararDia = null; }
@@ -268,6 +216,7 @@
                 <button type="button" class="icon-btn" data-mudar="-1" aria-label="Dia anterior">${ic('left')}</button>
                 <h2>${st.data === hoje ? 'Hoje · ' : ''}${A.dataBR(st.data, true)}</h2>
                 <button type="button" class="icon-btn" data-mudar="1" aria-label="Próximo dia">${ic('right')}</button>
+                <button type="button" class="icon-btn" data-calendario aria-label="Abrir o calendário">${ic('cal')}</button>
             </div>
             <div class="dias" style="margin-top:12px;">${dias.map((d) => {
                 const fechado = !A.horariosDoDia((st.arena.funcionamento || {})[A.diaSemana(d)], st.arena.duracao).length;
@@ -293,6 +242,7 @@
         const c = $('conteudo');
         c.querySelectorAll('[data-mudar]').forEach((b) => b.addEventListener('click', () => irParaData(A.somarDias(st.data, Number(b.dataset.mudar)))));
         c.querySelectorAll('[data-data]').forEach((b) => b.addEventListener('click', () => irParaData(b.dataset.data)));
+        c.querySelectorAll('[data-calendario]').forEach((b) => b.addEventListener('click', abrirCalendario));
         c.querySelectorAll('[data-quadra]').forEach((b) => b.addEventListener('click', () => { st.quadra = b.dataset.quadra; desenhar(); }));
         c.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => irParaAba(b.dataset.ir)));
         ligarChecklist(c);
@@ -302,6 +252,44 @@
             if (s) abrirHorario(q, s);
         }));
         const on = c.querySelector('.dia.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+
+    // ---------- calendário do mês: ocupação de cada dia e pulo para qualquer data (até anos na frente) ----------
+    const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    function abrirCalendario() {
+        const hoje = A.agoraLocal().data;
+        let mes = st.data.slice(0, 7);
+        const somarMes = (m, n) => { let [a, b] = m.split('-').map(Number); b += n; a += Math.floor((b - 1) / 12); b = ((b - 1) % 12 + 12) % 12 + 1; return a + '-' + String(b).padStart(2, '0'); };
+        abrirSheet('Calendário', '<div id="cal-corpo"></div>', (p) => {
+            const corpo = p.querySelector('#cal-corpo');
+            async function pintar() {
+                const [ano, m] = mes.split('-').map(Number), primeiro = mes + '-01', nDias = new Date(Date.UTC(ano, m, 0)).getUTCDate();
+                corpo.innerHTML = `<div class="cal-nav"><button type="button" class="icon-btn" data-m="-12" aria-label="Ano anterior">${ic('left')}</button><span class="cal-ano">${ano}</span><button type="button" class="icon-btn" data-m="12" aria-label="Próximo ano">${ic('right')}</button></div>
+                    <div class="cal-nav"><button type="button" class="icon-btn" data-m="-1" aria-label="Mês anterior">${ic('left')}</button><b class="cal-mes">${MESES[m - 1]}</b><button type="button" class="icon-btn" data-m="1" aria-label="Próximo mês">${ic('right')}</button></div>
+                    <div class="cal-grade cal-sem">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}</div>
+                    <div class="cal-grade" id="cal-dias"><div class="carregando" style="grid-column:1/-1;min-height:120px"></div></div>
+                    <div class="campo"><label for="cal-data">Ir direto para uma data</label><input type="date" id="cal-data" value="${st.data}"></div>
+                    <div class="btns btns-2"><button type="button" class="btn btn-cinza" data-m-hoje>Hoje</button><button type="button" class="btn btn-cinza" data-fechar>Fechar</button></div>`;
+                corpo.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { mes = somarMes(mes, Number(b.dataset.m)); pintar(); });
+                corpo.querySelector('[data-m-hoje]').onclick = () => { fecharSheet(); irParaData(hoje); };
+                corpo.querySelector('#cal-data').onchange = (e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { fecharSheet(); irParaData(e.target.value); } };
+                let dados = {};
+                try { dados = await fb.lerEntre(caminho('arenas_reservas'), primeiro, mes + '-31'); } catch (e) { /* mostra sem números */ }
+                const alvo = corpo.querySelector('#cal-dias'); if (!alvo || mes !== primeiro.slice(0, 7)) return;
+                const vazios = A.diaSemana(primeiro);
+                let html = '<span></span>'.repeat(vazios);
+                for (let d = 1; d <= nDias; d++) {
+                    const data = mes + '-' + String(d).padStart(2, '0');
+                    const dia = A.montarDia({ arena: st.arena, data, reservas: dados[data] || {}, fixas: st.fixas });
+                    const total = dia.reduce((x, q) => x + q.slots.length, 0), oc = dia.reduce((x, q) => x + q.slots.filter((y) => y.estado !== 'livre' && y.estado !== 'passado').length, 0);
+                    const nivel = !total ? 'fechado' : oc >= total ? 'cheio' : oc ? 'parcial' : '';
+                    html += `<button type="button" class="cal-dia ${nivel} ${data === hoje ? 'hoje' : ''} ${data === st.data ? 'on' : ''} ${data < hoje ? 'passou' : ''}" data-d="${data}"><b>${d}</b><small>${total ? (oc ? oc + '/' + total : '') : '—'}</small></button>`;
+                }
+                alvo.innerHTML = html;
+                alvo.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { fecharSheet(); irParaData(b.dataset.d); });
+            }
+            pintar();
+        });
     }
     function irParaData(d) {
         st.data = d; ouvirDia(); desenhar();
@@ -384,6 +372,7 @@
                 <button type="button" class="icon-btn" data-mudar="-1" aria-label="Anterior">${ic('left')}</button>
                 <button type="button" class="btn btn-cinza btn-peq" data-hoje>Hoje</button>
                 <button type="button" class="icon-btn" data-mudar="1" aria-label="Próximo">${ic('right')}</button>
+                <button type="button" class="btn btn-cinza btn-peq" data-calendario>${ic('cal', 'i-sm')}Calendário</button>
                 <input type="date" id="ag-data" value="${st.data}" aria-label="Ir para a data">
                 <div class="seg-vista" role="tablist"><button type="button" class="${semana ? '' : 'on'}" data-vista="dia">${ic('grade', 'i-sm')}Dia</button><button type="button" class="${semana ? 'on' : ''}" data-vista="semana">${ic('cal', 'i-sm')}Semana</button></div>
             </div>
@@ -397,6 +386,7 @@
         const passo = semana ? 7 : 1;
         c.querySelectorAll('[data-mudar]').forEach((b) => b.onclick = () => irParaData(A.somarDias(st.data, Number(b.dataset.mudar) * passo)));
         c.querySelector('[data-hoje]').onclick = () => irParaData(hoje);
+        c.querySelectorAll('[data-calendario]').forEach((b) => b.onclick = abrirCalendario);
         c.querySelector('#ag-data').onchange = (e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) irParaData(e.target.value); };
         c.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => { st.vista = b.dataset.vista; st.semanaDe = null; desenhar(); });
         c.querySelectorAll('[data-qsem]').forEach((b) => b.onclick = () => { st.quadraSemana = b.dataset.qsem; desenhar(); });
@@ -853,8 +843,11 @@
 
             <p class="titulo-secao">Conta</p>
             <div class="card">
-                <div class="item"><div class="txt"><b>${esc(st.user.email || 'Conta Google')}</b><small>Mesma conta do Cabeção Sorteios Pro</small></div></div>
-                <div class="btns"><a class="btn btn-cinza" href="../index.html">Abrir o Cabeção Sorteios Pro</a><button type="button" class="btn btn-perigo" id="cf-sair">${ic('sair')}Sair da conta</button></div>
+                <div class="item"><div class="txt"><b>${esc(st.user.email || '')}</b><small>Seu e-mail de acesso não pode ser trocado</small></div></div>
+                <p class="titulo-secao" style="margin-top:12px;">Trocar a senha</p>
+                <div class="campo" style="margin-top:0;"><label for="cf-senha-atual">Senha de agora</label><input type="password" id="cf-senha-atual" autocomplete="current-password"></div>
+                <div class="campo"><label for="cf-senha-nova">Senha nova (mínimo 6 letras ou números)</label><input type="password" id="cf-senha-nova" autocomplete="new-password"></div>
+                <div class="btns btns-2"><button type="button" class="btn btn-cinza" id="cf-senha-ok">Trocar senha</button><button type="button" class="btn btn-perigo" id="cf-sair">${ic('sair')}Sair da conta</button></div>
                 <p class="dica" style="text-align:center;margin-top:12px;"><a href="../termos-uso.html">Termos de uso</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
             </div>`;
         // cada título + cartão vira um bloco, para o computador distribuir em duas colunas
@@ -883,6 +876,16 @@
             const pix = tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null, base = 'arenas/' + st.arenaId + '/';
             fb.mudarVarios({ [base + 'nome']: nome, [base + 'cidade']: c.querySelector('#cf-cidade').value.trim(), [base + 'whats']: whats, [base + 'endereco']: c.querySelector('#cf-end').value.trim(), [base + 'locais']: locais, [base + 'pix']: null, ['arenas_privado/' + st.arenaId + '/pix']: pix })
                 .then(() => toast('Dados salvos')).catch((e) => toast(erroTxt(e), 'erro'));
+        };
+        c.querySelector('#cf-senha-ok').onclick = async () => {
+            const at = c.querySelector('#cf-senha-atual').value, nv = c.querySelector('#cf-senha-nova').value;
+            if (!at) return toast('Digite a senha de agora', 'erro');
+            if (nv.length < 6) return toast('A senha nova precisa de pelo menos 6 caracteres', 'erro');
+            if (nv === at) return toast('A senha nova precisa ser diferente', 'erro');
+            const b = c.querySelector('#cf-senha-ok'); ocupado(b, true);
+            try { await fb.trocarSenha(at, nv); c.querySelector('#cf-senha-atual').value = ''; c.querySelector('#cf-senha-nova').value = ''; toast('Senha trocada'); }
+            catch (er) { toast(/invalid-credential|wrong-password/.test(er && er.code || '') ? 'A senha de agora não confere' : erroTxt(er), 'erro'); }
+            ocupado(b, false);
         };
         c.querySelector('#cf-sair').onclick = () => { if (confirm('Sair da conta neste aparelho?')) fb.sair(); };
         // foto da arena: reduzida no aparelho (16:9, JPEG) e guardada à parte, para a vitrine carregar só quando precisa

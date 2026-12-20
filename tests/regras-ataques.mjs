@@ -248,6 +248,22 @@ await t('anúncios: público só lê; só o admin liga/publica; link e campos ex
     await assertFails(set(ref(adm, 'arenas_anuncios/a6'), { img, extra: 'x' }));
 });
 
+await t('contas de arena: só o admin cria arena e acesso; dono comum não cria nem se vincula', async () => {
+    const adm = db('admReal', { email: ADM }), arena = { dono: 'novoDono', nome: 'Arena Nova', quadras: { q1: { nome: 'Q1' } } };
+    await assertFails(set(ref(db('novoDono', { email: 'n@x.com' }), 'arenas/arena-nova'), arena));      // cadastro por conta própria barrado
+    await assertFails(set(ref(db('hacker', { email: 'h@x.com' }), 'arenas/arena-hack'), { ...arena, dono: 'hacker' }));
+    await assertFails(set(ref(db('novoDono', { email: 'n@x.com' }), 'arenas_de/novoDono/arena-nova'), true));
+    await assertSucceeds(set(ref(adm, 'arenas/arena-nova'), arena));                                    // admin cria com o dono certo
+    await assertSucceeds(set(ref(adm, 'arenas_de/novoDono/arena-nova'), true));
+    await assertSucceeds(set(ref(adm, 'arenas_acessos/arena-nova'), { email: 'n@x.com', uid: 'novoDono', criado: 1 }));
+    await assertFails(get(ref(db('novoDono', { email: 'n@x.com' }), 'arenas_acessos')));              // e-mails dos donos: só o admin lê
+    await assertFails(get(ref(db(null), 'arenas_acessos')));
+    await assertSucceeds(get(ref(db('novoDono', { email: 'n@x.com' }), 'arenas_de/novoDono')));
+    await assertSucceeds(set(ref(db('novoDono', { email: 'n@x.com' }), 'arenas/arena-nova/cidade'), 'Russas/CE'));   // o dono edita a própria arena
+    await assertFails(set(ref(db('novoDono', { email: 'n@x.com' }), 'arenas/arena-nova/dono'), 'hacker'));
+    await assertFails(set(ref(db('hacker', { email: 'h@x.com' }), 'arenas/arena-nova/cidade'), 'X'));
+});
+
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);
