@@ -609,3 +609,11 @@ body::after {
 .galeria-ed { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .gal-slot { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--linha-forte); background: #101615 center / cover no-repeat; display: grid; place-items: center; cursor: pointer; color: var(--texto-3); }
 .gal-slot.vazia { border-style: dashed; }
+.res-acoes { flex-wrap: wrap; }
+.res-locais { margin-top: 10px; display: grid; gap: 8px; }
+.res-locais.hidden { display: none; }
+.res-local { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--sup-1); border: 1px solid var(--linha-forte); color: var(--texto); text-decoration: none; }
+.res-local span { display: grid; } .res-local small { color: var(--texto-3); }
+.res-pag { margin: 12px 0 0 !important; color: var(--texto) !important; } .res-pag small { display: block; color: var(--texto-3); margin-top: 2px; }
+.linha-add { display: flex; gap: 8px; margin-top: 10px; } .linha-add input { flex: 1; min-width: 0; }
+.loc-ed { margin-top: 8px; }

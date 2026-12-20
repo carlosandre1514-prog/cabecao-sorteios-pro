@@ -109,6 +109,8 @@
         c.querySelectorAll('[data-data]').forEach((b) => b.onclick = () => { st.data = b.dataset.data; st.escolha = null; ouvirDia(); desenhar(); });
         c.querySelectorAll('[data-quadra]').forEach((b) => b.onclick = () => { st.quadra = b.dataset.quadra; st.escolha = null; desenhar(); });
         c.querySelectorAll('[data-hora]').forEach((b) => b.onclick = () => { st.escolha = { data: st.data, quadra: st.quadra, hora: b.dataset.hora, valor: Number(b.dataset.preco) }; desenhar(); });
+        const bc = $('res-chegar');
+        if (bc) bc.onclick = () => { const l = $('res-locais'); l.classList.toggle('hidden'); bc.setAttribute('aria-expanded', String(!l.classList.contains('hidden'))); };
         const gal = $('res-gal');
         if (gal) gal.onscroll = () => { const n = Math.round(gal.scrollLeft / gal.clientWidth) + 1; const el = $('res-gal-n'); if (el) el.textContent = n + '/' + gal.children.length; };
         const on = c.querySelector('.dia.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -132,20 +134,29 @@
         const hoje = A.agoraLocal().data, f = (a.funcionamento || {})[A.diaSemana(hoje)];
         const horas = A.horariosDoDia(f, a.duracao);
         const aberto = f && !f.fechado && horas.length ? `Aberto hoje · ${esc(f.abre)} às ${esc(f.fecha)}` : 'Fechado hoje';
-        const local = [a.endereco, a.cidade].filter(Boolean).join(', ');
+        const cid = a.cidade || '';
+        const unidades = [];
+        if (a.endereco) unidades.push({ nome: Object.values(a.locais || {}).length ? (a.nome || 'Unidade principal') : '', endereco: [a.endereco, cid].filter(Boolean).join(', ') });
+        Object.values(a.locais || {}).forEach((l) => { if (l && l.endereco) unidades.push({ nome: l.nome || 'Outra unidade', endereco: [l.endereco, cid].filter(Boolean).join(', ') }); });
+        if (!unidades.length && cid) unidades.push({ nome: '', endereco: cid });
+        const mapa = (u) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(u.endereco);
         const precos = Object.values(a.quadras || {}).filter((q) => q.ativa !== false && q.preco > 0).map((q) => q.preco);
+        const chegar = unidades.length === 1 ? `<a class="btn btn-cinza" href="${mapa(unidades[0])}" target="_blank" rel="noopener">${ic('pin')}Como chegar</a>`
+            : unidades.length > 1 ? `<button type="button" class="btn btn-cinza" id="res-chegar" aria-expanded="false">${ic('pin')}Como chegar</button>` : '';
         return `<div class="res-info"><span class="res-aberto ${f && !f.fechado && horas.length ? 'on' : ''}">${aberto}</span>${precos.length ? `<span class="res-preco">a partir de <b>${R(Math.min.apply(null, precos))}</b>/hora</span>` : ''}</div>
             <div class="res-acoes">
                 ${a.whats ? `<a class="btn btn-zap" href="${A.linkWhats(a.whats, 'Olá! Vi a ' + a.nome + ' no Cabeção Arenas.')}" target="_blank" rel="noopener">${ic('zap')}WhatsApp</a>` : ''}
-                ${local ? `<a class="btn btn-cinza" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(local)}" target="_blank" rel="noopener">${ic('pin')}Como chegar</a>` : ''}
-            </div>`;
+                ${chegar}
+            </div>
+            ${unidades.length > 1 ? `<div class="res-locais hidden" id="res-locais"><p class="sub">Escolha a unidade:</p>${unidades.map((u) => `<a class="res-local" href="${mapa(u)}" target="_blank" rel="noopener">${ic('pin')}<span><b>${esc(u.nome)}</b><small>${esc(u.endereco)}</small></span></a>`).join('')}</div>` : ''}`;
     }
-    const NOMES_COM = { vestiario: 'Vestiário', bar: 'Bar', estacionamento: 'Estacionamento', churrasqueira: 'Churrasqueira', bola: 'Bola', colete: 'Coletes', iluminacao: 'Iluminação', wifi: 'Wi-Fi' };
+    const NOMES_PAG = { dinheiro: 'Dinheiro', pix: 'Pix', cartao: 'Cartão' };
     function sobreHtml(a) {
-        const com = Object.keys(a.comodidades || {}).filter((k) => a.comodidades[k] && NOMES_COM[k]);
+        const tags = Object.values(a.tags || {}).filter((t) => typeof t === 'string' && t);
+        const pag = Object.keys(NOMES_PAG).filter((k) => (a.pagamento || {})[k]);
         const sobre = typeof a.sobre === 'string' ? a.sobre.trim() : '';
-        if (!sobre && !com.length) return '';
-        return `<div class="card res-sobre"><h2>Sobre a arena</h2>${sobre ? `<p>${esc(sobre)}</p>` : ''}${com.length ? `<div class="vt-tags">${com.map((k) => `<span>${NOMES_COM[k]}</span>`).join('')}</div>` : ''}</div>`;
+        if (!sobre && !tags.length && !pag.length) return '';
+        return `<div class="card res-sobre"><h2>Sobre a arena</h2>${sobre ? `<p>${esc(sobre)}</p>` : ''}${tags.length ? `<div class="vt-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${pag.length ? `<p class="res-pag"><b>Pagamento:</b> ${pag.map((k) => NOMES_PAG[k]).join(' · ')}<small>Combinado direto com a arena pelo WhatsApp. Nada é cobrado aqui.</small></p>` : ''}</div>`;
     }
 
     function desenharFormulario(semRolar) {
@@ -208,15 +219,8 @@
 
     function concluido(p) {
         const a = st.arena;
-        let pix = '';
-        // Pix copia e cola com o valor do horário (a chave já foi conferida no painel, com o tipo)
-        if (a.pix && a.pix.chave && a.pix.tipo && window.Logica && Logica.montarPix) {
-            try {
-                const chave = Logica.normalizarChavePix(a.pix.tipo, a.pix.chave);
-                const cidade = String(a.cidade || 'BRASIL').split('/')[0];
-                pix = chave ? Logica.montarPix({ chave, nome: a.pix.nome || a.nome, cidade, valor: p.valor, txid: 'RESERVA' + p.data.replace(/-/g, '') + p.hora.replace(':', '') }) : '';
-            } catch (x) { pix = ''; }
-        }
+        const pg = Object.keys(NOMES_PAG).filter((k) => (a.pagamento || {})[k]).map((k) => NOMES_PAG[k]);
+        const pagTxt = (pg.length ? 'Formas de pagamento: ' + pg.join(', ') + '. ' : '') + 'O pagamento é combinado com a arena pelo WhatsApp' + ((a.pagamento || {}).pix ? ' (se for Pix, ela envia a chave por lá).' : '.');
         $('pub').innerHTML = `
             <div class="entrada-tela" style="min-height:auto;padding-top:max(40px, env(safe-area-inset-top));">
                 <div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(20,181,81,.18);color:#7fe04a;">${ic('check')}</div>
@@ -224,15 +228,10 @@
                 <p class="slogan">${A.dataBR(p.data, true)} às ${esc(p.hora)} · ${esc(((a.quadras || {})[p.quadra] || {}).nome || '')}<br>A ${esc(a.nome)} vai confirmar pelo WhatsApp.</p>
                 <div class="card" style="text-align:left;">
                     ${a.whats ? `<a class="btn btn-zap" href="${A.linkWhats(a.whats, A.textoPedidoCliente(a, p))}" target="_blank" rel="noopener">${ic('zap')}Avisar a arena no WhatsApp</a>` : ''}
-                    ${pix ? `<p class="titulo-secao" style="margin-top:16px;">Quer já deixar pago? Pix de ${R(p.valor)}</p>
-                        <div class="pix-box" id="pix-txt">${esc(pix)}</div>
-                        <div class="btns"><button type="button" class="btn btn-ouro" id="pix-copiar">${ic('copy')}Copiar Pix copia e cola</button></div>
-                        <p class="aviso-publico">Para ${esc(a.pix.nome || a.nome)}. Mande o comprovante para a arena no WhatsApp.</p>` : ''}
+                    <p class="aviso-publico" style="margin-top:12px;">${pagTxt}</p>
                 </div>
                 <p style="margin-top:14px;"><button type="button" class="link-btn" id="outro">Reservar outro horário</button></p>
             </div>${legal}`;
-        const cp = $('pix-copiar');
-        if (cp) cp.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(pix) : Promise.reject()).then(() => toast('Pix copiado! Cole no app do seu banco.')).catch(() => toast('Segure o código acima para copiar'));
         $('outro').onclick = () => { st.escolha = null; st.concluido = false; chaveTela = ''; desenhar(); };
     }
 
