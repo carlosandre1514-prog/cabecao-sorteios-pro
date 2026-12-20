@@ -96,13 +96,20 @@
         if (!el || !campo) return;
         const s = campo.value || '';
         if (modoLogin || !s) { el.classList.add('hidden'); return; }
-        let n = s.length >= 6 ? 1 : 0;
-        if (n && s.length >= 8 && /\d/.test(s) && /[a-zA-Z]/.test(s)) n = 2;
-        // forte: comprida, ou com símbolo e letras maiúsculas e minúsculas
-        if (n === 2 && (s.length >= 12 || (/[^a-zA-Z0-9]/.test(s) && /[A-Z]/.test(s) && /[a-z]/.test(s)))) n = 3;
+        const falta = senhaFalta(s);
+        let n = falta.length === 0 ? 2 : falta.length === 1 ? 1 : 0;
+        if (n === 2 && s.length >= 12 && /\d/.test(s)) n = 3;
         el.classList.remove('hidden');
         el.dataset.nivel = String(n);
-        el.querySelector('span').textContent = ['Muito curta (mínimo 6)', 'Fraca, mas serve', 'Boa', 'Forte'][n];
+        el.querySelector('span').textContent = falta.length ? 'Falta: ' + falta.join(', ') : ['', '', 'Boa', 'Forte'][n];
+    }
+    // regra da senha nova: 8+ caracteres, uma maiúscula e um símbolo
+    function senhaFalta(s) {
+        const f = [];
+        if (s.length < 8) f.push('8 caracteres');
+        if (!/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(s)) f.push('uma maiúscula');
+        if (!/[^A-Za-z0-9À-ÿ]/.test(s)) f.push('um símbolo (!@#$)');
+        return f;
     }
     const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
@@ -115,7 +122,7 @@
         const senha = $('auth-password').value.trim();
         if (!email || !senha) { aviso('Preencha o e-mail e a senha.'); return; }
         if (!emailValido(email)) { aviso('Confira o e-mail: está faltando alguma coisa.'); marcarErro('auth-email'); return; }
-        if (!modoLogin && senha.length < 6) { aviso('A senha precisa ter pelo menos 6 caracteres.'); marcarErro('auth-password'); return; }
+        if (!modoLogin && senhaFalta(senha).length) { aviso('A senha precisa de ' + senhaFalta(senha).join(', ') + '.'); marcarErro('auth-password'); return; }
         if (!modoLogin && $('auth-aceite') && !$('auth-aceite').checked) { aviso('Para criar a conta, confirme que tem 18 anos ou mais, que mora no Brasil e que aceita os Termos e a Política de Privacidade.'); return; }
 
         const botao = $('btn-auth-action');
