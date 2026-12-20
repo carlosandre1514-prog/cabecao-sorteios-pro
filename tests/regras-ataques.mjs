@@ -198,14 +198,21 @@ await t('galeria, sobre e comodidades: só o dono grava e só dados válidos', a
     await assertSucceeds(set(ref(db('donoArena'), 'arenas_galeria/gol/1'), jpg));
     await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/nGaleria'), 1));
     await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/sobre'), 'Quadras novas com iluminação.'));
-    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/comodidades/bar'), true));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/tags/0'), 'Bar'));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/locais/0'), { nome: 'Unidade 2', endereco: 'Rua B, 20' }));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/pagamento/pix'), true));
     await assertSucceeds(get(ref(db(null), 'arenas_galeria/gol/1')));
     await assertFails(set(ref(db('hacker'), 'arenas_galeria/gol/2'), jpg));
     await assertFails(set(ref(db('donoArena'), 'arenas_galeria/gol/9'), jpg));
     await assertFails(set(ref(db('donoArena'), 'arenas_galeria/gol/2'), 'javascript:alert(1)'));
     await assertFails(set(ref(db('donoArena'), 'arenas/gol/nGaleria'), 99));
     await assertFails(set(ref(db('donoArena'), 'arenas/gol/sobre'), 'x'.repeat(301)));
-    await assertFails(set(ref(db('donoArena'), 'arenas/gol/comodidades/hack'), true));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/tags/12'), 'Bar'));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/tags/1'), 'x'.repeat(25)));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/locais/9'), { endereco: 'Rua C, 30' }));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/locais/1'), { endereco: 'Rua C, 30', hack: 1 }));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/pagamento/bitcoin'), true));
+    await assertFails(set(ref(db('hacker'), 'arenas/gol/tags/2'), 'Invadido'));
     await assertFails(set(ref(db('hacker'), 'arenas/gol/sobre'), 'invadido'));
 });
 

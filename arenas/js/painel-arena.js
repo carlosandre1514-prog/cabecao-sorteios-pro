@@ -726,7 +726,6 @@
     }
 
     // =================================================================== ARENA (configurações)
-    const COMODIDADES = [['vestiario', 'Vestiário'], ['bar', 'Bar'], ['estacionamento', 'Estacionamento'], ['churrasqueira', 'Churrasqueira'], ['bola', 'Bola'], ['colete', 'Coletes'], ['iluminacao', 'Iluminação'], ['wifi', 'Wi-Fi']];
     function desenharConfig() {
         const a = st.arena, link = linkPublico(), func = a.funcionamento || {};
         const quadras = Object.entries(a.quadras || {}).sort(([, x], [, y]) => String(x.nome).localeCompare(String(y.nome), 'pt-BR', { numeric: true }));
@@ -777,9 +776,19 @@
             <p class="titulo-secao">Sobre a arena</p>
             <div class="card">
                 <div class="campo" style="margin-top:0;"><label for="cf-sobre">Apresentação (até 300 letras)</label><textarea id="cf-sobre" maxlength="300" rows="3" placeholder="Ex.: Quadras de grama sintética, vestiário e bar. Aniversários e torneios.">${esc(a.sobre || '')}</textarea></div>
-                <p class="titulo-secao" style="margin-top:14px;">O que tem na arena</p>
-                <div class="chips" style="margin-top:0;">${COMODIDADES.map(([k, t]) => `<button type="button" class="chip ${(a.comodidades || {})[k] ? 'on' : ''}" data-com="${k}">${t}</button>`).join('')}</div>
+                <p class="titulo-secao" style="margin-top:14px;">Etiquetas da arena</p>
+                <div class="chips" id="cf-tags" style="margin-top:0;"></div>
+                <div class="linha-add"><input id="cf-tag-novo" class="entrada" maxlength="24" placeholder="Nova etiqueta (ex.: Aluguel de chuteira)"><button type="button" class="btn btn-cinza" id="cf-tag-add">Adicionar</button></div>
+                <p class="dica" style="margin-top:8px;">Sugestões (toque para adicionar):</p>
+                <div class="chips" id="cf-tags-sug" style="margin-top:0;"></div>
                 <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-sobre">Salvar</button></div>
+            </div>
+
+            <p class="titulo-secao">Formas de pagamento</p>
+            <div class="card">
+                <div class="chips" style="margin-top:0;">${[['dinheiro', 'Dinheiro'], ['pix', 'Pix'], ['cartao', 'Cartão']].map(([k, t]) => `<button type="button" class="chip ${(a.pagamento || {})[k] ? 'on' : ''}" data-pag="${k}">${t}</button>`).join('')}</div>
+                <p class="dica" style="margin-top:10px;">Aparece para o cliente na página de reservas. O pagamento não é feito pelo sistema: você confirma o horário pelo WhatsApp e, se for Pix, manda a chave por lá.</p>
+                <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-pag">Salvar</button></div>
             </div>
 
             <p class="titulo-secao">Dados da arena</p>
@@ -790,6 +799,9 @@
                     <div class="campo"><label for="cf-whats">WhatsApp</label><input id="cf-whats" inputmode="tel" maxlength="20" value="${esc(a.whats || '')}"></div>
                 </div>
                 <div class="campo"><label for="cf-end">Endereço</label><input id="cf-end" maxlength="120" value="${esc(a.endereco || '')}" placeholder="Rua, número, bairro"></div>
+                <p class="titulo-secao" style="margin-top:14px;">Outras unidades <span class="acao"><button type="button" class="link-btn" id="cf-loc-add">${ic('plus', 'i-sm')} Adicionar</button></span></p>
+                <div id="cf-locais"></div>
+                <p class="dica">Tem mais de um endereço na cidade? Adicione aqui: o cliente escolhe a unidade ao tocar em "Como chegar".</p>
                 <div class="linha-2">
                     <div class="campo"><label for="cf-pixtipo">Tipo da chave Pix</label><select id="cf-pixtipo">${[['', 'Sem Pix'], ['telefone', 'Celular'], ['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']].map(([v, t]) => `<option value="${v}" ${((a.pix || {}).tipo || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
                     <div class="campo"><label for="cf-pix">Chave Pix</label><input id="cf-pix" maxlength="80" value="${esc((a.pix || {}).chave || '')}"></div>
@@ -825,7 +837,8 @@
             const tipo = c.querySelector('#cf-pixtipo').value, chaveTxt = c.querySelector('#cf-pix').value.trim();
             const chave = tipo && window.Logica ? Logica.normalizarChavePix(tipo, chaveTxt) : '';
             if (tipo && !chave) return toast('A chave Pix não bate com o tipo escolhido', 'erro');
-            salvar({ nome, cidade: c.querySelector('#cf-cidade').value.trim(), whats, endereco: c.querySelector('#cf-end').value.trim(),
+            const locais = lerLocais(); if (locais === false) return toast('Preencha o endereço de cada unidade', 'erro');
+            salvar({ nome, cidade: c.querySelector('#cf-cidade').value.trim(), whats, endereco: c.querySelector('#cf-end').value.trim(), locais,
                 pix: tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null }, 'Dados salvos');
         };
         c.querySelector('#cf-sair').onclick = () => { if (confirm('Sair da conta neste aparelho?')) fb.sair(); };
@@ -877,11 +890,48 @@
                 toast('Foto salva');
             } catch (er) { toast(er && er.message === 'foto' ? 'Não consegui abrir essa foto. Tente outra.' : erroTxt(er), 'erro'); }
         };
-        c.querySelectorAll('[data-com]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
-        c.querySelector('#cf-salvar-sobre').onclick = () => {
-            const com = {}; COMODIDADES.forEach(([k]) => { if (c.querySelector(`[data-com="${k}"]`).classList.contains('on')) com[k] = true; });
-            salvar({ sobre: c.querySelector('#cf-sobre').value.trim().slice(0, 300) || null, comodidades: Object.keys(com).length ? com : null }, 'Salvo');
+        // etiquetas livres (até 12): o dono tira e põe as que quiser
+        let tags = Object.values(a.tags || {}).filter(Boolean).slice(0, 12);
+        const SUG = ['Vestiário', 'Bar', 'Estacionamento', 'Churrasqueira', 'Bola', 'Coletes', 'Iluminação', 'Wi-Fi'];
+        const desenharTags = () => {
+            c.querySelector('#cf-tags').innerHTML = tags.length ? tags.map((t, i) => `<button type="button" class="chip on" data-tag-x="${i}" aria-label="Tirar ${esc(t)}">${esc(t)} ✕</button>`).join('') : '<span class="dica">Nenhuma etiqueta ainda.</span>';
+            c.querySelector('#cf-tags-sug').innerHTML = SUG.filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase())).map((t) => `<button type="button" class="chip" data-tag-s="${esc(t)}">+ ${esc(t)}</button>`).join('');
+            c.querySelectorAll('[data-tag-x]').forEach((b) => b.onclick = () => { tags.splice(Number(b.dataset.tagX), 1); desenharTags(); });
+            c.querySelectorAll('[data-tag-s]').forEach((b) => b.onclick = () => addTag(b.dataset.tagS));
         };
+        const addTag = (t) => {
+            t = String(t || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+            if (!t) return;
+            if (tags.length >= 12) return toast('No máximo 12 etiquetas', 'erro');
+            if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
+            desenharTags();
+        };
+        desenharTags();
+        c.querySelector('#cf-tag-add').onclick = () => { const i = c.querySelector('#cf-tag-novo'); addTag(i.value); i.value = ''; };
+        c.querySelector('#cf-tag-novo').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); c.querySelector('#cf-tag-add').click(); } };
+        c.querySelector('#cf-salvar-sobre').onclick = () => {
+            const obj = {}; tags.forEach((t, i) => { obj[i] = t; });
+            salvar({ sobre: c.querySelector('#cf-sobre').value.trim().slice(0, 300) || null, tags: tags.length ? obj : null }, 'Salvo');
+        };
+        c.querySelectorAll('[data-pag]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
+        c.querySelector('#cf-salvar-pag').onclick = () => {
+            const pg = {}; c.querySelectorAll('[data-pag].on').forEach((b) => { pg[b.dataset.pag] = true; });
+            salvar({ pagamento: Object.keys(pg).length ? pg : null }, 'Formas de pagamento salvas');
+        };
+        // outras unidades (até 4): nome + endereço
+        let locais = Object.values(a.locais || {}).slice(0, 4);
+        const desenharLocais = () => {
+            c.querySelector('#cf-locais').innerHTML = locais.map((l, i) => `<div class="card loc-ed"><div class="linha-2"><div class="campo"><label>Nome da unidade</label><input data-loc-nome="${i}" maxlength="40" value="${esc(l.nome || '')}" placeholder="Ex.: Unidade 2"></div><div class="campo"><label>Endereço</label><input data-loc-end="${i}" maxlength="120" value="${esc(l.endereco || '')}" placeholder="Rua, número, bairro"></div></div><button type="button" class="link-btn" data-loc-x="${i}">Tirar esta unidade</button></div>`).join('');
+            c.querySelectorAll('[data-loc-x]').forEach((b) => b.onclick = () => { locais = lerLocais(true); locais.splice(Number(b.dataset.locX), 1); desenharLocais(); });
+        };
+        function lerLocais(manter) {
+            const r = locais.map((l, i) => ({ nome: (c.querySelector(`[data-loc-nome="${i}"]`) || { value: l.nome || '' }).value.trim(), endereco: (c.querySelector(`[data-loc-end="${i}"]`) || { value: l.endereco || '' }).value.trim() }));
+            if (manter) return r;
+            if (r.some((l) => l.endereco.length < 3)) return false;
+            return r.length ? Object.assign({}, r.map((l) => (l.nome ? l : { endereco: l.endereco }))) : null;
+        }
+        desenharLocais();
+        c.querySelector('#cf-loc-add').onclick = () => { if (locais.length >= 4) return toast('No máximo 4 outras unidades', 'erro'); locais = lerLocais(true); locais.push({ nome: '', endereco: '' }); desenharLocais(); };
     }
     // recorta no meio em 16:9 e reduz para no máximo 1280x720 (fica entre 60 e 250 KB)
     function reduzirFoto(arq) {

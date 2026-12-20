@@ -194,9 +194,28 @@
         "nGaleria": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && newData.val() % 1 === 0"
         },
-        "comodidades": {
-          "$c": {
-            ".validate": "$c.matches(/^(vestiario|bar|estacionamento|churrasqueira|bola|colete|iluminacao|wifi)$/) && newData.isBoolean()"
+        "tags": {
+          "$i": {
+            ".validate": "$i.matches(/^([0-9]|1[01])$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          }
+        },
+        "locais": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-4]$/) && newData.hasChildren(['endereco'])",
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "endereco": {
+              ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 120"
+            },
+            "$outro": {
+              ".validate": "false"
+            }
+          }
+        },
+        "pagamento": {
+          "$m": {
+            ".validate": "$m.matches(/^(dinheiro|pix|cartao)$/) && newData.isBoolean()"
           }
         }
       }
