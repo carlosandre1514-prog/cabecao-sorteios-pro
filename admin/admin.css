@@ -24,3 +24,19 @@
 
 .logo[src$="simbolo.webp"] { width: 84px; height: auto; border-radius: 0; box-shadow: none; filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
 .adm-linha .senha-caixa { flex: 1; min-width: 0; }
+
+/* login da administração: minimalista */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.adm-min { max-width: 340px; padding: 28px 22px 22px; }
+.adm-min .card-login-topo { margin-bottom: 20px; }
+.adm-sobre { display: block; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #17b857; font-weight: 650; }
+.adm-min h2 { margin: 6px 0 0; font-size: 30px !important; font-weight: 700; letter-spacing: -.03em; }
+.adm-min .campo { margin-top: 12px; }
+.adm-min .campo input { height: 50px; font-size: 15px; }
+.adm-entrar { margin-top: 18px !important; height: 54px !important; border-radius: 14px !important; font-size: 15px !important; letter-spacing: .06em; text-transform: uppercase; font-weight: 800 !important;
+    background: linear-gradient(100deg, #12a84a 0%, #2fd05a 55%, #9be33f 100%) !important; color: #03140a !important;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset, 0 12px 30px rgba(23,184,87,.45), 0 0 44px rgba(23,184,87,.25); transition: transform .15s, box-shadow .2s; }
+.adm-entrar:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,.3) inset, 0 16px 36px rgba(23,184,87,.55), 0 0 56px rgba(23,184,87,.35); }
+.adm-entrar:active { transform: scale(.98); }
+.adm-entrar::after { content: '\2192'; margin-left: 12px; display: inline-block; transition: transform .2s; }
+.adm-entrar:hover::after { transform: translateX(4px); }
