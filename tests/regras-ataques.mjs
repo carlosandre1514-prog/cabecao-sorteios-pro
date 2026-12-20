@@ -181,6 +181,17 @@ await t('pedido de cliente com conta: pedido + "meus pedidos" juntos', async () 
 await t('cadastro de arena pela vitrine cai no suporte (login anônimo)', async () => {
     await assertSucceeds(set(ref(db('anon2', { firebase: { sign_in_provider: 'anonymous' } }), 'suporte/cad1'), { de: 'Zé', email: '', racha: 'Cabeção Arenas: X', texto: 'QUERO CADASTRAR', em: 1, ok: false, uid: 'anon2' }));
 });
+await t('foto da arena: só o dono grava; só imagem; tamanho limitado; todo mundo vê', async () => {
+    const jpg = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas_fotos/gol'), jpg));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/temFoto'), true));
+    await assertSucceeds(get(ref(db(null), 'arenas_fotos/gol')));
+    await assertFails(set(ref(db('hacker'), 'arenas_fotos/gol'), jpg));
+    await assertFails(set(ref(db('donoArena'), 'arenas_fotos/gol'), 'javascript:alert(1)'));
+    await assertFails(set(ref(db('donoArena'), 'arenas_fotos/gol'), 'data:image/svg+xml;base64,PHN2Zz4='));
+    await assertFails(set(ref(db('donoArena'), 'arenas_fotos/gol'), 'data:image/jpeg;base64,' + 'A'.repeat(360000)));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/temFoto'), 'sim'));
+});
 
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();

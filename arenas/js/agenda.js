@@ -292,14 +292,40 @@
             quadras: qs.length, precoMin: precos.length ? Math.min(...precos) : 0
         };
         if (arena.logo) v.logo = arena.logo;
+        if (arena.temFoto === true) v.foto = true;
         return v;
     }
     // busca da vitrine: nome, cidade ou endereço, sem acento e sem diferença de maiúsculas
     function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-    function filtrarVitrine(lista, busca, tipo) {
-        const b = semAcento(busca).trim();
-        return lista.filter((a) => (!b || semAcento([a.nome, a.cidade, a.endereco].join(' ')).includes(b)) && (!tipo || (a.tipos || []).includes(tipo)))
+    // "Morada Nova/CE" -> "Morada Nova" (a cidade sem a UF, para o filtro)
+    function cidadeBase(c) { return String(c || '').split(/[\/,-]/)[0].replace(/\s+/g, ' ').trim(); }
+    function filtrarVitrine(lista, busca, tipo, cidade) {
+        const b = semAcento(busca).trim(), cid = semAcento(cidade).trim();
+        return lista.filter((a) => (!b || semAcento([a.nome, a.cidade, a.endereco].join(' ')).includes(b)) && (!tipo || (a.tipos || []).includes(tipo))
+                && (!cid || semAcento(cidadeBase(a.cidade)) === cid))
             .sort((x, y) => String(x.nome).localeCompare(String(y.nome), 'pt-BR'));
+    }
+    // cidades que têm arena, com quantas arenas cada (sem repetir por acento ou maiúscula)
+    function cidadesVitrine(lista) {
+        const m = new Map();
+        (lista || []).forEach((a) => {
+            const nome = cidadeBase(a.cidade); if (!nome) return;
+            const k = semAcento(nome);
+            if (!m.has(k)) m.set(k, { nome, qtd: 0 });
+            m.get(k).qtd++;
+        });
+        return [...m.values()].sort((x, y) => y.qtd - x.qtd || x.nome.localeCompare(y.nome, 'pt-BR'));
+    }
+    // horários de hoje que ainda não passaram: quantos estão livres e quantos existem
+    function livresHoje({ arena, ocupacao, fixasPub, agora }) {
+        const data = agoraLocal(agora).data;
+        const reservas = Object.fromEntries(Object.keys(ocupacao || {}).map((k) => [k, { status: 'confirmada' }]));
+        let livres = 0, total = 0;
+        montarDia({ arena, data, reservas, fixas: fixasPub, agora }).forEach((q) => q.slots.forEach((s) => {
+            if (s.passou) return;
+            total++; if (s.estado === 'livre') livres++;
+        }));
+        return { livres, total };
     }
 
     function idNovo() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -309,6 +335,6 @@
         FUNCIONAMENTO_PADRAO, horariosDoDia, minutoNoDia, chaveSlot, precoHorario, fixaValeNoDia, quadrasAtivas,
         FREQS, ORDINAIS, descreverFixa, vezesPorMes, proximasDatas, fixasConflitam, semanaDoMes, ehUltimaDoMes,
         montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido,
-        resumoVitrine, filtrarVitrine, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
+        resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
     };
 });

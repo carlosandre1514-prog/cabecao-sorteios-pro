@@ -153,6 +153,28 @@ t('vitrine: dados públicos da arena, preço a partir de e busca sem acento', ()
     assert.deepStrictEqual(A.filtrarVitrine(lista, '', '').map((a) => a.nome), ['Areia Beach', 'Arena do Zé']);
 });
 
+t('vitrine: filtro por cidade (sem UF, sem acento) e lista de cidades', () => {
+    const lista = [{ nome: 'A', cidade: 'Morada Nova/CE' }, { nome: 'B', cidade: 'morada nova - ce' }, { nome: 'C', cidade: 'Limoeiro do Norte/CE' }, { nome: 'D', cidade: '' }];
+    assert.strictEqual(A.cidadeBase('Morada Nova/CE'), 'Morada Nova');
+    assert.deepStrictEqual(A.cidadesVitrine(lista), [{ nome: 'Morada Nova', qtd: 2 }, { nome: 'Limoeiro do Norte', qtd: 1 }]);
+    assert.deepStrictEqual(A.filtrarVitrine(lista, '', '', 'Morada Nova').map((a) => a.nome), ['A', 'B']);
+    assert.deepStrictEqual(A.filtrarVitrine(lista, '', '', 'limoeiro do norte').map((a) => a.nome), ['C']);
+    assert.deepStrictEqual(A.filtrarVitrine(lista, '', '', '').length, 4);
+    assert.strictEqual(A.resumoVitrine({ ...arena, temFoto: true }).foto, true);
+});
+
+t('vitrine: horários livres hoje (só os que ainda não passaram)', () => {
+    const F = {}; for (let d = 0; d < 7; d++) F[d] = { abre: '18:00', fecha: '22:00' };
+    const ar = { funcionamento: F, duracao: 60, quadras: { q1: { nome: 'Q1', preco: 100 }, q2: { nome: 'Q2', preco: 100 } } };
+    const agora = new Date(2026, 11, 21, 18, 30).getTime();   // 18:30: o das 18:00 já passou
+    assert.deepStrictEqual(A.livresHoje({ arena: ar, ocupacao: {}, fixasPub: {}, agora }), { livres: 6, total: 6 });
+    assert.deepStrictEqual(A.livresHoje({ arena: ar, ocupacao: { q1_1900: 1, q2_2000: 1 }, fixasPub: {}, agora }), { livres: 4, total: 6 });
+    const tarde = new Date(2026, 11, 21, 23, 0).getTime();
+    assert.deepStrictEqual(A.livresHoje({ arena: ar, ocupacao: {}, fixasPub: {}, agora: tarde }), { livres: 0, total: 0 });
+    const fechado = { ...ar, funcionamento: { ...F, 1: { abre: '18:00', fecha: '22:00', fechado: true } } };   // 21/12/2026 é segunda
+    assert.deepStrictEqual(A.livresHoje({ arena: fechado, ocupacao: {}, fixasPub: {}, agora }), { livres: 0, total: 0 });
+});
+
 t('mensagens de WhatsApp: confirmação com Pix, pedido do cliente e link', () => {
     const r = { quadra: 'q1', hora: '19:00', nome: 'Ana Souza', valor: 140, status: 'confirmada' };
     const c = A.textoConfirmacao(arena, r, '2026-12-18');
