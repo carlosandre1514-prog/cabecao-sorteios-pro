@@ -64,7 +64,7 @@
             <a class="card vt-card" href="reservar.html?a=${encodeURIComponent(a.id)}">
                 <div class="vt-media ${a.foto ? 'tem-foto' : ''}">
                     ${a.foto ? `<div class="vt-foto ${st.fotos[a.id] ? 'ok' : ''}" data-foto="${esc(a.id)}" ${st.fotos[a.id] ? `style="background-image:url('${st.fotos[a.id]}')"` : ''}></div>` : ''}
-                    <img class="vt-logo" src="${esc(a.logo || '../img/icon-192.png')}" alt="" loading="lazy">
+                    <img class="vt-logo" src="${esc(a.logo || 'img/icone-192.png')}" alt="" loading="lazy">
                 </div>
                 <div class="vt-corpo">
                     <h2>${esc(a.nome)}</h2>

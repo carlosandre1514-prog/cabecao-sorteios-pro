@@ -9,10 +9,10 @@
     <meta name="robots" content="noindex">
     <meta name="description" content="Agenda de quadras no celular: reservas, mensalistas, pedidos pelo link e caixa da arena.">
     <meta name="theme-color" content="#0f1214">
-    <link rel="icon" type="image/png" href="../img/icon-192.png">
-    <link rel="apple-touch-icon" href="../img/icon-192.png">
+    <link rel="icon" type="image/png" href="img/icone-192.png">
+    <link rel="apple-touch-icon" href="img/icone-192.png">
     <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=efe3e16cd1">
+    <link rel="stylesheet" href="arenas.css?v=27acbd29c7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,12 +37,12 @@
     <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l4-4-4-4M14 12H4"/></symbol>
 </svg>
 
-<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=efe3e16cd1" type="video/mp4"></video></div>
+<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao.mp4?v=27acbd29c7" type="video/mp4"></video></div>
 <div id="carregando" class="carregando" aria-label="Carregando"></div>
 
 <!-- LOGIN -->
 <section id="tela-login" class="entrada-tela hidden">
-    <img src="../img/icon-192.png" alt="" class="logo">
+    <img src="img/icone-192.png" alt="" class="logo">
     <h1 class="marca">Cabeção <span>Arenas</span></h1>
     <p class="slogan">Área de quem gerencia a arena: agenda, reservas, mensalistas e caixa.<br>Entre com o e-mail e a senha que a administração enviou.</p>
     <form id="form-login" class="card" novalidate>
@@ -58,7 +58,7 @@
 
 <!-- PRIMEIRA VEZ: CADASTRAR A ARENA -->
 <section id="tela-criar" class="entrada-tela hidden">
-    <img src="../img/icon-192.png" alt="" class="logo">
+    <img src="img/icone-192.png" alt="" class="logo">
     <h1 class="marca">Sem <span>arena</span></h1>
     <p class="slogan">Esta conta ainda não está ligada a nenhuma arena.<br>Fale com a administração do Cabeção Arenas.</p>
     <div class="card"><div class="btns" style="margin-top:0;"><button type="button" class="btn btn-cinza" id="cr-sair">Sair da conta</button></div></div>
@@ -68,7 +68,7 @@
 <div id="app" class="layout hidden">
     <aside class="lateral" aria-label="Menu da arena">
         <div class="lateral-topo">
-            <img id="lat-logo" class="topo-logo" src="../img/icon-192.png" alt="">
+            <img id="lat-logo" class="topo-logo" src="img/icone-192.png" alt="">
             <div class="topo-txt"><h1 id="lat-nome">Arena</h1><p>Cabeção Arenas</p></div>
         </div>
         <nav class="lateral-nav">
@@ -85,7 +85,7 @@
     </aside>
     <div class="principal">
         <header class="topo">
-            <img id="topo-logo" class="topo-logo so-celular" src="../img/icon-192.png" alt="">
+            <img id="topo-logo" class="topo-logo so-celular" src="img/icone-192.png" alt="">
             <div class="topo-txt"><h1 id="topo-nome">Arena</h1><p id="topo-sub">Cabeção Arenas</p></div>
             <button type="button" class="icon-btn" id="btn-link" aria-label="Compartilhar o link de reservas"><svg class="i"><use href="#i-share"/></svg></button>
         </header>
@@ -109,11 +109,11 @@
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-fundo" data-fechar></div><div class="sheet-painel" id="sheet-painel"></div></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="../js/logica.js?v=efe3e16cd1"></script>
-<script src="js/agenda.js?v=efe3e16cd1"></script>
-<script type="module" src="js/fb.js?v=efe3e16cd1"></script>
+<script src="../js/logica.js?v=27acbd29c7"></script>
+<script src="js/agenda.js?v=27acbd29c7"></script>
+<script type="module" src="js/fb.js?v=27acbd29c7"></script>
 <link rel="modulepreload" href="../js/vendor/three.module.min.js">
-<script type="module" src="js/efeitos.js?v=efe3e16cd1"></script>
-<script src="js/painel-arena.js?v=efe3e16cd1"></script>
+<script type="module" src="js/efeitos.js?v=27acbd29c7"></script>
+<script src="js/painel-arena.js?v=27acbd29c7"></script>
 </body>
 </html>
