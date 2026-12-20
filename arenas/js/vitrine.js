@@ -98,6 +98,32 @@
         // de minuto em minuto: horários que passaram ou foram reservados saem da conta
         setInterval(() => { if (document.hidden) return; st.dados = {}; A.filtrarVitrine(st.lista, st.busca, st.tipo, st.cidade).forEach((a) => contarLivres(a.id)); }, 60000);
     }
+
+    // Publicidade: carrossel de banners 3:1 (1200 x 400). Cada anúncio fica parado ~7 s e passa para o próximo.
+    // Desligado por padrão: só aparece quando o administrador liga (arenas_anuncios_ativo) e há anúncio. Para o giro ao encostar/passar o mouse e para quem pediu menos animação.
+    const ADS_MS = 7000;
+    function anuncios(lista, ativo) {
+        const box = $('vt-ads'); if (!box) return;
+        if (ativo !== true) { box.innerHTML = ''; box.hidden = true; return; }
+        const agora = Date.now();
+        const ads = Object.entries(lista || {}).map(([id, a]) => ({ id, ...a }))
+            .filter((a) => a && typeof a.img === 'string' && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(a.img) && (!a.ate || a.ate > agora))
+            .sort((x, y) => (x.criado || 0) - (y.criado || 0));
+        if (!ads.length) { box.innerHTML = ''; box.hidden = true; return; }
+        box.hidden = false;
+        const slide = (a) => { const img = `<img src="${esc(a.img)}" alt="${esc(a.nome || 'Anúncio')}" loading="lazy" draggable="false">`; return /^https:\/\//.test(a.link || '') ? `<a class="ad-slide" href="${esc(a.link)}" target="_blank" rel="noopener sponsored">${img}</a>` : `<div class="ad-slide">${img}</div>`; };
+        box.innerHTML = `<div class="ad-pista" id="ad-pista">${ads.map(slide).join('')}</div><span class="ad-tag ad-tag-fixa">Publicidade</span>${ads.length > 1 ? `<div class="ad-pontos" id="ad-pontos">${ads.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
+        if (ads.length < 2) return;
+        const pista = $('ad-pista'), pontos = [...$('ad-pontos').children];
+        let i = 0, parado = false, t = 0;
+        const ir = (n) => { i = (n + ads.length) % ads.length; pista.scrollTo({ left: i * pista.clientWidth, behavior: 'smooth' }); };
+        pista.addEventListener('scroll', () => { const n = Math.round(pista.scrollLeft / pista.clientWidth); if (n !== i && n >= 0 && n < ads.length) i = n; pontos.forEach((p, k) => p.classList.toggle('on', k === i)); }, { passive: true });
+        ['pointerenter', 'touchstart', 'focusin'].forEach((e) => box.addEventListener(e, () => { parado = true; }, { passive: true }));
+        ['pointerleave', 'touchend', 'focusout'].forEach((e) => box.addEventListener(e, () => { parado = false; }, { passive: true }));
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        clearInterval(window.__adT); window.__adT = setInterval(() => { if (!parado && !document.hidden) ir(i + 1); }, ADS_MS);
+    }
+    function carregarAnuncios() { window.fb.ler('arenas_anuncios_ativo').then((on) => (on === true ? window.fb.ler('arenas_anuncios').then((l) => anuncios(l, true)) : anuncios(null, false))).catch(() => anuncios(null, false)); }
     // botão do topo: "Login" ou "Minha conta" (só clientes; o dono usa o painel)
     function ligarLogin() {
         window.fb.aoMudarLogin((u) => { $('vt-login').textContent = u && !u.isAnonymous ? 'Minha conta' : 'Login'; });
@@ -141,7 +167,7 @@
         };
     });
 
-    if (window.fb) { iniciar(); ligarLogin(); } else window.addEventListener('fb-pronto', () => { iniciar(); ligarLogin(); }, { once: true });
+    if (window.fb) { iniciar(); ligarLogin(); carregarAnuncios(); } else window.addEventListener('fb-pronto', () => { iniciar(); ligarLogin(); carregarAnuncios(); }, { once: true });
 })();
 
 // animação do topo: sem movimento para quem pediu menos animação no celular

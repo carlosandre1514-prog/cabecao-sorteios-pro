@@ -330,6 +330,24 @@
         }
       }
     },
+    "arenas_anuncios_ativo": {
+      ".read": true,
+      ".write": "(auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val()))))",
+      ".validate": "newData.isBoolean()"
+    },
+    "arenas_anuncios": {
+      ".read": true,
+      "$id": {
+        ".write": "(auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val()))))",
+        ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,30}$/) && newData.hasChildren(['img'])",
+        "img": { ".validate": "newData.isString() && newData.val().length <= 250000 && (newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:image/png;base64,') || newData.val().beginsWith('data:image/webp;base64,') || newData.val().beginsWith('https://'))" },
+        "link": { ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')" },
+        "nome": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "ate": { ".validate": "newData.isNumber()" },
+        "criado": { ".validate": "newData.isNumber()" },
+        "$outro": { ".validate": false }
+      }
+    },
     "arenas_fotos": {
       "$arena": {
         ".read": true,
