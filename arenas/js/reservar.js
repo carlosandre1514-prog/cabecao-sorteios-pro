@@ -35,6 +35,10 @@
                 st.foto = null;
                 fb.ler('arenas_fotos/' + id).then((f) => { if (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(f)) { st.foto = f; chaveTela = ''; desenhar(); } }).catch(() => {});
             }
+            if (Number(a.nGaleria) > 0 && st.galeria === undefined) {
+                st.galeria = [];
+                for (let n = 1; n <= Math.min(4, Number(a.nGaleria)); n++) fb.ler('arenas_galeria/' + id + '/' + n).then((f) => { if (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(f)) { st.galeria[n - 1] = f; chaveTela = ''; desenhar(); } }).catch(() => {});
+            }
             if (primeira) {
                 // a arena só recebe pedidos depois de aprovada pelo Cabeção Arenas
                 fb.ouvir('arenas_aprovadas/' + id, (v) => { st.aprovada = !!v; chaveTela = ''; desenhar(); });
@@ -54,7 +58,7 @@
     let chaveTela = '';
     function desenhar() {
         const a = st.arena; if (!a || st.concluido || st.aprovada === undefined) return;
-        const chave = JSON.stringify([a, st.data, st.quadra, st.ocupacao, st.fixasPub, st.escolha, A.agoraLocal().minuto]);
+        const chave = JSON.stringify([a, st.data, st.quadra, st.ocupacao, st.fixasPub, st.escolha, A.agoraLocal().minuto, st.foto ? 1 : 0, (st.galeria || []).length]);
         if (chave === chaveTela && $('pub').querySelector('.dias')) return;
         chaveTela = chave;
         const digitado = {};
@@ -80,11 +84,13 @@
         $('pub').innerHTML = `
             <a class="voltar-vt" href="index.html">‹ Todas as arenas</a>
             <div class="res-grid"><div class="res-esq">
-            ${st.foto ? `<div class="res-foto" style="background-image:url('${st.foto}')" role="img" aria-label="Foto da ${esc(a.nome)}"></div>` : ''}
+            ${fotosHtml(a)}
             <div class="hero-arena" style="margin-top:12px;">
                 <img src="${esc(a.logo || '../img/icon-192.png')}" alt="">
                 <div><h1>${esc(a.nome)}</h1><p class="sub">${ic('pin', 'i-sm')} ${esc([a.endereco, a.cidade].filter(Boolean).join(' · ') || 'Reserve seu horário')}</p></div>
             </div>
+            ${acoesHtml(a)}
+            ${sobreHtml(a)}
             <p class="titulo-secao">Escolha o dia</p>
             <div class="dias">${dias.map((d) => {
                 const fechado = !A.horariosDoDia((a.funcionamento || {})[A.diaSemana(d)], a.duracao).length;
@@ -103,6 +109,8 @@
         c.querySelectorAll('[data-data]').forEach((b) => b.onclick = () => { st.data = b.dataset.data; st.escolha = null; ouvirDia(); desenhar(); });
         c.querySelectorAll('[data-quadra]').forEach((b) => b.onclick = () => { st.quadra = b.dataset.quadra; st.escolha = null; desenhar(); });
         c.querySelectorAll('[data-hora]').forEach((b) => b.onclick = () => { st.escolha = { data: st.data, quadra: st.quadra, hora: b.dataset.hora, valor: Number(b.dataset.preco) }; desenhar(); });
+        const gal = $('res-gal');
+        if (gal) gal.onscroll = () => { const n = Math.round(gal.scrollLeft / gal.clientWidth) + 1; const el = $('res-gal-n'); if (el) el.textContent = n + '/' + gal.children.length; };
         const on = c.querySelector('.dia.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
         if (st.escolha && st.escolha.data === st.data) {
             // o horário escolhido acabou de ser ocupado por outra pessoa?
@@ -110,6 +118,34 @@
             desenharFormulario(Object.keys(digitado).length > 0);
             Object.entries(digitado).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
         }
+    }
+
+    // fotos: a principal + até 4 extras, passando para o lado
+    function fotosHtml(a) {
+        const fotos = [st.foto].concat(st.galeria || []).filter(Boolean);
+        if (!fotos.length) return '';
+        if (fotos.length === 1) return `<div class="res-foto" style="background-image:url('${fotos[0]}')" role="img" aria-label="Foto da ${esc(a.nome)}"></div>`;
+        return `<div class="res-gal-wrap"><div class="res-gal" id="res-gal">${fotos.map((f, i) => `<div class="res-foto" style="background-image:url('${f}')" role="img" aria-label="Foto ${i + 1} de ${fotos.length} da ${esc(a.nome)}"></div>`).join('')}</div><span class="res-gal-n" id="res-gal-n">1/${fotos.length}</span></div>`;
+    }
+    // WhatsApp, Como chegar e quando abre hoje
+    function acoesHtml(a) {
+        const hoje = A.agoraLocal().data, f = (a.funcionamento || {})[A.diaSemana(hoje)];
+        const horas = A.horariosDoDia(f, a.duracao);
+        const aberto = f && !f.fechado && horas.length ? `Aberto hoje · ${esc(f.abre)} às ${esc(f.fecha)}` : 'Fechado hoje';
+        const local = [a.endereco, a.cidade].filter(Boolean).join(', ');
+        const precos = Object.values(a.quadras || {}).filter((q) => q.ativa !== false && q.preco > 0).map((q) => q.preco);
+        return `<div class="res-info"><span class="res-aberto ${f && !f.fechado && horas.length ? 'on' : ''}">${aberto}</span>${precos.length ? `<span class="res-preco">a partir de <b>${R(Math.min.apply(null, precos))}</b>/hora</span>` : ''}</div>
+            <div class="res-acoes">
+                ${a.whats ? `<a class="btn btn-zap" href="${A.linkWhats(a.whats, 'Olá! Vi a ' + a.nome + ' no Cabeção Arenas.')}" target="_blank" rel="noopener">${ic('zap')}WhatsApp</a>` : ''}
+                ${local ? `<a class="btn btn-cinza" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(local)}" target="_blank" rel="noopener">${ic('pin')}Como chegar</a>` : ''}
+            </div>`;
+    }
+    const NOMES_COM = { vestiario: 'Vestiário', bar: 'Bar', estacionamento: 'Estacionamento', churrasqueira: 'Churrasqueira', bola: 'Bola', colete: 'Coletes', iluminacao: 'Iluminação', wifi: 'Wi-Fi' };
+    function sobreHtml(a) {
+        const com = Object.keys(a.comodidades || {}).filter((k) => a.comodidades[k] && NOMES_COM[k]);
+        const sobre = typeof a.sobre === 'string' ? a.sobre.trim() : '';
+        if (!sobre && !com.length) return '';
+        return `<div class="card res-sobre"><h2>Sobre a arena</h2>${sobre ? `<p>${esc(sobre)}</p>` : ''}${com.length ? `<div class="vt-tags">${com.map((k) => `<span>${NOMES_COM[k]}</span>`).join('')}</div>` : ''}</div>`;
     }
 
     function desenharFormulario(semRolar) {
@@ -127,7 +163,7 @@
                 <p class="aviso-publico">Seu nome e WhatsApp vão só para a ${esc(a.nome)}, para confirmar a reserva. Ninguém mais vê. <a href="../politica-privacidade.html">Privacidade</a></p>
                 ${st.cliente ? '' : '<p class="aviso-publico"><a href="conta.html">Entre na sua conta</a> para salvar seus dados e ver seus pedidos.</p>'}
                 <div id="pd-erro" class="erro hidden" role="alert"></div>
-                <div class="btns"><button type="button" class="btn btn-verde" id="pd-ok">Pedir reserva</button></div>
+                <div class="btns"><button type="button" class="btn btn-verde" id="pd-ok">Pedir reserva · ${R(e.valor)}</button></div>
             </div>`;
         if (!semRolar) $('form-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
         $('pd-ok').onclick = enviar;

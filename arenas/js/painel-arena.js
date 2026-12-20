@@ -726,6 +726,7 @@
     }
 
     // =================================================================== ARENA (configurações)
+    const COMODIDADES = [['vestiario', 'Vestiário'], ['bar', 'Bar'], ['estacionamento', 'Estacionamento'], ['churrasqueira', 'Churrasqueira'], ['bola', 'Bola'], ['colete', 'Coletes'], ['iluminacao', 'Iluminação'], ['wifi', 'Wi-Fi']];
     function desenharConfig() {
         const a = st.arena, link = linkPublico(), func = a.funcionamento || {};
         const quadras = Object.entries(a.quadras || {}).sort(([, x], [, y]) => String(x.nome).localeCompare(String(y.nome), 'pt-BR', { numeric: true }));
@@ -764,6 +765,21 @@
                 <p class="dica" style="margin-top:10px;">Aparece no cartão da sua arena na vitrine e no topo da página de reservas. Use uma foto da quadra, de preferência deitada.</p>
                 <input type="file" id="cf-foto-arq" accept="image/*" class="hidden">
                 <div class="btns btns-2"><button type="button" class="btn btn-verde" id="cf-foto-trocar">${ic('foto')}${a.temFoto ? 'Trocar foto' : 'Colocar foto'}</button>${a.temFoto ? '<button type="button" class="btn btn-cinza" id="cf-foto-tirar">Tirar foto</button>' : ''}</div>
+            </div>
+
+            <p class="titulo-secao">Mais fotos</p>
+            <div class="card">
+                <div class="galeria-ed" id="cf-galeria">${[1, 2, 3, 4].map((n) => `<button type="button" class="gal-slot ${n <= (Number(a.nGaleria) || 0) ? '' : 'vazia'}" data-gal="${n}" aria-label="Foto ${n + 1}">${n <= (Number(a.nGaleria) || 0) ? '' : ic('plus')}</button>`).join('')}</div>
+                <p class="dica" style="margin-top:10px;">Até 4 fotos extras (além da principal). Toque numa foto para trocar ou tirar. Passam para o lado na página de reservas.</p>
+                <input type="file" id="cf-gal-arq" accept="image/*" class="hidden">
+            </div>
+
+            <p class="titulo-secao">Sobre a arena</p>
+            <div class="card">
+                <div class="campo" style="margin-top:0;"><label for="cf-sobre">Apresentação (até 300 letras)</label><textarea id="cf-sobre" maxlength="300" rows="3" placeholder="Ex.: Quadras de grama sintética, vestiário e bar. Aniversários e torneios.">${esc(a.sobre || '')}</textarea></div>
+                <p class="titulo-secao" style="margin-top:14px;">O que tem na arena</p>
+                <div class="chips" style="margin-top:0;">${COMODIDADES.map(([k, t]) => `<button type="button" class="chip ${(a.comodidades || {})[k] ? 'on' : ''}" data-com="${k}">${t}</button>`).join('')}</div>
+                <div class="btns"><button type="button" class="btn btn-verde" id="cf-salvar-sobre">Salvar</button></div>
             </div>
 
             <p class="titulo-secao">Dados da arena</p>
@@ -830,6 +846,42 @@
         };
         const tirar = c.querySelector('#cf-foto-tirar');
         if (tirar) tirar.onclick = () => { if (confirm('Tirar a foto da arena?')) fb.mudarVarios({ ['arenas_fotos/' + st.arenaId]: null, ['arenas/' + st.arenaId + '/temFoto']: null }).then(() => toast('Foto tirada')).catch((er) => toast(erroTxt(er), 'erro')); };
+        // fotos extras (1 a 4): cada uma é guardada à parte; o contador nGaleria diz quantas existem
+        let galN = 0;
+        const galArq = c.querySelector('#cf-gal-arq');
+        const nG = Number(a.nGaleria) || 0;
+        for (let n = 1; n <= nG; n++) fb.ler('arenas_galeria/' + st.arenaId + '/' + n).then((f) => { const b = c.querySelector(`[data-gal="${n}"]`); if (b && typeof f === 'string') b.style.backgroundImage = `url("${f}")`; }).catch(() => {});
+        c.querySelectorAll('[data-gal]').forEach((b) => b.onclick = () => {
+            galN = Number(b.dataset.gal);
+            if (galN <= nG && confirm('Tirar esta foto? (Toque em Cancelar para trocar por outra)')) return tirarGal(galN);
+            galArq.click();
+        });
+        // as fotos extras ficam sempre coladas: ao tirar uma, as seguintes sobem uma posição
+        async function tirarGal(n) {
+            try {
+                const resto = {};
+                for (let i = n; i < nG; i++) resto[i] = await fb.ler('arenas_galeria/' + st.arenaId + '/' + (i + 1));
+                const varios = { ['arenas/' + st.arenaId + '/nGaleria']: nG - 1 || null };
+                for (let i = n; i < nG; i++) varios['arenas_galeria/' + st.arenaId + '/' + i] = resto[i];
+                varios['arenas_galeria/' + st.arenaId + '/' + nG] = null;
+                await fb.mudarVarios(varios); toast('Foto tirada');
+            } catch (er) { toast(erroTxt(er), 'erro'); }
+        }
+        galArq.onchange = async (e) => {
+            const arq = e.target.files && e.target.files[0]; e.target.value = '';
+            if (!arq) return;
+            if (!/^image\//.test(arq.type) || arq.size > 20 * 1024 * 1024) return toast('Escolha uma foto de até 20 MB', 'erro');
+            try {
+                const foto = await reduzirFoto(arq), n = Math.min(galN, nG + 1);
+                await fb.mudarVarios({ ['arenas_galeria/' + st.arenaId + '/' + n]: foto, ['arenas/' + st.arenaId + '/nGaleria']: Math.max(nG, n) });
+                toast('Foto salva');
+            } catch (er) { toast(er && er.message === 'foto' ? 'Não consegui abrir essa foto. Tente outra.' : erroTxt(er), 'erro'); }
+        };
+        c.querySelectorAll('[data-com]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
+        c.querySelector('#cf-salvar-sobre').onclick = () => {
+            const com = {}; COMODIDADES.forEach(([k]) => { if (c.querySelector(`[data-com="${k}"]`).classList.contains('on')) com[k] = true; });
+            salvar({ sobre: c.querySelector('#cf-sobre').value.trim().slice(0, 300) || null, comodidades: Object.keys(com).length ? com : null }, 'Salvo');
+        };
     }
     // recorta no meio em 16:9 e reduz para no máximo 1280x720 (fica entre 60 e 250 KB)
     function reduzirFoto(arq) {

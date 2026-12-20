@@ -193,6 +193,22 @@ await t('foto da arena: só o dono grava; só imagem; tamanho limitado; todo mun
     await assertFails(set(ref(db('donoArena'), 'arenas/gol/temFoto'), 'sim'));
 });
 
+await t('galeria, sobre e comodidades: só o dono grava e só dados válidos', async () => {
+    const jpg = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas_galeria/gol/1'), jpg));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/nGaleria'), 1));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/sobre'), 'Quadras novas com iluminação.'));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/comodidades/bar'), true));
+    await assertSucceeds(get(ref(db(null), 'arenas_galeria/gol/1')));
+    await assertFails(set(ref(db('hacker'), 'arenas_galeria/gol/2'), jpg));
+    await assertFails(set(ref(db('donoArena'), 'arenas_galeria/gol/9'), jpg));
+    await assertFails(set(ref(db('donoArena'), 'arenas_galeria/gol/2'), 'javascript:alert(1)'));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/nGaleria'), 99));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/sobre'), 'x'.repeat(301)));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/comodidades/hack'), true));
+    await assertFails(set(ref(db('hacker'), 'arenas/gol/sobre'), 'invadido'));
+});
+
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);

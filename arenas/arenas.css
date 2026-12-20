@@ -589,3 +589,23 @@ body::after {
     .vt-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: 12px; }
     .vt-filtros .chips, .vt-cidades + .chips { margin-top: 0; }
 }
+
+/* Página da arena: galeria, ações, sobre */
+.res-gal-wrap { position: relative; margin-top: 12px; }
+.res-gal { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 18px; }
+.res-gal::-webkit-scrollbar { display: none; }
+.res-gal .res-foto { flex: 0 0 100%; margin-top: 0; scroll-snap-align: center; }
+.res-gal-n { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.6); font-size: .75rem; font-weight: 700; }
+.res-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font-size: .85rem; color: var(--texto-2); }
+.res-aberto { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.06); font-weight: 650; }
+.res-aberto.on { background: rgba(var(--verde-rgb), .16); color: var(--verde-claro); }
+.res-preco b { color: var(--verde-claro); }
+.res-acoes { display: flex; gap: 10px; margin-top: 12px; }
+.res-acoes .btn { flex: 1; min-height: 46px; }
+.res-sobre { margin-top: 14px; }
+.res-sobre h2 { margin: 0 0 6px; font-size: 1rem; }
+.res-sobre p { margin: 0 0 10px; color: var(--texto-2); line-height: 1.5; white-space: pre-line; }
+.res-sobre .vt-tags { margin: 0; }
+.galeria-ed { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gal-slot { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--linha-forte); background: #101615 center / cover no-repeat; display: grid; place-items: center; cursor: pointer; color: var(--texto-3); }
+.gal-slot.vazia { border-style: dashed; }
