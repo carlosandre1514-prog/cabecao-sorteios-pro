@@ -58,6 +58,7 @@ por algo como "Times equilibrados em segundos", sem moedas e sem presente.
 1. **Publicar as regras novas do banco**: Firebase → Realtime Database → Regras → colar `database.rules.json` → Publicar.
    Fazer isso junto com a publicação do site. Sem as regras novas, a lista de assinantes, a resposta do pedido e a opção
    "na hora / antes por Pix" não gravam.
-2. **Dados do responsável**: Administração → Sorteios → Dados do responsável. Falta o CPF ou CNPJ e o endereço, que o
-   Decreto 7.962/2013 pede de quem vende pela internet.
+2. **Dados do responsável**: Administração → Sorteios → Dados do responsável. O CPF fica em `admin/cpf`,
+   que só o administrador lê, e não aparece em nenhuma página. O Decreto 7.962/2013 pede que quem vende pela internet mostre
+   CPF ou CNPJ e endereço: com o CNPJ do MEI, preencha o campo CNPJ, que é o público.
 3. **Marca**: registrar "Cabeção Sorteios" e "Cabeção Arenas" no INPI antes de comercializar.

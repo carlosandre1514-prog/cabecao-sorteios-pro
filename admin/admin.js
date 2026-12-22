@@ -47,7 +47,7 @@
         });
         fb.aoMudarLogin(async (u) => {
             parar();
-            if (!u || u.isAnonymous) { st.user = null; $('raiz').innerHTML = ''; return mostrar('tela-login'); }
+            if (!u || u.isAnonymous) { st.user = null; st.cpf = undefined; $('raiz').innerHTML = ''; return mostrar('tela-login'); }
             mostrar('carregando');
             // só o administrador consegue ler /admin; qualquer outra conta sai na hora
             let adm;
@@ -70,7 +70,7 @@
         const o = (caminho, k, pos) => { const off = fb.ouvir(caminho, (v) => { st[k] = pos ? pos(v) : v || {}; if (st.user) atualizar(k); }); if (typeof off === 'function') st.parar.push(off); };
         o('arenas', 'arenas'); o('arenas_acessos', 'acessos'); o('arenas_aprovadas', 'aprov'); o('suporte', 'suporte'); o('arenas_anuncios', 'anuncios'); o('anuncios_sorteio', 'videos'); o('configuracoes', 'conf');
         o('arenas_anuncios_ativo', 'ativo', (v) => v !== false); o('anuncios_sorteio_ativo', 'vativo', (v) => v === true);
-        o('planos', 'planos', (v) => v);
+        o('planos', 'planos', (v) => v); o('admin/cpf', 'cpf', (v) => v || '');
         carregarUso(); st.parar.push(((t) => () => clearInterval(t))(setInterval(carregarUso, 3e5)));
     }
     async function carregarUso() {
@@ -79,7 +79,7 @@
         if (st.user && st.aba === 'resumo') desenhar();
     }
     // o que cada tela mostra: só redesenha se o dado que mudou aparece nela (e não apaga o que está sendo digitado)
-    const USA = { resumo: ['arenas', 'aprov', 'suporte', 'planos'], sorteios: ['conf', 'planos'], arenas: ['arenas', 'aprov', 'acessos'], suporte: ['suporte'], anuncios: ['anuncios', 'ativo', 'videos', 'vativo'] };
+    const USA = { resumo: ['arenas', 'aprov', 'suporte', 'planos'], sorteios: ['conf', 'planos', 'cpf'], arenas: ['arenas', 'aprov', 'acessos'], suporte: ['suporte'], anuncios: ['anuncios', 'ativo', 'videos', 'vativo'] };
     function atualizar(k) { selos(); if (USA[st.aba].includes(k) && !sujo) desenhar(); }
 
     // ---------- estrutura e navegação ----------
@@ -182,7 +182,8 @@
         cada(c, '[data-sec]', (b) => ir('sorteios', b.dataset.sec));
         if (sec) SECOES[sec]($('cf-corpo'));
     };
-    // tela com formulário: grava só os campos dela, um a um (não apaga o que não aparece aqui)
+    // tela com formulário: grava só os campos dela, um a um (não apaga o que não aparece aqui).
+    // Vai para configuracoes/, que é público; com barra na frente ("/admin/cpf") vai para o caminho exato
     function formulario(c, html, montarDados) {
         c.innerHTML = `<form novalidate>${html}<div id="fm-erro" class="aviso-faixa perigo hidden" role="alert"></div><div class="cf-salvar"><button type="submit" class="btn btn-primary">Salvar</button></div></form>`;
         const f = c.querySelector('form'), b = f.querySelector('[type=submit]');
@@ -192,7 +193,7 @@
             const v = (id) => String($(id).value || '').trim(), r = montarDados(v), er = $('fm-erro');
             er.classList.toggle('hidden', typeof r !== 'string'); if (typeof r === 'string') { er.textContent = r; return; }
             ocupado(b, true);
-            if (await fazer(fb.mudarVarios(Object.fromEntries(Object.entries(r).map(([k, x]) => ['configuracoes/' + k, x]))), 'Salvo. Vale na próxima vez que o app abrir.')) { sujo = false; desenhar(); } else ocupado(b, false);
+            if (await fazer(fb.mudarVarios(Object.fromEntries(Object.entries(r).map(([k, x]) => [k[0] === '/' ? k.slice(1) : 'configuracoes/' + k, x]))), 'Salvo. Vale na próxima vez que o app abrir.')) { sujo = false; desenhar(); } else ocupado(b, false);
         };
     }
     const link = (v) => !v || /^https:\/\/[^\s"'<>]{4,}$/i.test(v);
@@ -223,7 +224,7 @@
             formulario(c, `${campo('r-api', 'Pagamento automático (Pix e cartão)', m.checkout_api, 'inputmode="url" placeholder="https://...workers.dev/checkout"', 'Endereço do robô do Asaas no Cloudflare. Com ele, o Pro libera sozinho depois do pagamento.')}
                 ${campo('r-link', 'Link de pagamento (reserva)', m.link_checkout, 'inputmode="url" placeholder="https://"', 'Usado só se o automático estiver vazio.')}
                 ${campo('r-zap', 'WhatsApp do suporte', m.whatsapp_suporte ? A.formatarFone(m.whatsapp_suporte) : '', 'inputmode="tel" placeholder="(88) 99999-9999"', 'Recebe os comprovantes e os pedidos de cadastro de arena.')}
-                <h3 class="lista-rotulo">Pix manual</h3><p class="subtext">Aparece no app quando não há pagamento automático. Você confere o comprovante e libera o Pro.</p>${campo('r-pix', 'Chave Pix', m.chave_pix, 'maxlength="80"')}${campo('r-nome', 'Nome que aparece no Pix', m.nome_pix, 'maxlength="40"')}`, (v) => {
+                <h3 class="lista-rotulo">Pix manual</h3><p class="subtext">Aparece no app quando não há pagamento automático. Você confere o comprovante e libera o Pro.</p>${campo('r-pix', 'Chave Pix', m.chave_pix, 'maxlength="80"', 'Quem vai pagar vê esta chave. Se usar uma, prefira a aleatória ou o e-mail, não o CPF.')}${campo('r-nome', 'Nome que aparece no Pix', m.nome_pix, 'maxlength="40"')}`, (v) => {
                 const zap = v('r-zap') ? A.normalizarFone(v('r-zap')) : '';
                 if (!link(v('r-api')) || !link(v('r-link'))) return 'Os endereços precisam começar com https://';
                 if (v('r-api') && !/\/checkout\/?$/.test(v('r-api'))) return 'O endereço do pagamento automático termina em /checkout.';
@@ -240,14 +241,25 @@
         },
         legal(c) {
             const l = (st.conf || {}).legal || {};
-            formulario(c, `<p class="subtext">Aparecem nos Termos de uso e na Privacidade. A lei do comércio eletrônico (Decreto 7.962/2013) pede nome, CPF ou CNPJ, endereço e um contato de quem vende.</p>
-                ${campo('g-nome', 'Nome ou razão social', l.responsavel, 'maxlength="120"')}${campo('g-doc', 'CNPJ', l.documento, 'maxlength="20" inputmode="numeric"', 'Deixe vazio enquanto não abrir a empresa.')}${campo('g-end', 'Endereço comercial', l.endereco, 'maxlength="200" placeholder="Rua, número, cidade/UF, CEP"')}${campo('g-mail', 'E-mail de contato e de privacidade', l.email, 'maxlength="120" inputmode="email"', 'Fica público nas páginas legais.')}`, (v) => {
+            formulario(c, `<p class="subtext">Menos o CPF, estes dados aparecem nos Termos de uso e na Privacidade. A lei do comércio eletrônico (Decreto 7.962/2013) pede nome, CPF ou CNPJ, endereço e um contato de quem vende.</p>
+                ${campo('g-nome', 'Nome ou razão social', l.responsavel, 'maxlength="120"')}${campo('g-cpf', 'Seu CPF', st.cpf, 'maxlength="14" inputmode="numeric" class="escondido"', 'Fica guardado só aqui. Só a sua conta de administrador consegue ler.')}<button type="button" class="btn btn-sm" id="g-ver" aria-pressed="false">Mostrar CPF</button>
+                ${campo('g-doc', 'CNPJ', l.documento, 'maxlength="20" inputmode="numeric"', 'Este é público. Deixe vazio enquanto não abrir a empresa ou o MEI.')}${campo('g-end', 'Endereço comercial', l.endereco, 'maxlength="200" placeholder="Rua, número, cidade/UF, CEP"')}${campo('g-mail', 'E-mail de contato e de privacidade', l.email, 'maxlength="120" inputmode="email"', 'Fica público nas páginas legais.')}`, (v) => {
                 if (v('g-mail') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('g-mail'))) return 'O e-mail não é válido.';
-                const cnpj = v('g-doc').replace(/\D/g, ''); if (v('g-doc') && ![11, 14].includes(cnpj.length)) return 'O CNPJ tem 14 números.';
-                return { 'legal/responsavel': v('g-nome') || null, 'legal/documento': v('g-doc') || null, 'legal/endereco': v('g-end') || null, 'legal/email': v('g-mail') || null };
+                const cpf = v('g-cpf') && documento(v('g-cpf'), 11); if (cpf === null) return 'Confira o CPF: algum número não bate.';
+                const doc = v('g-doc') && documento(v('g-doc'), 14); if (doc === null) return 'Confira o CNPJ: ele tem 14 números. O CPF vai no campo de cima.';
+                return { ...(cpf || st.cpf !== undefined ? { '/admin/cpf': cpf || null } : {}), 'legal/responsavel': v('g-nome') || null, 'legal/documento': doc || null, 'legal/endereco': v('g-end') || null, 'legal/email': v('g-mail') || null };
             });
+            $('g-ver').onclick = () => { const some = $('g-cpf').classList.toggle('escondido'); $('g-ver').textContent = some ? 'Mostrar CPF' : 'Esconder CPF'; $('g-ver').setAttribute('aria-pressed', String(!some)); };
         }
     };
+    // CPF (11) ou CNPJ (14) com os dígitos conferidos e a pontuação certa; null quando não é válido
+    function documento(txt, tam) {
+        const n = String(txt).replace(/\D/g, ''), cpf = n.length === 11;
+        if (n.length !== tam || /^(\d)\1+$/.test(n)) return null;
+        const digito = (t) => { let s = 0, p = 2; for (let i = t - 1; i >= 0; i--) { s += n[i] * p; p = !cpf && p === 9 ? 2 : p + 1; } return s % 11 < 2 ? 0 : 11 - s % 11; };
+        if (digito(n.length - 2) !== +n[n.length - 2] || digito(n.length - 1) !== +n[n.length - 1]) return null;
+        return cpf ? n.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : n.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+    }
     // liberar, renovar ou tirar o Pro de uma conta (o ID vem na mensagem do comprovante)
     function liberar(uid) {
         const p = (st.planos || {})[uid];

@@ -321,6 +321,19 @@ await t('quadra e vitrine: preço é número, etiqueta não vira página', async
     await assertFails(set(ref(db('hacker'), 'arenas_vitrine/gol'), v));
 });
 
+await t('CPF do responsável: só o administrador lê, e ele nunca entra na parte pública', async () => {
+    await semRegras((d) => set(ref(d, 'admin/uid'), 'admReal'));
+    const adm = db('admReal', { email: ADM });
+    await assertSucceeds(set(ref(adm, 'admin/cpf'), '123.456.789-09'));
+    await assertSucceeds(get(ref(adm, 'admin/cpf')));
+    await assertFails(get(ref(db(null), 'admin/cpf')));
+    await assertFails(get(ref(db('u1', { email: 'u1@x.com' }), 'admin/cpf')));
+    await assertFails(set(ref(db('u1', { email: 'u1@x.com' }), 'admin/cpf'), '111.444.777-35'));
+    await assertFails(set(ref(adm, 'configuracoes/legal/documento'), '123.456.789-09'));
+    await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), '11.222.333/0001-81'));
+    await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), null));
+});
+
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);

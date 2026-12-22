@@ -33,3 +33,7 @@
     .adm-an { max-width: 860px; } .adm-anuncios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .adm-an .cf-cheio { width: auto; } .adm-an .seg { max-width: 460px; }
     .adm-login .ent-card { padding: 36px 34px 30px; }
 }
+
+/* CPF do responsável: aparece em bolinhas até tocar em Mostrar */
+.escondido { -webkit-text-security: disc; }
+#g-ver { margin: 10px 0 4px; }
