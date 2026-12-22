@@ -2,266 +2,44 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com https://cmnxouapbbwhpycnrkgz.supabase.co; frame-src https://*.firebaseio.com https://studio-7737408264-35a36.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
     <title>Placar ao vivo · Cabeção Sorteios Pro</title>
+    <meta name="description" content="Placar, tabela e artilharia do racha em tempo real.">
     <link rel="icon" type="image/png" href="img/icon-192.png">
-    <meta name="theme-color" content="#0f1214">
-    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=a231642e99">
-    <link rel="stylesheet" href="css/base.css?v=a231642e99">
-    <style>
-        .app-container { padding-bottom: 32px; }
-        main { display: flex; flex-direction: column; gap: 12px; }
-        .status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; }
-        .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--verm); animation: pulsa 1.4s ease-in-out infinite; }
-        .encerrado .ponto { background: var(--mudo); animation: none; }
-        @keyframes pulsa { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
-        .em-campo { display: flex; align-items: center; justify-content: space-around; gap: 8px; text-align: center; font-size: 1.15rem; font-weight: 800; }
-        .em-campo .x { color: var(--mudo); font-size: 0.9rem; }
-        .jogo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--linha); font-size: 0.92rem; }
-        .jogo:last-child { border-bottom: none; }
-        .jogo .rod { color: var(--mudo); font-size: 0.75rem; min-width: 52px; }
-        .jogo .placar { font-weight: 800; color: var(--neon); white-space: nowrap; }
-        .jogo .nomes { flex: 1; text-align: center; }
-        .art { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--linha); }
-        .art:last-child { border-bottom: none; }
-        details { background: var(--s2); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-        details summary { cursor: pointer; font-weight: 700; color: var(--neon); }
-        details ul { list-style: none; margin-top: 8px; font-size: 0.9rem; color: var(--mudo); }
-        .aviso-centro { text-align: center; padding: 40px 10px; color: var(--mudo); }
-        .cron-card { margin-bottom: 12px; }
-        .cron-card .timer-display { margin: 4px 0 6px; }
-        .cron-card .timer-display.ultimo { color: var(--verm); }
-        .cron-estado { font-size: 0.85rem; font-weight: 700; color: var(--mudo); margin-bottom: 10px; }
-        .cron-estado.fim { color: var(--verm); }
-        .atualizou { animation: flash 0.8s ease; }
-        @keyframes flash { from { box-shadow: 0 0 0 2px var(--neon); } to { box-shadow: 0 0 0 0 transparent; } }
-        .cta-app { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; border-color: rgba(147, 213, 75, 0.35); }
-        .cta-app .cta-logo { width: 56px; height: 56px; border-radius: 12px; }
-        .cta-app .btn { grid-column: 1 / -1; text-align: center; text-decoration: none; display: block; }
-    </style>
+    <meta name="theme-color" content="#07432c">
+    <script src="js/tema.js?v=3b44cc4433"></script>
+    <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/cabecao.css?v=3b44cc4433">
+    <link rel="stylesheet" href="css/publica.css?v=3b44cc4433">
 </head>
 <body class="publica">
-    <div class="app-container">
-        <header class="app-header">
-            <div class="header-content">
-                <div class="header-titulos">
-                    <h1 id="titulo-vivo">Placar ao vivo</h1>
-                    <p><span id="status" class="status"><span class="ponto"></span><span id="status-txt">Conectando...</span></span><span id="atualizado"></span></p>
-                </div>
-                <img src="img/icon-192.png" alt="Logo" class="app-logo" id="escudo-vivo">
-            </div>
-        </header>
-
-        <div id="cron-card" class="card cronometro-card cron-card hidden">
-            <h2>Cronômetro</h2>
-            <div class="timer-display" id="cron-tempo">--:--</div>
-            <div class="cron-estado" id="cron-estado"></div>
-            <button id="btn-som" class="btn btn-secondary" type="button">Ativar o som do apito</button>
-            <p class="subtext" id="som-dica" style="margin:8px 0 0;">O celular só deixa tocar som depois de um toque seu. Toque no botão para ouvir o apito no fim da partida.</p>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-whistle" viewBox="0 0 24 24"><path d="M3.5 13.5a5 5 0 1 0 10 0 5 5 0 0 0-1-3H21V7H9.5"/><path d="M9.5 7V4.5M6.5 7.6l-1.4-1.4"/><circle cx="8.5" cy="13.5" r="1.4"/></symbol>
+        <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+    </svg>
+    <header class="topo gramado vivo">
+        <div class="dentro">
+            <div class="marca-racha"><img src="img/marca.svg" alt="" id="escudo"><div><h1 id="titulo">Placar ao vivo</h1><p id="atualizado">Conectando</p></div><span id="status" class="selo">Conectando</span></div>
+            <div id="cron" class="cron hidden"><span id="cron-tempo" role="timer">--:--</span><span id="cron-estado"></span></div>
+            <div id="campo" aria-live="polite"><span class="spinner"></span></div>
+            <button id="btn-som" type="button" class="btn btn-cal btn-sm" aria-pressed="false"><svg class="i"><use href="#i-whistle"/></svg>Ouvir o apito no fim do jogo</button>
         </div>
+    </header>
+    <main id="conteudo" class="dentro vivo"></main>
+    <aside class="convite gramado">
+        <img src="img/marca.svg" alt="" width="64" height="62">
+        <div><h2>Organiza um racha?</h2><p>Sorteie times equilibrados e tenha placar, tabela e artilharia como estes.</p></div>
+        <a id="cta-link" class="btn btn-ouro" href="conheca.html">Criar meu racha grátis</a>
+    </aside>
+    <footer class="rodape">Cabeção Sorteios Pro · <a href="termos-uso.html">Termos</a> · <a href="politica-privacidade.html">Privacidade</a></footer>
 
-        <main id="conteudo">
-            <div class="aviso-centro"><div class="spinner" style="margin:0 auto 12px;"></div>Conectando ao campeonato...</div>
-        </main>
-
-        <!-- CONVITE: quem assiste o placar também organiza racha -->
-        <div class="card cta-app">
-            <img src="img/icon-192.png" alt="" class="cta-logo">
-            <div>
-                <h2 style="margin:0 0 4px;">Organiza um racha?</h2>
-                <p class="subtext" style="margin:0;">Sorteie times equilibrados por estrelas e tenha placar, tabela e artilharia ao vivo como este. É grátis.</p>
-            </div>
-            <a id="cta-link" class="btn btn-primary" href="conheca.html">Criar meu racha grátis</a>
-        </div>
-
-        <p class="subtext" style="text-align:center;">Feito com Cabeção Sorteios Pro · esta página só mostra os resultados · <a href="termos-uso.html">Termos</a> · <a href="politica-privacidade.html">Privacidade</a></p>
-    </div>
-
-    <script src="js/logica.js?v=a231642e99"></script>
-    <script src="js/apito.js?v=a231642e99"></script>
-    <script src="js/painel.js?v=a231642e99"></script>
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-        import { getDatabase, ref, onValue, get, set, increment } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
-
-        // Mesma configuração do app. Não precisa de login: a leitura pública é só do código do link.
-        const app = initializeApp({
-            apiKey: "AIzaSyCt4kqF8LcHkR7bn3gvF-1ZcpjVW3FH8YA",
-            authDomain: "studio-7737408264-35a36.firebaseapp.com",
-            databaseURL: "https://studio-7737408264-35a36-default-rtdb.firebaseio.com",
-            projectId: "studio-7737408264-35a36",
-            storageBucket: "studio-7737408264-35a36.firebasestorage.app",
-            messagingSenderId: "35330544724",
-            appId: "1:35330544724:web:d9e200c94f376a86ae09c1"
-        });
-        const db = getDatabase(app);
-
-        const $ = id => document.getElementById(id);
-        // texto da página sem emoji (o goleiro vira o ícone de luva)
-        const RE_EMOJI = /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
-        const LUVA = '<svg class="i i-sm" viewBox="0 0 24 24" aria-label="goleiro" role="img" style="vertical-align:-3px;margin-right:4px"><path d="M7.5 12.5V7a1.5 1.5 0 0 1 3 0v4M10.5 10.5V5.2a1.5 1.5 0 0 1 3 0v5.3M13.5 10.5V6.2a1.5 1.5 0 0 1 3 0v6M16.5 12.2V9.5a1.5 1.5 0 0 1 3 0v4.3a6.7 6.7 0 0 1-6.7 6.7h-.6a5.3 5.3 0 0 1-4.3-2.2l-2.9-4a1.5 1.5 0 0 1 2.3-1.9l1.7 2"/></svg>';
-        const limpar = h => String(h).replace(/🧤\s?/g, LUVA).replace(RE_EMOJI, '');
-
-
-        // ---------- CONVITE + MÉTRICAS (contadores anônimos) ----------
-        const hoje = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })();
-        // contador do app + painel de métricas (painel.js); a visita o painel já recebe como "abrir"
-        const contar = (ev, d) => { if (window.Painel && !/_visita$/.test(ev)) Painel.ev(ev, d); return set(ref(db, 'metricas/' + hoje + '/' + ev), increment(1)).catch(() => {}); };
-        contar('ao_vivo_visita');
-        // link do convite: configuracoes/divulgacao/link (ex.: Play Store). Sem ele, abre o app web.
-        get(ref(db, 'configuracoes/divulgacao/link')).then(s => {
-            const u = String(s.exists() ? s.val() : '');
-            if (/^https?:\/\//i.test(u)) $('cta-link').href = u;
-        }).catch(() => {});
-        // segura a navegação um instante para o contador chegar ao Firebase
-        $('cta-link').addEventListener('click', (e) => {
-            e.preventDefault();
-            const destino = $('cta-link').href;
-            const ir = () => { location.href = destino; };
-            Promise.race([contar('ao_vivo_cta'), new Promise(r => setTimeout(r, 600))]).then(ir, ir);
-        });
-        const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const lista = v => Object.values(v || {}).filter(Boolean); // o Firebase devolve listas como array OU objeto
-        const mostrarAviso = (msg) => { $('conteudo').innerHTML = `<div class="aviso-centro">${limpar(msg)}</div>`; };
-
-        // ---------- CRONÔMETRO + APITO ----------
-        // O app manda {estado, total, restante, fimEm}. Aqui a contagem é refeita na hora,
-        // usando o relógio do Firebase, então não precisa atualizar a cada segundo.
-        let cron = null, encerradoAoVivo = false, offsetServidor = 0;
-        let somAtivo = false, audioCtx = null, tocouPara = null;
-        const agoraServidor = () => Date.now() + offsetServidor;
-        onValue(ref(db, '.info/serverTimeOffset'), s => { offsetServidor = Number(s.val()) || 0; });
-
-        const restanteCron = c => c.estado === 'rodando' ? Math.max(0, Math.ceil((c.fimEm - agoraServidor()) / 1000))
-            : c.estado === 'fim' ? 0 : (c.restante != null ? c.restante : c.total || 0);
-
-        function tratarFimCron(c) {
-            if (tocouPara === c.fimEm) return;
-            tocouPara = c.fimEm;
-            if (agoraServidor() - c.fimEm > 10000) return; // abriu a página depois do fim: não apita
-            if (somAtivo && window.Apito) {
-                window.Apito.tocar(audioCtx);
-                if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-            }
-        }
-
-        function pintarCron() {
-            const card = $('cron-card');
-            if (!cron || encerradoAoVivo) { card.classList.add('hidden'); return; }
-            card.classList.remove('hidden');
-            const falta = restanteCron(cron);
-            const m = Math.floor(falta / 60), s = falta % 60;
-            const tempo = $('cron-tempo'), estado = $('cron-estado');
-            tempo.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-            const acabou = cron.estado === 'fim' || (cron.estado === 'rodando' && falta <= 0);
-            tempo.classList.toggle('ultimo', cron.estado === 'rodando' && falta > 0 && falta <= 60);
-            estado.classList.toggle('fim', acabou);
-            estado.textContent = acabou ? '⏰ Fim de jogo!'
-                : cron.estado === 'rodando' ? 'Bola rolando'
-                : cron.estado === 'pausado' ? 'Cronômetro pausado' : 'Aguardando o início';
-            if (acabou) tratarFimCron(cron);
-        }
-        setInterval(pintarCron, 250);
-
-        $('btn-som').addEventListener('click', () => {
-            try {
-                const A = window.AudioContext || window.webkitAudioContext;
-                if (!A) { $('som-dica').textContent = 'Este navegador não permite tocar o apito.'; return; }
-                if (!audioCtx) audioCtx = new A();
-                window.Apito.desbloquear(audioCtx);
-                window.Apito.testar(audioCtx);
-                somAtivo = true;
-                $('btn-som').textContent = 'Som ativado · toque para testar';
-                $('som-dica').textContent = 'Pronto! O apito vai tocar sozinho quando o tempo acabar. Mantenha esta página aberta e o volume alto.';
-            } catch (e) { $('som-dica').textContent = 'Não consegui ligar o som neste aparelho.'; }
-        });
-
-        const codigo = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        let primeiraVez = true;
-
-        // cara do racha (🎨 Personalizar no app): nome, escudo e cor
-        let visualAplicado = '';
-        function aplicarVisual(v) {
-            const chave = JSON.stringify(v || {});
-            if (chave === visualAplicado) return;
-            visualAplicado = chave;
-            v = v || {};
-            const c = Logica.corRacha(v.cor), raiz = document.documentElement.style;
-            raiz.setProperty('--neon', c.a); raiz.setProperty('--verde', c.b);
-            raiz.setProperty('--neon-rgb', Logica.hexParaRgb(c.a)); raiz.setProperty('--verde-rgb', Logica.hexParaRgb(c.b));
-            $('escudo-vivo').src = /^data:image\//.test(v.escudo || '') ? v.escudo : 'img/icon-192.png';
-            $('titulo-vivo').textContent = v.nome ? v.nome : 'Placar ao vivo';
-            if (v.nome) document.title = v.nome + ' · Placar ao vivo';
-        }
-
-        function desenhar(d) {
-            aplicarVisual(d.visual);
-            const encerrado = !!d.encerrado;
-            encerradoAoVivo = encerrado;
-            cron = d.cron || null;
-            pintarCron();
-            document.body.classList.toggle('encerrado', encerrado);
-            $('status-txt').textContent = encerrado ? 'Campeonato encerrado' : 'AO VIVO';
-            if (d.atualizadoEm) $('atualizado').textContent = ' · atualizado às ' + new Date(d.atualizadoEm).toLocaleTimeString('pt-BR');
-
-            const cl = lista(d.classificacao), jogos = lista(d.jogos), arts = lista(d.artilharia), times = lista(d.times), fila = lista(d.fila);
-            const racha = d.modo === 'racha-livre';
-            let h = '';
-
-            if (d.proxima && !encerrado) {
-                h += `<div class="card"><h2>⚽ ${racha ? 'Em campo agora' : 'Partida atual'}</h2>
-                    <div class="em-campo"><span>${esc(d.proxima.a)}</span><span class="placar-vivo">${esc(d.proxima.ga || 0)} <span class="x">x</span> ${esc(d.proxima.gb || 0)}</span><span>${esc(d.proxima.b)}</span></div>
-                    ${!racha && d.proxima.r ? `<p class="subtext" style="text-align:center;margin:8px 0 0;">Rodada ${esc(d.proxima.r)}</p>` : ''}
-                    ${racha && fila.length ? `<p class="subtext" style="text-align:center;margin:8px 0 0;">Na fila: ${fila.map(esc).join(', ')}</p>` : ''}</div>`;
-            }
-
-            h += `<div class="card"><h2>🏆 Classificação</h2><div class="table-responsive"><table class="tabela-classificacao">
-                <thead><tr><th>Time</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>
-                ${cl.length ? cl.map(c => `<tr><td>${esc(c.nome)}</td><td><strong>${esc(c.p)}</strong></td><td>${esc(c.j)}</td><td>${esc(c.v)}</td><td>${esc(c.e)}</td><td>${esc(c.d)}</td><td>${esc(c.sg)}</td></tr>`).join('') : '<tr><td colspan="7">Ainda sem jogos.</td></tr>'}
-                </tbody></table></div></div>`;
-
-            h += `<div class="card"><h2>📋 Resultados</h2>${jogos.length ? jogos.slice().reverse().map((j, i) => {
-                const pen = j.ga === j.gb && (j.pa || j.pb) ? ` <small>(pên. ${esc(j.pa)} x ${esc(j.pb)})</small>` : '';
-                const rot = racha ? `Jogo ${jogos.length - i}` : `Rod. ${esc(j.r)}`;
-                return `<div class="jogo"><span class="rod">${rot}</span><span class="nomes">${esc(j.a)} <span class="placar">${esc(j.ga)} x ${esc(j.gb)}</span> ${esc(j.b)}${pen}</span></div>`;
-            }).join('') : '<p class="subtext">Nenhum jogo finalizado ainda.</p>'}</div>`;
-
-            if (arts.length) {
-                h += `<div class="card"><h2>🥇 Artilharia</h2>${arts.slice(0, 10).map((a, i) => `<div class="art"><span>${i + 1}. ${esc(a.nome)}</span><strong>${esc(a.gols)} gol(s)</strong></div>`).join('')}</div>`;
-            }
-
-            if (times.length) {
-                h += `<div class="card"><h2>👥 Times</h2>${times.map(t => `<details><summary>${esc(t.nome)}</summary><ul>${lista(t.jogadores).map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>`).join('')}</div>`;
-            }
-
-            // mantém os "Times" abertos/fechados como o usuário deixou entre as atualizações
-            const abertos = [...document.querySelectorAll('#conteudo details[open] summary')].map(s => s.textContent);
-            h = limpar(h);
-            $('conteudo').innerHTML = h;
-            document.querySelectorAll('#conteudo details').forEach(dt => { if (abertos.includes(dt.querySelector('summary').textContent)) dt.open = true; });
-            if (!primeiraVez) document.querySelectorAll('#conteudo .card').forEach(c => c.classList.add('atualizou'));
-            primeiraVez = false;
-        }
-
-        if (codigo.length !== 8) {
-            $('status-txt').textContent = 'Link inválido';
-            mostrarAviso('Este link não está completo. Peça o link de novo para quem organiza o campeonato.');
-        } else {
-            onValue(ref(db, 'ao_vivo/' + codigo), (snap) => {
-                if (!snap.exists()) {
-                    $('status-txt').textContent = 'Sem transmissão';
-                    mostrarAviso('Este campeonato não está sendo compartilhado agora, ou o organizador encerrou o link.');
-                    return;
-                }
-                desenhar(snap.val());
-            }, () => {
-                $('status-txt').textContent = 'Sem conexão';
-                mostrarAviso('Não foi possível carregar. Confira sua internet — a página tenta de novo sozinha.');
-            });
-        }
-    </script>
+    <script src="js/logica.js?v=3b44cc4433"></script>
+    <script src="js/ui.js?v=3b44cc4433"></script>
+    <script src="js/apito.js?v=3b44cc4433"></script>
+    <script src="js/painel.js?v=3b44cc4433"></script>
+    <script type="module" src="js/ao-vivo.js?v=3b44cc4433"></script>
 </body>
 </html>

@@ -21,17 +21,7 @@ let partidasRachaHistorico = [];
 let placarRacha = { a: 0, b: 0 }; // placar da partida em andamento (modo racha)
 let tipoDesempateRacha = null;
 
-// --- FUNÇÕES DE CONTROLE DO MENU LATERAL (DRAWER) ---
-function toggleDrawer() {
-    const drawer = document.getElementById('side-drawer');
-    const overlay = document.getElementById('drawer-overlay');
-    if (drawer && overlay) {
-        drawer.classList.toggle('open');
-        overlay.classList.toggle('hidden');
-    }
-}
-
-// Aviso rápido no topo (não trava a tela). tipo: 'ok' | 'erro'
+// Aviso rápido perto do menu (não trava a tela). tipo: 'ok' | 'erro'
 function toast(mensagem, tipo = 'ok') {
     const box = document.getElementById('toasts');
     if (!box) return;
@@ -72,8 +62,6 @@ async function fazerLogout() {
     try {
         if (window.firebaseAuth && window.firebaseFns) {
             await window.firebaseFns.signOut(window.firebaseAuth);
-            const d = document.getElementById('side-drawer');
-            if (d && d.classList.contains('open')) toggleDrawer();
         } else {
             console.warn("Módulo de autenticação do Firebase não encontrado.");
         }
@@ -244,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 emailUsuario = user.email || '';
                 const senha = document.getElementById('auth-password');
                 if (senha) senha.value = '';
-                irParaAba('tab-jogadores', true);
+                irParaAba('tab-inicio', true);
                 carregarDadosDoFirebase();
             } else {
                 currentUserUid = null;
@@ -558,6 +546,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mudou) { salvarJogadores(); renderizarPresenca(); }
     }
     function renderizarCardPresenca() {
+        atualizarInicio();
         const off = document.getElementById('presenca-off');
         const on = document.getElementById('presenca-on');
         if (!off || !on) return;
@@ -635,14 +624,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (!editar && !jogadores.length) {
-            mostrarAlerta('Cadastre os jogadores do racha primeiro (aba Jogadores). Quem não estiver no elenco pode entrar pelo link como convidado.', '📲 LISTA DE PRESENÇA');
+            mostrarAlerta('Cadastre os jogadores do racha primeiro (aba Elenco). Quem não estiver no elenco pode entrar pelo link como convidado.', '📲 LISTA DE PRESENÇA');
             return;
         }
         const d = editar ? (presencaDados || {}) : {};
         const times0 = d.times || parseInt(document.getElementById('qtd-times')?.value, 10) || 4;
         const pix0 = (d.pix && d.pix.chave) ? d.pix : (pixPadrao || {});   // última chave usada neste racha
         const linha0 = d.porTime || parseInt(document.getElementById('qtd-por-time')?.value, 10) || 4;
-        const m = abrirModalHtml(`<h2>${editar ? '⚙️ Ajustar lista' : '📲 Nova lista de presença'}</h2>
+        const m = abrirModalHtml(`<h2>${editar ? 'Ajustar lista' : 'Nova lista de presença'}</h2>
             <div class="form-group-row"><label for="pr-times">Quantidade de times</label><input type="number" id="pr-times" min="2" max="8" value="${times0}"></div>
             <div class="form-group-row"><label for="pr-linha">Jogadores de linha por time</label><input type="number" id="pr-linha" min="1" max="12" value="${linha0}"></div>
             <p class="subtext" id="pr-conta" style="margin:2px 0 10px;"></p>
@@ -853,7 +842,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await f.set(refPresenca('respostas/' + idConv), null);
         } catch (e) { console.error('Lista de presença:', e); }
         if (window.Metricas) Metricas.evento('presenca_convidado_add');
-        toast(`${resp.nome} entrou no elenco com 3 estrelas. Ajuste na aba Jogadores.`);
+        toast(`${resp.nome} entrou no elenco com 3 estrelas. Ajuste na aba Elenco.`);
     }
     function configurarPresenca() {
         const $ = id => document.getElementById(id);
@@ -1017,7 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 timeEmCampoB = c.timeEmCampoB ? Logica.normalizarTime(c.timeEmCampoB) : null;
                 filaTimes = comoLista(c.filaTimes).map(Logica.normalizarTime);
                 partidasRachaHistorico = comoLista(c.partidasRachaHistorico).map(normPartida);
-                placarRacha = { a: Number(c.placarRacha && c.placarRacha.a) || 0, b: Number(c.placarRacha && c.placarRacha.b) || 0 };
+                placarRacha = { a: Number(c.placarRacha && c.placarRacha.a) || 0, b: Number(c.placarRacha && c.placarRacha.b) || 0, autores: comoLista(c.placarRacha && c.placarRacha.autores) };
             }
 
             aoVivoCodigo = (base.aoVivo && base.aoVivo.codigo) || null;
@@ -1039,6 +1028,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarElenco();
             renderizarHistorico();
             if (timesSorteados.length > 0) renderizarCampeonato();
+            atualizarInicio();
     }
 
     // --- SISTEMA DE DIÁLOGOS E ALERTAS CUSTOMIZADOS ---
@@ -1150,13 +1140,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // bolinha com as iniciais (cor fixa por nome) — usada nas listas de jogadores
-    function avatarHtml(nome) {
+    // a pessoa aparece como uma camisa com as iniciais; goleiro usa camisa de outra cor
+    function avatarHtml(nome, op) {
         const n = String(nome || '?').trim();
-        const partes = n.split(/\s+/);
-        const ini = ((partes[0] || '?')[0] + (partes.length > 1 ? partes[partes.length - 1][0] : (partes[0][1] || ''))).toUpperCase();
-        let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
-        return `<span class="av" style="background:hsl(${h} 62% 68%)">${escapeHtml(ini)}</span>`;
+        if (!window.UI) return '';
+        const j = op ? null : jogadores.find(x => x.nome === n);
+        return UI.camisa(UI.iniciais(n), op || { goleiro: !!(j && j.isGoleiro) });
     }
 
     function escapeHtml(texto) {
@@ -1173,15 +1162,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tabContents = document.querySelectorAll('.tab-content');
     const tituloTela = document.getElementById('titulo-tela');
-    let abaAtual = 'tab-jogadores';
+    let abaAtual = 'tab-inicio';
     // O placar digitado não pode sumir quando a tela é redesenhada ao trocar de aba
     const IDS_PLACAR = ['gols-a', 'gols-b', 'racha-gols-a', 'racha-gols-b'];
 
-    // Telas: as 5 do menu de baixo + as que ficam "dentro" de outra (data-pai), que mostram o botão voltar
+    // Telas: as 5 do menu + as que ficam "dentro" de outra (data-pai), que mostram o botão voltar.
+    // Ordem do menu: serve para a tela nova entrar do lado certo.
+    const ORDEM_ABAS = ['tab-inicio', 'tab-jogadores', 'tab-sorteio', 'tab-campeonato', 'tab-financeiro', 'tab-mais'];
     function abaRaiz(id) {
         let el = document.getElementById(id), n = 0;
-        while (el && el.dataset && el.dataset.pai && n++ < 5) el = document.getElementById(el.dataset.pai);
+        while (el && el.dataset && el.dataset.pai && !ORDEM_ABAS.includes(el.id) && n++ < 5) el = document.getElementById(el.dataset.pai);
         return el ? el.id : id;
+    }
+    function profundidade(id) {
+        let el = document.getElementById(id), n = 0;
+        while (el && el.dataset && el.dataset.pai && n < 5) { n++; el = document.getElementById(el.dataset.pai); }
+        return n;
+    }
+    // 'frente' (entra da direita), 'volta' (entra da esquerda) ou 'lado'
+    function direcaoTela(de, para) {
+        const a = profundidade(de), b = profundidade(para);
+        if (a !== b) return b > a ? 'frente' : 'volta';
+        const i = ORDEM_ABAS.indexOf(abaRaiz(de)), j = ORDEM_ABAS.indexOf(abaRaiz(para));
+        return i === j || i < 0 || j < 0 ? 'lado' : (j > i ? 'frente' : 'volta');
     }
     // telas só do administrador (e-mail em admin/email, que só ele lê; antes configuracoes/admin_email)
     const TELAS_ADMIN = ['tab-admin', 'tab-caixa', 'tab-metricas'];
@@ -1191,17 +1194,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!alvo) return;
         const btn = document.querySelector(`.tab-btn[data-tab="${abaRaiz(id)}"]`);
         const mudou = id !== abaAtual;
+        if (mudou && document.body && document.body.dataset) document.body.dataset.mov = direcaoTela(abaAtual, id);
 
-        tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        tabBtns.forEach(b => { b.classList.toggle('active', b === btn); if (b.setAttribute) b.setAttribute('aria-current', b === btn ? 'page' : 'false'); });
         tabContents.forEach(c => c.classList.toggle('active', c === alvo));
         if (tituloTela) tituloTela.textContent = titulo || (alvo.dataset && alvo.dataset.title) || (btn ? btn.textContent.trim() : '');
         const temPai = !!(alvo.dataset && alvo.dataset.pai);
-        const bv = document.getElementById('btn-voltar'), bm = document.getElementById('btn-menu');
+        const bv = document.getElementById('btn-voltar');
         if (bv) bv.classList.toggle('hidden', !temPai);
-        if (bm) bm.classList.toggle('hidden', temPai);
         abaAtual = id;
         if (document.body && document.body.dataset) document.body.dataset.aba = id;
 
+        if (id === 'tab-inicio') renderizarInicio();
         if (id === 'tab-sorteio') renderizarPresenca();
         if (id === 'tab-historico') renderizarHistorico();
         if (id === 'tab-ranking') renderizarRanking();
@@ -1225,11 +1229,151 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tabBtns.forEach(btn => btn.addEventListener('click', () => irParaAba(btn.dataset.tab)));
     window.addEventListener('popstate', (e) => {
-        const drawer = document.getElementById('side-drawer');
-        if (drawer && drawer.classList.contains('open')) toggleDrawer();
-        irParaAba((e.state && e.state.aba) || 'tab-jogadores', true);
+        // "voltar" do celular com um painel aberto: fecha o painel e continua na mesma tela
+        if (window.UI && UI.sheetsAbertos().length) { UI.fecharSheet(); history.pushState({ aba: abaAtual }, '', '#' + abaAtual); return; }
+        const solto = document.querySelector('.sheet-dinamico');
+        if (solto && solto.remove) { solto.remove(); history.pushState({ aba: abaAtual }, '', '#' + abaAtual); return; }
+        irParaAba((e.state && e.state.aba) || 'tab-inicio', true);
     });
-    history.replaceState({ aba: 'tab-jogadores' }, '', location.pathname);
+    history.replaceState({ aba: 'tab-inicio' }, '', location.pathname);
+    document.getElementById('btn-conta')?.addEventListener('click', () => irParaAba('tab-mais'));
+    document.getElementById('btn-trocar-racha')?.addEventListener('click', () => irParaAba('tab-rachas'));
+
+    // --- INÍCIO: "o que eu faço agora?" ---
+    // O destaque muda conforme o momento do racha (elenco vazio, lista aberta, times sorteados,
+    // jogo rolando) e o roteiro embaixo mostra em que passo a galera está.
+    const ROTEIRO = [
+        ['lista', 'link', 'Chamar'], ['presenca', 'users', 'Quem veio'], ['sortear', 'shuffle', 'Sortear'],
+        ['jogo', 'pitch', 'Jogar'], ['caixa', 'wallet', 'Acertar']
+    ];
+    // gols somados de todos os campeonatos deste racha: [['Caio', 12], ...]
+    function artilhariaGeral() {
+        const soma = {};
+        historico.forEach(h => Object.entries(h.artilharia || {}).forEach(([n, g]) => {
+            const nome = String(n).replace(/\u2024/g, '.');
+            soma[nome] = (soma[nome] || 0) + (Number(g) || 0);
+        }));
+        return Object.entries(soma).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    }
+    // jogo que está em campo agora: { a, b, ga, gb } ou null
+    function jogoEmCampo() {
+        if (timesSorteados.length < 2) return null;
+        if (modoJogoAtual === 'racha-livre') return timeEmCampoA && timeEmCampoB ? { a: timeEmCampoA, b: timeEmCampoB, ga: placarRacha.a || 0, gb: placarRacha.b || 0 } : null;
+        const p = partidas[partidaAtualIndex] && !partidas[partidaAtualIndex].finalizada ? partidas[partidaAtualIndex] : partidas.find(x => !x.finalizada);
+        return p ? { a: p.timeA, b: p.timeB, ga: p.golsA || 0, gb: p.golsB || 0 } : null;
+    }
+    // cor do colete de um time sorteado (a mesma no sorteio, no placar e na tabela)
+    function corDoTime(t) {
+        if (!window.UI) return null;
+        const i = Math.max(0, timesSorteados.findIndex(x => t && (x.id === t.id || x.nome === t.nome)));
+        return UI.CORES_TIMES[i % UI.CORES_TIMES.length];
+    }
+    function camisaTime(t, classe) { return window.UI ? UI.camisa('', { cor: corDoTime(t), classe }) : ''; }
+
+    function destaqueInicio() {
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
+        const nJog = jogadores.length, pres = jogadores.filter(j => j.presente);
+        const jogo = jogoEmCampo();
+        if (jogo) {
+            const feitos = modoJogoAtual === 'racha-livre' ? partidasRachaHistorico.length : partidas.filter(p => p.finalizada).length;
+            return { passo: 3, html: `<p class="ini-sub">${feitos ? `${feitos} jogo${feitos > 1 ? 's' : ''} encerrado${feitos > 1 ? 's' : ''}` : 'Bola rolando'}</p>
+                <button type="button" class="ini-placar" data-ini="jogo" aria-label="Abrir o jogo">
+                    <span>${camisaTime(jogo.a)}<b>${escapeHtml(jogo.a.nome)}</b></span>
+                    <strong class="placar-num">${jogo.ga}<i>×</i>${jogo.gb}</strong>
+                    <span>${camisaTime(jogo.b)}<b>${escapeHtml(jogo.b.nome)}</b></span>
+                </button>
+                <button type="button" class="btn btn-ouro" data-ini="jogo">${ic('pitch', 'i-sm')}Voltar para o jogo</button>` };
+        }
+        if (!nJog) return { passo: 0, html: `<h2 class="ini-titulo">Monte o seu elenco</h2>
+            <p class="ini-sub">Cadastre quem joga no racha. Dá para colar a lista do grupo de uma vez.</p>
+            <div class="ini-botoes"><button type="button" class="btn btn-ouro" data-ini="colar">${ic('list', 'i-sm')}Colar a lista do grupo</button>
+            <button type="button" class="btn btn-cal" data-ini="novo">Um por um</button></div>` };
+        if (sorteioAtual.length) return { passo: 3, html: `<h2 class="ini-titulo">Times na mão</h2>
+            <div class="ini-times">${sorteioAtual.map((t, i) => `<span>${window.UI ? UI.camisa('', { cor: UI.CORES_TIMES[i % 8] }) : ''}<b>${escapeHtml(t.nome)}</b></span>`).join('')}</div>
+            <div class="ini-botoes"><button type="button" class="btn btn-ouro" data-ini="ver-times">${ic('whistle', 'i-sm')}Ver times e começar</button></div>` };
+        if (presencaCodigo && presencaDados) {
+            const d = presencaDados, r = resumoPresencaAtual(), lim = r.limite || 0;
+            const falta = Math.max(0, lim - r.linhaConfirmados), cheia = lim ? falta === 0 : r.confirmados.length >= 4;
+            const caras = r.confirmados.slice(0, 7);
+            return { passo: cheia ? 2 : 1, html: `<h2 class="ini-titulo">${escapeHtml(d.quando || 'Próximo racha')}</h2>
+                <div class="ini-conta"><strong>${r.linhaConfirmados}</strong><span>${lim ? `de ${lim} na linha` : `confirmado${r.linhaConfirmados === 1 ? '' : 's'}`}${r.vagasGoleiro ? `<br>${r.goleirosConfirmados} de ${r.vagasGoleiro} goleiros` : ''}</span></div>
+                ${lim ? `<div class="ini-barra" role="img" aria-label="${r.linhaConfirmados} de ${lim} vagas"><i style="width:${Math.min(100, Math.round(r.linhaConfirmados / lim * 100))}%"></i></div>` : ''}
+                ${caras.length ? `<div class="ini-caras">${caras.map(c => avatarHtml(c.nome, { goleiro: c.goleiro, classe: 'clara' })).join('')}${r.confirmados.length > 7 ? `<em>+${r.confirmados.length - 7}</em>` : ''}</div>` : ''}
+                <div class="ini-botoes">${cheia ? `<button type="button" class="btn btn-ouro" data-ini="sortear">${ic('shuffle', 'i-sm')}Sortear os times</button>` : `<button type="button" class="btn btn-ouro" data-ini="cobrar">${ic('share', 'i-sm')}Chamar no grupo</button>`}
+                <button type="button" class="btn btn-cal" data-ini="lista">Ver a lista</button></div>` };
+        }
+        return { passo: 0, html: `<h2 class="ini-titulo">Vai ter racha?</h2>
+            <p class="ini-sub">Mande o link no grupo e cada um confirma pelo celular. ${nJog} jogador${nJog > 1 ? 'es' : ''} no elenco.</p>
+            <div class="ini-botoes"><button type="button" class="btn btn-ouro" data-ini="lista">${ic('link', 'i-sm')}Chamar a galera</button>
+            <button type="button" class="btn btn-cal" data-ini="presenca">${pres.length ? `Marcar quem veio (${pres.length})` : 'Marcar na mão'}</button></div>` };
+    }
+    function blocoPlano(ic) {
+        const st = window.Monetizacao ? Monetizacao.status() : null;
+        if (!st) return '';
+        const faixa = (titulo, texto, botao, classe) => `<button type="button" class="ini-plano ${classe || ''}" data-ini="plano">${ic('crown')}<span class="li-txt"><b>${titulo}</b><span>${texto}</span></span><em>${botao}</em></button>`;
+        if (st.origem === 'plano' && st.ate) {
+            const d = Logica.diasPara(st.ate);
+            if (d <= 7) return faixa(d <= 0 ? 'Seu Pro vence hoje' : d === 1 ? 'Falta 1 dia de Pro' : `Faltam ${d} dias de Pro`, 'Renove e os dias que sobraram são somados.', 'Renovar', 'urgente');
+            return '';
+        }
+        if (st.origem === 'teste') return faixa(st.diasTeste === 1 ? 'Falta 1 dia de teste' : `Faltam ${st.diasTeste} dias de teste`, 'Assine para continuar com o caixa e o Pix na lista.', 'Assinar');
+        if (st.venceu) return faixa('Seu Pro venceu', `Acabou em ${new Date(st.venceu).toLocaleDateString('pt-BR')}. Seus dados continuam guardados.`, 'Voltar', 'urgente');
+        return '';
+    }
+    function renderizarInicio() {
+        const box = document.getElementById('conteudo-inicio');
+        if (!box) return;
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
+        box.onclick = cliqueInicio;
+        const hora = new Date().getHours();
+        const ola = hora < 5 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+        const nome = perfil && perfil.apelido ? ', ' + escapeHtml(perfil.apelido) : '';
+        const d = destaqueInicio();
+        const roteiro = ROTEIRO.map(([a, i, t], n) => `<li class="${n < d.passo ? 'feito' : n === d.passo ? 'agora' : ''}"><button type="button" data-ini="${a}"${n === d.passo ? ' aria-current="step"' : ''}><span>${ic(n < d.passo ? 'check' : i)}</span>${t}</button></li>`).join('');
+
+        const ult = historico[0], blocos = [blocoPlano(ic)];
+        if (ult) {
+            const c = Logica.ordenarClassificacao(Object.values(ult.classificacao || {}))[0];
+            const jogos = comoLista(ult.partidas), gols = jogos.reduce((a, p) => a + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0);
+            blocos.push(`<button type="button" class="card ini-campeao" data-ini="campeao" data-id="${escapeHtml(String(ult.id))}">
+                ${window.UI ? UI.camisa('', { cor: { cor: 'var(--ouro)', letra: 'var(--sobre-ouro)' } }) : ''}
+                <span class="li-txt"><span>Último campeão</span><b>${escapeHtml(c ? c.nome : 'Sem campeão')}</b><span>${escapeHtml(String(ult.data || '').slice(0, 5))} · ${jogos.length} jogo${jogos.length === 1 ? '' : 's'} · ${gols} gol${gols === 1 ? '' : 's'}</span></span>${ic('chevron', 'i-sm li-seta')}</button>`);
+        }
+        const art = artilhariaGeral().slice(0, 3);
+        if (art.length) {
+            const ordem = art.length === 3 ? [1, 0, 2] : art.map((x, i) => i);
+            blocos.push(`<div class="card ini-podio"><div class="ini-cab"><h3>Artilheiros do racha</h3><button type="button" class="btn-texto" data-ini="ranking">Ver todos</button></div>
+                <div class="podio">${ordem.map(i => `<div class="p${i + 1}">${avatarHtml(art[i][0])}<b>${escapeHtml(art[i][0].split(' ')[0])}</b><span>${art[i][1]}</span></div>`).join('')}</div></div>`);
+        }
+        const pro = !window.Monetizacao || window.Monetizacao.isPro();
+        const temCaixa = pro && caixa && (Object.keys(caixa.lancamentos || {}).length || (caixa.config && caixa.config.mensalidade));
+        if (temCaixa) {
+            const r = Logica.resumoCaixa(caixa, jogadores, Logica.mesISO()), pct = r.mensalistas.length ? Math.round(r.pagaram / r.mensalistas.length * 100) : 0;
+            blocos.push(`<button type="button" class="card ini-caixa" data-ini="caixa"><span class="li-txt"><span>Saldo do caixa</span><b class="${r.saldo < 0 ? 'neg' : ''}">${Logica.reais(r.saldo)}</b></span>
+                ${r.mensalistas.length ? `<span class="ini-mens"><span>${r.pagaram} de ${r.mensalistas.length} mensalistas pagaram</span><i><i style="width:${pct}%"></i></i></span>` : ''}</button>`);
+        } else if (jogadores.length) {
+            blocos.push(`<button type="button" class="card ini-atalho" data-ini="caixa">${ic('wallet')}<span class="li-txt"><b>Caixa do racha</b><span>Mensalistas, diárias e quem está devendo.</span></span>${ic('chevron', 'i-sm li-seta')}</button>`);
+        }
+        blocos.push(`<a class="card ini-atalho" href="arenas/index.html">${ic('calendar')}<span class="li-txt"><b>Reservar uma quadra</b><span>Horários livres no Cabeção Arenas.</span></span>${ic('chevron', 'i-sm li-seta')}</a>`);
+
+        box.innerHTML = `<div class="ini-hero gramado"><div class="ini-dentro"><p class="ini-ola">${ola}${nome}</p>${d.html}<ol class="roteiro">${roteiro}</ol></div></div><div class="ini-grade">${blocos.join('')}</div>`;
+    }
+    function atualizarInicio() { if (abaAtual === 'tab-inicio') renderizarInicio(); }
+    function cliqueInicio(e) {
+        const b = e.target.closest('[data-ini]');
+        if (!b) return;
+        const a = b.dataset.ini;
+        const ir = { presenca: 'tab-sorteio', jogo: 'tab-campeonato', caixa: 'tab-financeiro', ranking: 'tab-ranking' }[a];
+        if (ir) { irParaAba(ir); return; }
+        if (a === 'colar') { irParaAba('tab-jogadores'); abrirNovoJogador('lista'); }
+        if (a === 'novo') { irParaAba('tab-jogadores'); abrirNovoJogador('um'); }
+        if (a === 'lista') { renderizarCardPresenca(); if (window.UI) UI.abrirSheet('sheet-lista-link'); }
+        if (a === 'cobrar') compartilharPresenca();
+        if (a === 'sortear') irParaAba('tab-sorteio');
+        if (a === 'ver-times') { irParaAba('tab-sorteio'); exibirTimesSorteados(); }
+        if (a === 'plano' && window.Monetizacao) window.Monetizacao.abrirModal();
+        if (a === 'campeao') abrirDetalheHistorico(b.dataset.id);
+    }
 
     // --- 2. CRONÔMETRO COM APITO AUTOMÁTICO ---
     const timerDisplay = document.getElementById('timer-display');
@@ -1503,15 +1647,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<button type="button" class="lista-item" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
-                ${avatarHtml(j.nome)}
-                <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span>
-                    <span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'}</span></span>
-                <span class="li-fim"><span class="nivel">${ic('star', 'i-cheio')}${nivel}</span>${ic('chevron', 'i-sm')}</span>
+        const linha = j => {
+            const n = Number(j.estrelas || 3.0);
+            return `<button type="button" class="jog" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
+                ${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}
+                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="jog-barra" aria-hidden="true"><i style="width:${Math.round(n / 5 * 100)}%"></i></span></span>
+                <span class="nivel" aria-label="Nível ${n.toFixed(1).replace('.', ',')}">${n.toFixed(1).replace('.', ',')}</span>
             </button>`;
-        }).join('') + '</div>';
+        };
+        // goleiros primeiro, depois a linha: é assim que se monta um time
+        const grupo = (titulo, lista) => (lista.length ? `<h3 class="grupo">${titulo} <span>${lista.length}</span></h3><div class="elenco">${lista.map(linha).join('')}</div>` : '');
+        container.innerHTML = grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
     }
     function limparFiltrosElenco() {
         buscaElenco = ''; posicaoElenco = 'todos';
@@ -1566,7 +1712,7 @@ document.addEventListener('DOMContentLoaded', () => {
             jogadores = jogadores.filter(x => x.id != id);
             salvarJogadores();
             renderizarElenco();
-            toast(`${j ? j.nome : 'Jogador'} excluído`);
+            toast(`${j ? j.nome : 'Jogador'} saiu do elenco`);
         }
         return confirmou;
     };
@@ -1685,13 +1831,12 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div class="vazio">${ic('search')}<h3>Ninguém aqui</h3><p>Nenhum jogador com esses filtros.</p></div>`;
             return;
         }
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<div class="item-presenca">
-                <input type="checkbox" class="chk-presenca" id="p-${escapeHtml(String(j.id))}" data-id="${escapeHtml(String(j.id))}" ${j.presente ? 'checked' : ''}>
-                <label for="p-${escapeHtml(String(j.id))}" class="lbl-presenca">${avatarHtml(j.nome)}
-                    <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span><span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'} · <span class="nivel-txt">${ic('star', 'i-cheio')}${nivel}</span></span></span>
-                    <span class="switch" aria-hidden="true"></span></label>
+        // cada pessoa é uma "figurinha": toque para vestir (veio) ou tirar (não veio) a camisa
+        container.innerHTML = '<div class="figurinhas">' + visiveis.map(j => {
+            const id = escapeHtml(String(j.id)), nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
+            return `<div class="figurinha">
+                <input type="checkbox" class="chk-presenca" id="p-${id}" data-id="${id}" ${j.presente ? 'checked' : ''}>
+                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro · ' : ''}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
             </div>`;
         }).join('') + '</div>';
         container.onchange = (e) => {
@@ -1836,55 +1981,55 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Resultado do sorteio (painel): um card por time, nível médio e goleiro em destaque
-    const CORES_TIMES = ['#14b551', '#f6b90c', '#4f8fe0', '#ef6b6b', '#a66be0', '#e08a3c', '#3cc4c4', '#c9cfd3'];
+    // Resultado do sorteio (painel): cada time no seu campinho, com a cor do colete e o nível médio
+    // distribui n jogadores de linha em fileiras, da defesa para o ataque
+    const FILEIRAS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 1, 2], 6: [2, 2, 2], 7: [3, 2, 2], 8: [3, 3, 2], 9: [3, 3, 3], 10: [4, 3, 3] };
+    function fileirasDe(n) {
+        if (FILEIRAS[n]) return FILEIRAS[n];
+        const r = []; let falta = n; while (falta > 0) { r.push(Math.min(4, falta)); falta -= 4; } return r;
+    }
+    function campinho(t, cor) {
+        const gol = t.jogadores.filter(j => j.isGoleiro), linha = t.jogadores.filter(j => !j.isGoleiro);
+        const peca = (j, op) => `<li>${UI.camisa(UI.iniciais(j.nome), op)}<span>${escapeHtml(j.nome)}</span></li>`;
+        let i = 0;
+        const filas = fileirasDe(linha.length).map(n => linha.slice(i, i += n));
+        return `<div class="campinho gramado">${filas.reverse().map(f => `<ul>${f.map(j => peca(j, { cor })).join('')}</ul>`).join('')}
+            <ul class="cp-gol">${gol.length ? gol.map(j => peca(j, { goleiro: true })).join('') : '<li class="cp-sem">Sem goleiro fixo</li>'}</ul></div>`;
+    }
     function exibirTimesSorteados() {
         const container = document.getElementById('times-sorteados-container');
         if (!container) return;
         container.innerHTML = '';
-        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const fmt = v => (Number(v) || 0).toFixed(1).replace('.', ',');
         const medias = sorteioAtual.map(t => t.jogadores.length ? t.somaEstrelas / t.jogadores.length : 0);
         const dif = medias.length ? Math.max(...medias) - Math.min(...medias) : 0;
         const sub = document.getElementById('resultado-sub');
-        if (sub) sub.textContent = `${sorteioAtual.length} times · diferença de nível ${fmt(dif)}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
+        if (sub) sub.textContent = `${dif < 0.05 ? 'Todos no mesmo nível' : `Diferença de nível: ${fmt(dif)}`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
 
         sorteioAtual.forEach((t, i) => {
-            const card = document.createElement('div');
+            const cor = window.UI ? UI.CORES_TIMES[i % UI.CORES_TIMES.length] : { nome: '', cor: '', letra: '' };
+            const card = document.createElement('article');
             card.className = 'time-card';
-            if (card.style && card.style.setProperty) card.style.setProperty('--cor', CORES_TIMES[i % CORES_TIMES.length]);   // cor da camisa no cartão
-            const linhas = t.jogadores.map(j => `<li>
-                    <span class="tc-pos">${j.isGoleiro ? ic('glove', 'i-sm') : ''}</span>
-                    <span class="tc-nome">${escapeHtml(j.nome)}</span>
-                    <span class="tc-nivel">${fmt(j.estrelas || 3)}</span>
-                </li>`).join('');
-            card.innerHTML = `
-                <div class="tc-cab">
-                    <span class="tc-cor" style="background:${CORES_TIMES[i % CORES_TIMES.length]}"></span>
-                    <b>${escapeHtml(t.nome)}</b>
-                    <span class="nivel">${ic('star', 'i-cheio')}${fmt(medias[i])}</span>
-                </div>
-                <ul>${linhas}</ul>
-                ${t.temGoleiro ? '' : '<p class="tc-aviso">Sem goleiro fixo</p>'}`;
+            if (card.style && card.style.setProperty) card.style.setProperty('--ordem', i);
+            card.innerHTML = `<header>${window.UI ? UI.camisa('', { cor }) : ''}<div><b>${escapeHtml(t.nome)}</b><small>${cor.nome}</small></div>
+                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span><i style="width:${Math.round(medias[i] / 5 * 100)}%"></i></span></div></header>
+                ${window.UI ? campinho(t, cor) : `<ul>${t.jogadores.map(j => `<li>${escapeHtml(j.nome)}</li>`).join('')}</ul>`}`;
             container.appendChild(card);
         });
         const res = document.getElementById('resultado-sorteio');
         if (window.UI) UI.abrirSheet('resultado-sorteio'); else if (res) res.classList.remove('hidden');
     }
-
     // ---------- CARA DO RACHA (🎨 Personalizar): nome, escudo e cor ----------
     // Fica em usuarios/<uid>/[rachas/<id>/]visual = { nome, cor, escudo (imagem pequena) }.
     // Aparece no app, no link da lista, no placar ao vivo e nas imagens do WhatsApp.
     let visualRacha = {};
     function aplicarVisual() {
         const c = Logica.corRacha(visualRacha.cor);
-        const raiz = document.documentElement && document.documentElement.style;
-        if (raiz && raiz.setProperty) {
-            raiz.setProperty('--neon', c.a); raiz.setProperty('--verde', c.b);
-            raiz.setProperty('--neon-rgb', Logica.hexParaRgb(c.a)); raiz.setProperty('--verde-rgb', Logica.hexParaRgb(c.b));
-        }
+        const el = document.documentElement, raiz = el && el.style;
+        if (raiz && raiz.setProperty) { raiz.setProperty('--racha-a', c.a); raiz.setProperty('--racha-b', c.b); }
+        if (el && el.toggleAttribute) el.toggleAttribute('data-racha', !!visualRacha.cor && visualRacha.cor !== 'verde');
         const logo = document.querySelector('.app-header .app-logo');
-        if (logo && 'src' in logo) logo.src = visualRacha.escudo || 'img/icon-192.png';
+        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.svg'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
         const sub = document.getElementById('sub-racha');
         if (sub) sub.textContent = visualRacha.nome || nomeRachaAtivo();
     }
@@ -1933,13 +2078,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function abrirPersonalizar() {
         if (!dadosCarregados) return;
-        fecharDrawer();
         const temp = Object.assign({ nome: '', cor: 'verde', escudo: '' }, visualRacha);
         let origem = null;          // imagem escolhida agora (para trocar entre preencher/encaixar)
         let modoLogo = 'encaixar';
         const sugestao = rachaAtivo !== 'principal' ? nomeRachaAtivo() : ((perfil && perfil.apelido) ? 'Racha do ' + perfil.apelido : '');
         const m = abrirModalHtml(`<h2>🎨 Cara do racha</h2>
-            <div class="vis-preview" id="vis-preview"></div>
+            <div class="vis-preview gramado" id="vis-preview"></div>
             <label class="subtext" for="vis-nome" style="display:block;margin-top:12px;">Nome do racha</label>
             <input type="text" id="vis-nome" maxlength="32" placeholder="Ex.: Pelada de Sexta" value="${escapeHtml(temp.nome || sugestao)}">
             <p class="subtext" style="margin:14px 0 6px;">Logo / escudo do racha ${podeVisualPro() ? '' : '<span class="tag-pro">PRO</span>'}</p>
@@ -1963,9 +2107,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const nome = ($m('#vis-nome').value || '').trim() || 'Seu racha';
             const prev = $m('#vis-preview');
             if (prev) {
-                prev.style.background = `linear-gradient(135deg, ${c.b}55, transparent 70%), rgba(0,0,0,.3)`;
-                prev.style.borderColor = c.a + '88';
-                prev.innerHTML = `<img src="${temp.escudo || 'img/icon-192.png'}" alt=""><div><b style="color:${c.a}">${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
+                prev.style.backgroundColor = temp.cor && temp.cor !== 'verde' ? `color-mix(in srgb, ${c.b} 46%, #050f0a)` : '';
+                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.svg'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
             }
             m.querySelectorAll('.vis-cor').forEach(b => b.classList.toggle('on', b.dataset.cor === temp.cor));
             const vm = $m('#vis-modo');
@@ -2258,7 +2401,7 @@ document.addEventListener('DOMContentLoaded', () => {
         listaClass.forEach(c => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${escapeHtml(c.nome)}</td>
+                <td><span class="td-time">${camisaTime(c)}${escapeHtml(c.nome)}</span></td>
                 <td class="pts">${c.p}</td>
                 <td>${c.j}</td>
                 <td>${c.v}</td>
@@ -2271,28 +2414,65 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Placar "− 0 +": troca o <input> por botões de menos/mais. O input continua existindo
-    // (mesmo id) e dispara 'input' a cada toque, então o resto do código não muda.
-    function montarStepperPlacar(input, aoMudar) {
-        if (!input) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'stepper-placar';
-        const menos = document.createElement('button');
-        menos.type = 'button'; menos.className = 'step-btn'; menos.innerHTML = window.UI ? UI.icone('minus') : '−';
-        menos.setAttribute('aria-label', 'Tirar um gol');
-        const mais = document.createElement('button');
-        mais.type = 'button'; mais.className = 'step-btn step-mais'; mais.innerHTML = window.UI ? UI.icone('plus') : '+';
-        mais.setAttribute('aria-label', 'Adicionar um gol');
-        input.parentNode.insertBefore(wrap, input);
-        wrap.append(menos, input, mais);
-        input.readOnly = true; input.inputMode = 'none';
-        const mudar = d => {
-            input.value = Math.max(0, (parseInt(input.value) || 0) + d);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            if (aoMudar) aoMudar(parseInt(input.value) || 0);
+    // ---------- GOLS: um toque em "Gol", um toque em quem fez ----------
+    // Os autores ficam na própria partida ({ lado: 'a'|'b', nome }), aparecem embaixo do time no
+    // placar e somam na artilharia. Tirar um gol desfaz também o gol do último autor daquele lado.
+    function mudarArtilharia(nome, d) {
+        const chave = Logica.chaveSegura(nome), v = (artilharia[chave] || 0) + d;
+        if (v > 0) artilharia[chave] = v; else delete artilharia[chave];
+    }
+    // partida = { golsA, golsB, autores } (tabela) ou o placar do racha livre
+    function ligarGols(partida, times, inputs, aoMudar) {
+        partida.autores = comoLista(partida.autores);
+        const box = document.getElementById('painel-partida-atual');
+        const desenharAutores = () => ['a', 'b'].forEach(l => {
+            const el = document.getElementById('autores-' + l);
+            if (!el) return;
+            const conta = {};
+            partida.autores.filter(x => x.lado === l && x.nome).forEach(x => { conta[x.nome] = (conta[x.nome] || 0) + 1; });
+            el.textContent = Object.entries(conta).map(([n, q]) => n + (q > 1 ? ' ' + q : '')).join(', ');
+        });
+        const mudar = (lado, d, autor) => {
+            const el = inputs[lado], antes = parseInt(el.value, 10) || 0, novo = Math.max(0, antes + d);
+            if (novo === antes) return;
+            el.value = novo;
+            if (d > 0) { partida.autores.push({ lado, nome: autor || '' }); if (autor) mudarArtilharia(autor, 1); }
+            else {
+                const i = partida.autores.map(x => x.lado).lastIndexOf(lado);
+                if (i >= 0) { const [x] = partida.autores.splice(i, 1); if (x.nome) mudarArtilharia(x.nome, -1); }
+            }
+            el.classList.remove('bateu'); void el.offsetWidth; el.classList.add('bateu');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            desenharAutores();
+            aoMudar();
+            renderizarArtilharia();
         };
-        menos.addEventListener('click', () => mudar(-1));
-        mais.addEventListener('click', () => mudar(1));
+        box.querySelectorAll('[data-gol]').forEach(b => b.addEventListener('click', () => escolherArtilheiro(times()[b.dataset.gol], (nome) => { mudar(b.dataset.gol, 1, nome); toast(nome ? `Gol de ${nome}` : 'Gol!'); })));
+        box.querySelectorAll('[data-tirar-gol]').forEach(b => b.addEventListener('click', () => mudar(b.dataset.tirarGol, -1)));
+        desenharAutores();
+    }
+    function escolherArtilheiro(time, aoEscolher) {
+        const cor = corDoTime(time);
+        const m = abrirModalHtml(`<h2>Quem fez o gol?</h2>
+            <p class="dica-painel">${escapeHtml(time.nome)}</p>
+            <div class="figurinhas marcadores">${time.jogadores.map((j, i) => `<button type="button" class="figurinha" data-autor="${i}">${UI.camisa(UI.iniciais(j.nome), j.isGoleiro ? { goleiro: true } : { cor })}<b>${escapeHtml(j.nome)}</b></button>`).join('')}</div>
+            <button type="button" class="btn btn-secondary" data-autor="-1" style="width:100%;margin-top:14px">Gol contra ou não sei quem foi</button>`);
+        m.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-autor]');
+            if (!b) return;
+            const j = time.jogadores[Number(b.dataset.autor)];
+            m.remove();
+            aoEscolher(j ? j.nome : '');
+        });
+    }
+    // os dois times e os números grandes no meio; serve para os dois modos de disputa
+    function htmlPlacar(ta, tb, ga, gb, ids, trocar) {
+        const lado = (l, t) => `<div class="time-placar">${camisaTime(t, 'cm-' + l)}${trocar ? trocar(l) : `<p class="time-nome">${escapeHtml(t.nome)}</p>`}<p class="autores" id="autores-${l}"></p></div>`;
+        const botoes = (l, t) => `<div class="gol-botoes"><button type="button" class="gol-menos" data-tirar-gol="${l}" aria-label="Tirar um gol de ${escapeHtml(t.nome)}">${UI.icone('minus')}</button><button type="button" class="gol-mais" data-gol="${l}" aria-label="Gol de ${escapeHtml(t.nome)}">${UI.icone('ball')}Gol</button></div>`;
+        return `<div class="placar-box">${lado('a', ta)}
+                <div class="placar-num"><input type="number" id="${ids[0]}" value="${ga || 0}" min="0" readonly tabindex="-1" aria-label="Gols do time da esquerda"><span class="placar-x">×</span><input type="number" id="${ids[1]}" value="${gb || 0}" min="0" readonly tabindex="-1" aria-label="Gols do time da direita"></div>
+                ${lado('b', tb)}</div>
+            <div class="gol-linha">${botoes('a', ta)}${botoes('b', tb)}</div>`;
     }
 
     // --- MODO 1: TODOS CONTRA TODOS ---
@@ -2332,32 +2512,20 @@ document.addEventListener('DOMContentLoaded', () => {
             partidas = partidas.concat(novos);
             partidaAtualIndex = partidas.findIndex(x => !x.finalizada);
             salvarCampeonatoAtivo();
-            toast(`${novos[0].turno}º turno começou`);
+            toast(`Começou o ${novos[0].turno}º turno`);
             renderizarCampeonato();
             return;
         }
 
         const p = partidas[partidaAtualIndex];
 
-        const opcoesTimesA = timesSorteados.map(t => `<option value="${t.id}" ${t.id === p.timeA.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
-        const opcoesTimesB = timesSorteados.map(t => `<option value="${t.id}" ${t.id === p.timeB.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
+        const opcoes = (sel) => timesSorteados.map(t => `<option value="${t.id}" ${t.id === sel.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
 
         container.innerHTML = `
             <p class="partida-info">Rodada ${p.rodada}${p.turno > 1 ? ` · ${p.turno}º turno` : ''}</p>
-            <div class="placar-box">
-                <div class="time-placar">
-                    <select id="select-mudar-time-a" aria-label="Time da esquerda">${opcoesTimesA}</select>
-                    <input type="number" id="gols-a" value="${p.golsA || 0}" min="0" aria-label="Gols do time da esquerda">
-                </div>
-                <span class="placar-x">×</span>
-                <div class="time-placar">
-                    <select id="select-mudar-time-b" aria-label="Time da direita">${opcoesTimesB}</select>
-                    <input type="number" id="gols-b" value="${p.golsB || 0}" min="0" aria-label="Gols do time da direita">
-                </div>
-            </div>
-
+            ${htmlPlacar(p.timeA, p.timeB, p.golsA, p.golsB, ['gols-a', 'gols-b'], l => `<select id="select-mudar-time-${l}" aria-label="Time da ${l === 'a' ? 'esquerda' : 'direita'}">${opcoes(l === 'a' ? p.timeA : p.timeB)}</select>`)}
             <div id="box-penaltis" class="penaltis-box hidden">
-                <p class="rotulo">Empate · pênaltis</p>
+                <p>Empate: quem ganhou nos pênaltis?</p>
                 <div class="penaltis-linha">
                     <label id="lbl-pen-a" for="pen-a">${escapeHtml(p.timeA.nome)}</label>
                     <input type="number" id="pen-a" value="0" min="0" inputmode="numeric">
@@ -2366,95 +2534,32 @@ document.addEventListener('DOMContentLoaded', () => {
                     <label id="lbl-pen-b" for="pen-b">${escapeHtml(p.timeB.nome)}</label>
                 </div>
             </div>
-
-            <div class="gol-linha">
-                <select id="select-artilheiro" aria-label="Quem fez o gol"></select>
-                <button type="button" id="btn-add-gol" class="btn btn-secondary">${window.UI ? UI.icone('ball', 'i-sm') : ''}Gol</button>
-            </div>
-
-            <button type="button" id="btn-finalizar-partida" class="btn btn-primary">Encerrar partida</button>
+            <button type="button" id="btn-finalizar-partida" class="btn btn-cal">Encerrar partida</button>
         `;
 
-        const atualizarListaArtilheiros = () => {
-            const selectArt = document.getElementById('select-artilheiro');
-            if (!selectArt) return;
-            const todosJogadores = p.timeA.jogadores.concat(p.timeB.jogadores);
-            selectArt.innerHTML = todosJogadores.map(j => `<option value="${escapeHtml(j.nome)}">${escapeHtml(j.nome)}</option>`).join('');
-            
-            const lblPenA = document.getElementById('lbl-pen-a');
-            const lblPenB = document.getElementById('lbl-pen-b');
-            if (lblPenA) lblPenA.textContent = p.timeA.nome;
-            if (lblPenB) lblPenB.textContent = p.timeB.nome;
-        };
-
-        const selectA = document.getElementById('select-mudar-time-a');
-        const selectB = document.getElementById('select-mudar-time-b');
-
-        if (selectA) {
-            selectA.addEventListener('change', (e) => {
-                const idEscolhido = parseInt(e.target.value);
-                const timeEncontrado = timesSorteados.find(t => t.id === idEscolhido);
-                if (timeEncontrado) {
-                    p.timeA = timeEncontrado;
-                    atualizarListaArtilheiros();
-                    salvarCampeonatoAtivo();
-                }
-            });
-        }
-
-        if (selectB) {
-            selectB.addEventListener('change', (e) => {
-                const idEscolhido = parseInt(e.target.value);
-                const timeEncontrado = timesSorteados.find(t => t.id === idEscolhido);
-                if (timeEncontrado) {
-                    p.timeB = timeEncontrado;
-                    atualizarListaArtilheiros();
-                    salvarCampeonatoAtivo();
-                }
-            });
-        }
-
-        atualizarListaArtilheiros();
+        // trocar os times do confronto: redesenha com as camisas e os nomes certos
+        ['a', 'b'].forEach(l => document.getElementById('select-mudar-time-' + l)?.addEventListener('change', (e) => {
+            const novo = timesSorteados.find(t => t.id === parseInt(e.target.value, 10));
+            if (!novo) return;
+            if (l === 'a') p.timeA = novo; else p.timeB = novo;
+            salvarCampeonatoAtivo();
+            renderizarPartidaAtualTodosContraTodos();
+        }));
 
         const inputA = document.getElementById('gols-a');
         const inputB = document.getElementById('gols-b');
         const boxPenaltis = document.getElementById('box-penaltis');
-
-        const checarEmpate = () => {
-            if (parseInt(inputA.value) === parseInt(inputB.value)) {
-                boxPenaltis.classList.remove('hidden');
-            } else {
-                boxPenaltis.classList.add('hidden');
-            }
-        };
-
-        if (inputA && inputB) {
-            inputA.addEventListener('input', checarEmpate);
-            inputB.addEventListener('input', checarEmpate);
-            // cada gol contado já vai para o estado, é salvo e aparece no link ao vivo
-            const guardar = () => {
-                p.golsA = parseInt(inputA.value) || 0;
-                p.golsB = parseInt(inputB.value) || 0;
-                salvarCampeonatoAtivo();
-            };
-            montarStepperPlacar(inputA, guardar);
-            montarStepperPlacar(inputB, guardar);
-            if (p.golsA || p.golsB) checarEmpate();
-        }
-
-        const btnAddGol = document.getElementById('btn-add-gol');
-        if (btnAddGol) {
-            btnAddGol.addEventListener('click', () => {
-                const selectArtilheiro = document.getElementById('select-artilheiro');
-                if (!selectArtilheiro) return;
-                const nomeArtilheiro = selectArtilheiro.value;
-                const chave = Logica.chaveSegura(nomeArtilheiro);
-                artilharia[chave] = (artilharia[chave] || 0) + 1;
-                salvarCampeonatoAtivo();
-                renderizarArtilharia();
-                toast(`Gol de ${nomeArtilheiro}`);
-            });
-        }
+        const checarEmpate = () => boxPenaltis.classList.toggle('hidden', !(parseInt(inputA.value, 10) === parseInt(inputB.value, 10) && (parseInt(inputA.value, 10) > 0 || pediuEncerrar)));
+        let pediuEncerrar = false;   // 0 × 0 só pede pênaltis quando toca em encerrar
+        inputA.addEventListener('input', checarEmpate);
+        inputB.addEventListener('input', checarEmpate);
+        // cada gol já vai para o estado, é salvo e aparece no link ao vivo
+        ligarGols(p, () => ({ a: p.timeA, b: p.timeB }), { a: inputA, b: inputB }, () => {
+            p.golsA = parseInt(inputA.value, 10) || 0;
+            p.golsB = parseInt(inputB.value, 10) || 0;
+            salvarCampeonatoAtivo();
+        });
+        checarEmpate();
 
         const btnFinPartida = document.getElementById('btn-finalizar-partida');
         if (btnFinPartida) {
@@ -2474,7 +2579,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     pA = elPenA ? (parseInt(elPenA.value) || 0) : 0;
                     pB = elPenB ? (parseInt(elPenB.value) || 0) : 0;
                     if (pA === pB) {
-                        toast('Empate: defina o vencedor nos pênaltis.', 'erro');
+                        pediuEncerrar = true; checarEmpate();
+                        toast('Empate: marque o placar dos pênaltis.', 'erro');
                         return;
                     }
                 }
@@ -2505,86 +2611,37 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const filaHtml = filaTimes.length > 0
-            ? filaTimes.map(t => `<li>${escapeHtml(t.nome)}</li>`).join('')
-            : '<li class="fila-vazia">Ninguém esperando</li>';
-
         container.innerHTML = `
-            <div class="placar-box">
-                <div class="time-placar">
-                    <p class="time-nome">${escapeHtml(timeEmCampoA.nome)}</p>
-                    <input type="number" id="racha-gols-a" value="${placarRacha.a || 0}" min="0" aria-label="Gols de ${escapeHtml(timeEmCampoA.nome)}">
-                </div>
-                <span class="placar-x">×</span>
-                <div class="time-placar">
-                    <p class="time-nome">${escapeHtml(timeEmCampoB.nome)}</p>
-                    <input type="number" id="racha-gols-b" value="${placarRacha.b || 0}" min="0" aria-label="Gols de ${escapeHtml(timeEmCampoB.nome)}">
-                </div>
-            </div>
-
+            ${htmlPlacar(timeEmCampoA, timeEmCampoB, placarRacha.a, placarRacha.b, ['racha-gols-a', 'racha-gols-b'])}
             <div id="box-desempate-racha" class="penaltis-box hidden">
-                <p class="rotulo">Empate · quem continua em campo?</p>
+                <p>Empate: quem continua em campo?</p>
                 <div class="dois-botoes">
-                    <button type="button" id="btn-empate-sai-a" class="btn btn-secondary">${escapeHtml(timeEmCampoA.nome)}</button>
-                    <button type="button" id="btn-empate-sai-b" class="btn btn-secondary">${escapeHtml(timeEmCampoB.nome)}</button>
+                    <button type="button" id="btn-empate-sai-a" class="btn btn-cal">${escapeHtml(timeEmCampoA.nome)}</button>
+                    <button type="button" id="btn-empate-sai-b" class="btn btn-cal">${escapeHtml(timeEmCampoB.nome)}</button>
                 </div>
             </div>
-
-            <div class="gol-linha">
-                <select id="select-artilheiro-racha" aria-label="Quem fez o gol"></select>
-                <button type="button" id="btn-add-gol-racha" class="btn btn-secondary">${window.UI ? UI.icone('ball', 'i-sm') : ''}Gol</button>
-            </div>
-
-            <button type="button" id="btn-finalizar-racha" class="btn btn-primary">Encerrar partida e chamar o próximo</button>
-
-            <div class="fila">
-                <p class="rotulo">Próximos na fila</p>
-                <ol>${filaHtml}</ol>
-            </div>
+            <button type="button" id="btn-finalizar-racha" class="btn btn-cal">Encerrar e chamar o próximo</button>
+            <div class="fila"><p>${filaTimes.length ? 'Próximos' : 'Ninguém esperando'}</p>
+                <ol>${filaTimes.map(t => `<li>${camisaTime(t)}${escapeHtml(t.nome)}</li>`).join('')}</ol></div>
         `;
-
-        const selectArt = document.getElementById('select-artilheiro-racha');
-        if (selectArt) {
-            const todosJ = timeEmCampoA.jogadores.concat(timeEmCampoB.jogadores);
-            selectArt.innerHTML = todosJ.map(j => `<option value="${escapeHtml(j.nome)}">${escapeHtml(j.nome)}</option>`).join('');
-        }
-
-        const btnAddGolRacha = document.getElementById('btn-add-gol-racha');
-        if (btnAddGolRacha) {
-            btnAddGolRacha.addEventListener('click', () => {
-                if (!selectArt) return;
-                const nomeArt = selectArt.value;
-                const chave = Logica.chaveSegura(nomeArt);
-                artilharia[chave] = (artilharia[chave] || 0) + 1;
-                salvarCampeonatoAtivo();
-                renderizarArtilharia();
-            });
-        }
 
         const inputA = document.getElementById('racha-gols-a');
         const inputB = document.getElementById('racha-gols-b');
         const boxDesempate = document.getElementById('box-desempate-racha');
-
+        let pediuEncerrar = false;
         const checarEmpateRacha = () => {
-            if (parseInt(inputA.value) === parseInt(inputB.value)) {
-                boxDesempate.classList.remove('hidden');
-            } else {
-                boxDesempate.classList.add('hidden');
-                tipoDesempateRacha = null;
-            }
+            const a = parseInt(inputA.value, 10) || 0, b = parseInt(inputB.value, 10) || 0;
+            boxDesempate.classList.toggle('hidden', !(a === b && (a > 0 || pediuEncerrar)));
+            if (a !== b) tipoDesempateRacha = null;
         };
-
-        if (inputA && inputB) {
-            inputA.addEventListener('input', checarEmpateRacha);
-            inputB.addEventListener('input', checarEmpateRacha);
-            const guardarRacha = () => {
-                placarRacha = { a: parseInt(inputA.value) || 0, b: parseInt(inputB.value) || 0 };
-                salvarCampeonatoAtivo();
-            };
-            montarStepperPlacar(inputA, guardarRacha);
-            montarStepperPlacar(inputB, guardarRacha);
-            if (placarRacha.a || placarRacha.b) checarEmpateRacha();
-        }
+        inputA.addEventListener('input', checarEmpateRacha);
+        inputB.addEventListener('input', checarEmpateRacha);
+        ligarGols(placarRacha, () => ({ a: timeEmCampoA, b: timeEmCampoB }), { a: inputA, b: inputB }, () => {
+            placarRacha.a = parseInt(inputA.value, 10) || 0;
+            placarRacha.b = parseInt(inputB.value, 10) || 0;
+            salvarCampeonatoAtivo();
+        });
+        checarEmpateRacha();
 
         document.getElementById('btn-empate-sai-a')?.addEventListener('click', () => {
             tipoDesempateRacha = 'A';
@@ -2615,6 +2672,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     perdedor = timeEmCampoA;
                 } else {
                     if (!tipoDesempateRacha) {
+                        pediuEncerrar = true; checarEmpateRacha();
                         toast('Empate: escolha quem continua em campo.', 'erro');
                         return;
                     }
@@ -2637,7 +2695,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     timeB: timeEmCampoB,
                     golsA: gA,
                     golsB: gB,
-                    vencedor: vencedor.nome
+                    vencedor: vencedor.nome,
+                    autores: comoLista(placarRacha.autores)
                 });
 
                 // Atualiza a fila
@@ -2678,7 +2737,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="jogo-a ${p.golsA > p.golsB || (p.golsA === p.golsB && p.penaltisA > p.penaltisB) ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                     <span class="jogo-meio"><span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>${pen}</span>
                     <span class="jogo-b ${p.golsB > p.golsA || (p.golsA === p.golsB && p.penaltisB > p.penaltisA) ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>
-                    <button type="button" class="btn-corrigir" data-corrigir="${p.idPartida}" aria-label="Corrigir placar">${window.UI ? UI.icone('edit', 'i-sm') : 'Editar'}</button>
+                    <button type="button" class="btn-corrigir" data-corrigir="${p.idPartida}" aria-label="Corrigir placar">${window.UI ? UI.icone('edit', 'i-sm') : 'Editar'}</button>${htmlAutores(p)}
                 </div>`;
         }).join('');
     }
@@ -2697,7 +2756,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="jogo-rod">J${p.idPartida}</span>
                 <span class="jogo-a ${p.vencedor === p.timeA.nome ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                 <span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>
-                <span class="jogo-b ${p.vencedor === p.timeB.nome ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>
+                <span class="jogo-b ${p.vencedor === p.timeB.nome ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>${htmlAutores(p)}
             </div>`).join('');
     }
 
@@ -2711,9 +2770,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const timeDe = n => timesSorteados.find(t => t.jogadores.some(j => j.nome === n));
         container.innerHTML = lista.map(([nome, gols], i) => {
-            const n = String(nome).replace(/\u2024/g, '.');
-            return `<div class="art-linha"><span class="art-pos">${i + 1}</span>${avatarHtml(n)}<span class="art-nome">${escapeHtml(n)}</span><strong class="art-gols">${gols}</strong></div>`;
+            const n = String(nome).replace(/\u2024/g, '.'), t = timeDe(n);
+            return `<div class="art-linha"><span class="art-pos">${i + 1}</span>${avatarHtml(n, t ? { cor: corDoTime(t) } : null)}<span class="art-nome">${escapeHtml(n)}</span><strong class="art-gols">${gols}</strong></div>`;
         }).join('');
     }
 
@@ -2765,6 +2825,7 @@ document.addEventListener('DOMContentLoaded', () => {
             limparCampeonatoAtivo();
 
             // Reseta variáveis locais
+            sorteioAtual = [];
             timesSorteados = [];
             partidas = [];
             partidasRachaHistorico = [];
@@ -2802,10 +2863,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(m);
         return m;
     }
-    function fecharDrawer() {
-        const d = document.getElementById('side-drawer');
-        if (d && d.classList.contains('open')) toggleDrawer();
-    }
     // Telas que não têm botão no menu de baixo (detalhe do histórico, caixa do suporte)
     function irParaTelaExtra(id, titulo) { irParaAba(id, false, titulo); }
 
@@ -2831,19 +2888,25 @@ document.addEventListener('DOMContentLoaded', () => {
         if ($('mais-email')) $('mais-email').textContent = emailUsuario || '';
         if ($('mais-versao')) $('mais-versao').textContent = typeof VERSAO_ATUAL_APP !== 'undefined' ? VERSAO_ATUAL_APP : '';
         const st = window.Monetizacao ? window.Monetizacao.status() : null;
-        if ($('mais-plano')) $('mais-plano').textContent = !st ? '' : st.origem === 'plano' ? 'Pro' + (st.ate ? ' até ' + new Date(st.ate).toLocaleDateString('pt-BR') : '')
-            : st.origem === 'teste' ? `Teste grátis · ${st.diasTeste} dia${st.diasTeste > 1 ? 's' : ''}` : 'Plano grátis';
+        if ($('mais-apelido')) $('mais-apelido').textContent = (perfil && perfil.apelido) || 'Definir apelido';
+        const selo = $('mais-plano');
+        if (selo) {
+            const pago = st && st.origem === 'plano', teste = st && st.origem === 'teste';
+            selo.textContent = pago ? 'Pro' : teste ? 'Pro em teste' : 'Plano grátis';
+            selo.className = 'selo' + (pago || teste ? ' ouro' : '');
+            const falta = pago && st.ate ? Logica.diasPara(st.ate) : null;
+            if ($('mais-plano-sub')) $('mais-plano-sub').textContent = pago
+                ? (st.ate ? `Pro até ${new Date(st.ate).toLocaleDateString('pt-BR')} · ${falta <= 0 ? 'vence hoje' : falta === 1 ? 'falta 1 dia' : `faltam ${falta} dias`}` : 'Pro sem prazo')
+                : teste ? `Teste grátis · ${st.diasTeste === 1 ? 'falta 1 dia' : `faltam ${st.diasTeste} dias`}` : 'Pix na lista, caixa, escudo e cor';
+        }
     }
     (function ligarNavegacao() {
         const $ = id => document.getElementById(id);
-        $('btn-menu')?.addEventListener('click', () => toggleDrawer());
-        $('btn-fechar-menu')?.addEventListener('click', () => toggleDrawer());
-        $('drawer-overlay')?.addEventListener('click', () => toggleDrawer());
         $('btn-voltar')?.addEventListener('click', () => {
             const alvo = $(abaAtual);
             const pai = alvo && alvo.dataset ? alvo.dataset.pai : '';
             if (history.state && history.state.aba && history.length > 1) history.back();
-            else irParaAba(pai || 'tab-mais');
+            else irParaAba(pai || 'tab-inicio');
         });
         $('tab-mais')?.addEventListener('click', (e) => {
             const ir = e.target.closest('[data-ir]');
@@ -2874,7 +2937,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const ativo = String(r.id) === String(rachaAtivo);
             const info = ativo ? { j: jogadores.length, h: historico.length } : (resumoRachas[r.id] || { j: 0, h: 0 });
             return `<button type="button" class="racha-item${ativo ? ' on' : ''}" data-racha="${escapeHtml(String(r.id))}">
-                <span class="racha-ic">${window.UI ? UI.icone("ball") : ""}</span>
+                ${window.UI ? UI.camisa(UI.iniciais(r.nome), { classe: 'racha-ic' }) : ''}
                 <span class="racha-txt"><b>${escapeHtml(r.nome)}</b><small>${info.j} jogadores · ${info.h} campeonatos</small></span>
                 ${ativo ? '<span class="racha-tag">Ativo</span>' : ''}
             </button>`;
@@ -2882,18 +2945,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function trocarRacha(id) {
         id = String(id);
-        if (id === String(rachaAtivo) || !dadosCarregados) { fecharDrawer(); return; }
+        if (id === String(rachaAtivo) || !dadosCarregados) { irParaAba('tab-inicio'); return; }
         gravar('rachaAtivo', id, true);      // lembra o racha escolhido para a próxima vez
         rachaAtivo = id; rachaEscolhida = true;
         limparEstadoLocal(true);
-        fecharDrawer();
-        irParaAba('tab-jogadores', true);
+        irParaAba('tab-inicio');
         carregarDadosDoFirebase();
         toast('Racha: ' + nomeRachaAtivo());
     }
     function abrirNovoRacha() {
         if (!dadosCarregados) return;
-        fecharDrawer();
         const m = abrirModalHtml(`<h2>Novo perfil de racha</h2>
             <input type="text" id="in-novo-racha" maxlength="30" placeholder="Ex.: Pelada de Sexta">
             <p class="subtext" style="margin-top:8px;">Os jogadores do racha atual (${jogadores.length}) serão copiados, desativados, para o novo perfil.</p>
@@ -2959,7 +3020,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { /* regras antigas ainda publicadas: tenta de novo na próxima vez */ }
     }
     function abrirSuporte() {
-        fecharDrawer();
         const m = abrirModalHtml(`<h2>💬 Falar com o suporte</h2>
             <textarea id="tx-suporte" rows="4" maxlength="800" placeholder="Conte o problema ou a sugestão..."></textarea>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="env-suporte">Enviar mensagem</button><button type="button" class="btn btn-secondary" id="cancela-suporte">Cancelar</button></div>`);
@@ -2994,7 +3054,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function abrirCaixa() {
         if (!souAdmin) return;
-        fecharDrawer();
         irParaTelaExtra('tab-caixa', 'Caixa do suporte');
         carregarCaixa();
     }
@@ -3076,7 +3135,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function abrirMetricas() {
         if (!souAdmin) return;
-        fecharDrawer();
         irParaTelaExtra('tab-metricas', 'Métricas');
         carregarMetricas();
     }
@@ -3343,17 +3401,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const pro = !window.Monetizacao || window.Monetizacao.isPro();
         if (!pro) {
             const st = window.Monetizacao ? window.Monetizacao.status() : {};
-            box.innerHTML = `<div class="card caixa-bloqueado">
-                <div class="caixa-cadeado">${ic('wallet')}</div>
-                <h2 style="justify-content:center;">Caixa do racha</h2>
-                <p class="subtext" style="text-align:center;">Chega de caderninho e de "quem não pagou?" no grupo.</p>
+            box.innerHTML = `<div class="caixa-topo gramado bloqueado">
+                    <small>Caixa do racha</small><h2>Quem pagou, quem deve e quanto sobrou</h2>
+                    <p>Chega de caderninho e de "quem não pagou?" no grupo.</p>
+                </div><div class="card">
                 <ul class="pro-beneficios">
                     <li>${ic('calendar', 'i-sm')}<span><strong>Mensalistas</strong>: quem pagou e quem está devendo no mês</span></li>
                     <li>${ic('share', 'i-sm')}<span><strong>Cobrança pronta</strong> no WhatsApp, para um ou para o grupo</span></li>
                     <li>${ic('users', 'i-sm')}<span><strong>Diárias</strong> puxadas da lista de presença com um toque</span></li>
                     <li>${ic('wallet', 'i-sm')}<span>Gastos com quadra e bola, e o <strong>saldo do caixa</strong></span></li>
                 </ul>
-                <button class="btn btn-primary" data-cx="pro">${st.testeUsado ? 'Liberar com o Pro' : 'Testar 7 dias grátis'}</button>
+                <button type="button" class="btn btn-ouro" data-cx="pro" style="width:100%;margin-top:18px">${st.testeUsado ? 'Liberar com o Pro' : 'Testar 7 dias grátis'}</button>
             </div>`;
             return;
         }
@@ -3380,42 +3438,41 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const pct = r.mensalistas.length ? Math.round(r.pagaram / r.mensalistas.length * 100) : 0;
         box.innerHTML = `
-            <div class="card caixa-topo">
+            <div class="caixa-topo gramado">
                 <div class="mes-nav">
                     <button type="button" data-cx="mes-ant" aria-label="Mês anterior">${ic('back')}</button>
                     <b>${nomeM.charAt(0).toUpperCase() + nomeM.slice(1)}</b>
                     <button type="button" data-cx="mes-prox" aria-label="Próximo mês">${ic('chevron')}</button>
                 </div>
-                <div class="caixa-saldo"><small>Saldo do caixa</small><strong class="${r.saldo < 0 ? 'neg' : ''}">${R(r.saldo)}</strong></div>
-                <div class="caixa-tiles">
-                    <div><span>Entrou no mês</span><b class="pos">${R(r.entradasMes)}</b></div>
-                    <div><span>Saiu no mês</span><b class="neg">${R(r.saidasMes)}</b></div>
-                    <div><span>A receber</span><b>${R(r.aReceber)}</b></div>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-success" data-cx="entrada">${ic('plus', 'i-sm')}Entrada</button>
-                    <button type="button" class="btn btn-secondary" data-cx="saida">${ic('minus', 'i-sm')}Saída</button>
+                <div class="caixa-saldo"><small>Saldo do caixa</small><strong>${R(r.saldo)}</strong></div>
+                <dl class="caixa-tiles">
+                    <div><dt>Entrou no mês</dt><dd>${R(r.entradasMes)}</dd></div>
+                    <div><dt>Saiu no mês</dt><dd>${R(r.saidasMes)}</dd></div>
+                    <div><dt>A receber</dt><dd>${R(r.aReceber)}</dd></div>
+                </dl>
+                <div class="dois-botoes">
+                    <button type="button" class="btn btn-ouro" data-cx="entrada">${ic('plus', 'i-sm')}Entrada</button>
+                    <button type="button" class="btn btn-cal" data-cx="saida">${ic('minus', 'i-sm')}Saída</button>
                 </div>
             </div>
 
-            <div class="card">
-                <h2>Mensalistas</h2>
-                <p class="subtext" style="margin-bottom:8px;">${cfg.mensalidade ? `${R(cfg.mensalidade)} por mês · vence dia ${cfg.vencimento || 10}` : 'Defina o valor da mensalidade.'}
-                    <button type="button" class="btn-texto" data-cx="config">Valores</button></p>
+            <div class="caixa-grade"><div class="card">
+                <div class="ini-cab"><div><h2>Mensalistas</h2><p class="subtext">${cfg.mensalidade ? `${R(cfg.mensalidade)} por mês, vence dia ${cfg.vencimento || 10}` : 'Defina o valor da mensalidade.'}</p></div>
+                    <button type="button" class="btn-texto" data-cx="config">Valores</button></div>
                 ${r.mensalistas.length ? `
                     <div class="cx-progresso"><span><b>${r.pagaram}</b> de ${r.mensalistas.length} pagaram</span><span>${R(r.previsto - r.aReceber)} de ${R(r.previsto)}</span></div>
                     <div class="barra-cx"><div style="width:${pct}%"></div></div>
                     ${r.mensalistas.map(linhaMensalista).join('')}
-                    ${r.devedores.length ? `<button type="button" class="btn btn-primary" data-cx="cobrar-grupo" style="margin-top:12px;">${ic('share', 'i-sm')}Lembrar o grupo (${r.devedores.length} pendente${r.devedores.length === 1 ? '' : 's'})</button>` : `<p class="cx-tudo-pago">${ic('check', 'i-sm')} Todo mundo pagou este mês</p>`}
+                    ${r.devedores.length ? `<button type="button" class="btn btn-primary" data-cx="cobrar-grupo" style="width:100%;margin-top:14px">${ic('share', 'i-sm')}Lembrar o grupo (${r.devedores.length} pendente${r.devedores.length === 1 ? '' : 's'})</button>` : `<p class="cx-tudo-pago">${ic('check', 'i-sm')} Todo mundo pagou este mês</p>`}
                 ` : '<p class="subtext">Escolha quem paga por mês. O app mostra quem pagou, quem deve e monta a cobrança.</p>'}
-                <button type="button" class="btn btn-secondary" data-cx="mensalistas" style="margin-top:8px;">Escolher mensalistas</button>
+                <button type="button" class="btn btn-secondary" data-cx="mensalistas" style="width:100%;margin-top:8px">Escolher mensalistas</button>
             </div>
 
             <div class="card">
                 <h2>Lançamentos</h2>
-                ${presencaCodigo ? `<button type="button" class="btn btn-secondary" data-cx="puxar-lista" style="margin-bottom:10px;">Puxar diárias pagas da lista</button>` : ''}
+                ${presencaCodigo ? `<button type="button" class="btn btn-secondary" data-cx="puxar-lista" style="width:100%;margin:4px 0 10px">Puxar diárias pagas da lista</button>` : ''}
                 ${r.lancamentos.length ? r.lancamentos.map(linhaLanc).join('') : `<p class="subtext">Nenhum lançamento em ${nomeM}.</p>`}
-            </div>`;
+            </div></div>`;
     }
     function abrirLancamento(tipo) {
         const r = Logica.resumoCaixa(caixa, jogadores, caixaMes);
@@ -3462,7 +3519,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function abrirValoresCaixa() {
         const cfg = Object.assign({ mensalidade: '', diaria: '', vencimento: 10 }, caixa.config || {});
-        const m = abrirModalHtml(`<h2>⚙️ Valores do caixa</h2>
+        const m = abrirModalHtml(`<h2>Valores do caixa</h2>
             <div class="form-group-row"><label for="cx-mens">Mensalidade (R$)</label><input type="text" id="cx-mens" min="0" inputmode="decimal" value="${cfg.mensalidade || ''}" placeholder="50"></div>
             <div class="form-group-row"><label for="cx-dia">Diária (R$)</label><input type="text" id="cx-dia" min="0" inputmode="decimal" value="${cfg.diaria || ''}" placeholder="15"></div>
             <div class="form-group-row"><label for="cx-venc">Vence todo dia</label><input type="number" id="cx-venc" min="1" max="31" value="${cfg.vencimento || 10}"></div>
@@ -3475,13 +3532,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
     function abrirMensalistas() {
-        if (!jogadores.length) { mostrarAlerta('Cadastre os jogadores primeiro (aba Jogadores).', '👥 MENSALISTAS'); return; }
+        if (!jogadores.length) { mostrarAlerta('Cadastre os jogadores primeiro (aba Elenco).', '👥 MENSALISTAS'); return; }
         const marcados = Object.assign({}, caixa.mensalistas || {});
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const lista = jogadores.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-        const m = abrirModalHtml(`<h2>👥 Quem é mensalista?</h2>
+        const m = abrirModalHtml(`<h2>Quem é mensalista?</h2>
             <p class="subtext">Mensalista paga por mês. Quem não está marcado paga diária.</p>
-            <div class="cx-escolha">${lista.map(j => `<label class="item-presenca"><input type="checkbox" class="chk-presenca" data-mens="${escapeHtml(String(j.id))}" ${marcados[String(j.id)] ? 'checked' : ''}>
-                <span class="lbl-presenca">${avatarHtml(j.nome)}<span class="nm">${escapeHtml(j.nome)}</span><span class="switch"></span></span></label>`).join('')}</div>
+            <div class="figurinhas">${lista.map(j => `<div class="figurinha"><input type="checkbox" class="chk-presenca" id="cm-${escapeHtml(String(j.id))}" data-mens="${escapeHtml(String(j.id))}" ${marcados[String(j.id)] ? 'checked' : ''}>
+                <label for="cm-${escapeHtml(String(j.id))}">${avatarHtml(j.nome)}<b>${escapeHtml(j.nome)}</b><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label></div>`).join('')}</div>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="cx-ok">Salvar</button><button type="button" class="btn btn-secondary" id="cx-cancelar">Cancelar</button></div>`);
         m.querySelector('#cx-cancelar').onclick = () => m.remove();
         m.querySelector('#cx-ok').onclick = () => {
@@ -3499,7 +3557,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const mens = caixa.mensalistas || {};
         const jaLancados = new Set(Object.values(caixa.lancamentos || {}).map(l => l && l.origem).filter(Boolean));
         const valor = Number(presencaDados.pix && presencaDados.pix.valor) || Number(caixa.config && caixa.config.diaria) || 0;
-        if (!valor) { toast('Defina o valor da diária em ⚙️ Valores (ou o valor do Pix na lista).', 'erro'); abrirValoresCaixa(); return; }
+        if (!valor) { toast('Defina o valor da diária em Valores (ou o valor do Pix na lista).', 'erro'); abrirValoresCaixa(); return; }
         let n = 0;
         r.confirmados.filter(c => c.pago && !mens[c.id]).forEach(c => {
             const origem = 'lista:' + presencaCodigo + ':' + c.id;
@@ -3568,6 +3626,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // quem fez os gols da partida: "Caio 2, Duda" de cada lado (só partidas com autor marcado)
+    function htmlAutores(p) {
+        const lado = l => {
+            const c = {};
+            comoLista(p.autores).filter(x => x.lado === l && x.nome).forEach(x => { c[x.nome] = (c[x.nome] || 0) + 1; });
+            return Object.entries(c).map(([n, q]) => escapeHtml(n) + (q > 1 ? ' ' + q : '')).join(', ');
+        };
+        const a = lado('a'), b = lado('b');
+        return a || b ? `<span class="jogo-autores"><span>${a}</span><span>${b}</span></span>` : '';
+    }
+
     // ---------- HISTÓRICO: tela do campeonato ----------
     function abrirDetalheHistorico(id) {
         const h = historico.find(x => String(x.id) === String(id));
@@ -3585,19 +3654,22 @@ document.addEventListener('DOMContentLoaded', () => {
             return `<div class="jogo-linha"><span class="jogo-rod">${rot}</span>
                 <span class="jogo-a ${venceA ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                 <span class="jogo-meio"><span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>${pen}</span>
-                <span class="jogo-b ${venceB ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span><span></span></div>`;
+                <span class="jogo-b ${venceB ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>${htmlAutores(p)}</div>`;
         };
         const el = document.getElementById('conteudo-hist-detalhe');
         if (!el) return;
         const campeao = cl[0] ? cl[0].nome : '—';
+        const timeCampeao = comoLista(h.times).find(t => t && t.nome === campeao);
+        const elencoCampeao = timeCampeao ? comoLista(timeCampeao.jogadores).map(j => j.nome).join(', ') : '';
         const totalGols = jogos.reduce((a, p) => a + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0);
         el.innerHTML = `
-            <div class="card campeao-card">
-                <span class="campeao-ic">${ic('trophy')}</span>
-                <div class="campeao-txt"><span class="rotulo">Campeão</span><b>${escapeHtml(campeao)}</b>
-                    <span class="tela-sub">${escapeHtml(h.data || '')} · ${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'} · ${jogos.length} jogos · ${totalGols} gols</span></div>
+            <div class="campeao gramado">
+                ${window.UI ? UI.camisa('1', { cor: { cor: 'var(--ouro)', letra: 'var(--sobre-ouro)' } }) : ''}
+                <p>Campeão</p><h2>${escapeHtml(campeao)}</h2>
+                ${elencoCampeao ? `<p class="campeao-elenco">${escapeHtml(elencoCampeao)}</p>` : ''}
+                <dl><div><dt>Jogos</dt><dd>${jogos.length}</dd></div><div><dt>Gols</dt><dd>${totalGols}</dd></div><div><dt>Média</dt><dd>${jogos.length ? (totalGols / jogos.length).toFixed(1).replace('.', ',') : '0'}</dd></div></dl>
             </div>
-            <div class="dois-botoes" style="margin-top:0;">
+            <div class="dois-botoes">
                 <button type="button" class="btn btn-primary" id="btn-resumo-imagem">${ic('image', 'i-sm')}Enviar resumo</button>
                 <button type="button" class="btn btn-secondary" id="btn-resumo-texto">${ic('copy', 'i-sm')}Copiar texto</button>
             </div>
@@ -3626,13 +3698,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const p = partidas.find(x => x.idPartida === idPartida);
         if (!p) return;
         let a = p.golsA || 0, b = p.golsB || 0, pa = p.penaltisA || 0, pb = p.penaltisB || 0;
-        const m = abrirModalHtml('');
-        const box = m.querySelector('.modal-content');
-        const stp = (k, v) => `<div class="corrige-stp"><button type="button" class="step-btn" data-sp="${k}:-1">−</button><strong>${v}</strong><button type="button" class="step-btn step-mais" data-sp="${k}:1">+</button></div>`;
+        const m = abrirModalHtml('<div class="corrige"></div>');
+        const box = m.querySelector('.corrige');
+        const stp = (k, v) => `<div class="corrige-stp"><button type="button" class="step-btn" data-sp="${k}:-1" aria-label="Menos">${UI.icone('minus')}</button><strong class="placar-num">${v}</strong><button type="button" class="step-btn" data-sp="${k}:1" aria-label="Mais">${UI.icone('plus')}</button></div>`;
         const desenhar = () => {
-            box.innerHTML = `<h2>Corrigir placar</h2>
+            box.innerHTML = `<div class="sheet-cab"><h2>Corrigir placar</h2></div>
                 <div class="corrige-linha"><div class="corrige-time"><span>${escapeHtml(p.timeA.nome)}</span>${stp('a', a)}</div><div class="corrige-time"><span>${escapeHtml(p.timeB.nome)}</span>${stp('b', b)}</div></div>
-                ${a === b ? `<p class="subtext" style="text-align:center;">Empate · pênaltis</p><div class="corrige-linha"><div class="corrige-time">${stp('pa', pa)}</div><div class="corrige-time">${stp('pb', pb)}</div></div>` : ''}
+                ${a === b ? `<p class="dica-painel corrige-pen">Empate: placar dos pênaltis</p><div class="corrige-linha"><div class="corrige-time">${stp('pa', pa)}</div><div class="corrige-time">${stp('pb', pb)}</div></div>` : ''}
                 <div class="modal-actions"><button type="button" class="btn btn-primary" id="ok-corrige">Salvar placar</button><button type="button" class="btn btn-secondary" id="cancela-corrige">Cancelar</button></div>`;
         };
         desenhar();
@@ -3684,13 +3756,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = document.getElementById('lista-ranking');
         if (!box) return;
         const sub = document.getElementById('ranking-sub');
-        if (sub) sub.textContent = 'Gols somados de todos os campeonatos · ' + ((visualRacha && visualRacha.nome) || nomeRachaAtivo());
-        const soma = {};
-        historico.forEach(h => Object.entries(h.artilharia || {}).forEach(([n, g]) => {
-            const nome = String(n).replace(/\u2024/g, '.');
-            soma[nome] = (soma[nome] || 0) + (Number(g) || 0);
-        }));
-        const lista = Object.entries(soma).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        if (sub) sub.textContent = 'Gols somados de todos os campeonatos deste racha.';
+        const lista = artilhariaGeral();
         if (!lista.length) {
             box.innerHTML = `<div class="vazio">${window.UI ? UI.icone('podium') : ''}<h3>Ranking vazio</h3><p>Os gols entram aqui quando você encerra um campeonato.</p></div>`;
             return;
@@ -3756,6 +3823,13 @@ document.addEventListener('DOMContentLoaded', () => {
             svg.classList.toggle('hidden', tem);
         }
         if (btn) btn.textContent = (perfil && perfil.apelido) || 'Definir apelido';
+        const foto = (perfil && perfil.foto) || '';
+        const mini = document.getElementById('conta-foto');
+        if (mini) { if (foto) mini.src = foto; mini.classList.toggle('hidden', !foto); }
+        const mf = document.getElementById('mais-foto');
+        if (mf && mf.style) { mf.style.backgroundImage = /^data:image\//.test(foto) ? `url(${foto})` : ''; mf.classList.toggle('tem', !!foto); }
+        atualizarTelaMais();
+        atualizarInicio();
         if (window.Painel) Painel.nome((perfil && perfil.apelido) || '');
     }
     function salvarPerfil() { gravar('perfil', perfil, true); renderizarPerfil(); }
@@ -3807,12 +3881,13 @@ document.addEventListener('DOMContentLoaded', () => {
         container.onclick = (e) => {
             const btn = e.target.closest('button[data-acao="excluir-hist"]');
             if (btn) { window.excluirHistorico(btn.dataset.id); return; }
+            if (e.target.closest('[data-acao="ver-pro"]')) { if (window.Monetizacao) window.Monetizacao.abrirModal('Seja Pro para ver o histórico completo.'); return; }
             const card = e.target.closest('[data-acao="abrir-hist"]');
             if (card) abrirDetalheHistorico(card.dataset.id);
         };
 
         if (historico.length === 0) {
-            container.innerHTML = '<p class="subtext">Nenhum campeonato finalizado até o momento.</p>';
+            container.innerHTML = `<div class="vazio">${window.UI ? UI.icone('trophy') : ''}<h3>Nenhum campeão ainda</h3><p>Quando você encerra um campeonato, ele fica guardado aqui com a tabela, os jogos e a artilharia.</p></div>`;
             return;
         }
 
@@ -3824,21 +3899,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const classLista = Logica.ordenarClassificacao(Object.values(h.classificacao || {}));
             const campeao = classLista.length > 0 ? classLista[0].nome : 'N/A';
 
-            return `
-                <div class="card card-hist" data-acao="abrir-hist" data-id="${h.id}">
-                    <div class="hist-topo">
-                        <span class="hist-ic">${window.UI ? UI.icone('trophy') : ''}</span>
-                        <div class="hist-txt"><small>${escapeHtml(String(h.data || ''))} · ${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'}</small><b>${escapeHtml(campeao)}</b><span>Campeão</span></div>
-                        <button class="btn-icone perigo" data-acao="excluir-hist" data-id="${h.id}" aria-label="Excluir campeonato" title="Excluir">${window.UI ? UI.icone('trash', 'i-sm') : 'Excluir'}</button>
-                    </div>
-                    <p class="hist-abrir">Ver tabela, confrontos e artilharia ›</p>
-                </div>
-            `;
+            const [dia, mes] = String(h.data || '').split(/[\/ ,]/);
+            const MESES = ['', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            const jogos = comoLista(h.partidas);
+            return `<div class="hist" data-acao="abrir-hist" data-id="${escapeHtml(String(h.id))}">
+                    <time><b>${escapeHtml(dia || '')}</b>${MESES[Number(mes)] || ''}</time>
+                    <button type="button" class="hist-txt" data-acao="abrir-hist" data-id="${escapeHtml(String(h.id))}"><small>Campeão</small><b>${escapeHtml(campeao)}</b><span>${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'} · ${jogos.length} jogo${jogos.length === 1 ? '' : 's'}</span></button>
+                    <button type="button" class="btn-icone" data-acao="excluir-hist" data-id="${escapeHtml(String(h.id))}" aria-label="Excluir campeonato">${window.UI ? UI.icone('trash', 'i-sm') : 'Excluir'}</button>
+                </div>`;
         }).join('') + (ocultos > 0 ? `
-            <div class="card card-bloqueado" onclick="window.Monetizacao && window.Monetizacao.abrirModal('Você tem ${ocultos} campeonato(s) antigo(s) guardados. Seja Pro para ver todo o histórico!')">
-                <h3>Mais ${ocultos} campeonato${ocultos > 1 ? 's' : ''} guardado${ocultos > 1 ? 's' : ''}</h3>
-                <p class="subtext" style="margin:6px 0 0;">Seus dados estão salvos. Toque para liberar com o Plano Pro.</p>
-            </div>` : '');
+            <button type="button" class="ini-plano" data-acao="ver-pro">${window.UI ? UI.icone('lock') : ''}<span class="li-txt"><b>Mais ${ocultos} campeonato${ocultos > 1 ? 's' : ''} guardado${ocultos > 1 ? 's' : ''}</b><span>Seus dados estão salvos. Libere com o Pro.</span></span><em>Ver</em></button>` : '');
     }
 
     // ---------- SUA CONTA E SEUS DADOS (LGPD art. 18: acesso, portabilidade e eliminação) ----------
@@ -3935,7 +4005,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })();
 
     // Quando o plano do usuário carregar/mudar, redesenha o que depende dele
-    window.aoMudarPlano = function() { renderizarHistorico(); if (abaAtual === 'tab-financeiro') renderizarCaixa(); };
+    window.aoMudarPlano = function() { atualizarTelaMais(); atualizarInicio(); renderizarHistorico(); if (abaAtual === 'tab-financeiro') renderizarCaixa(); };
 
     window.excluirHistorico = async function(id) {
         const confirmou = await mostrarConfirmacao('Deseja excluir este registro do histórico?', '🗑️ EXCLUIR HISTÓRICO');

@@ -4,13 +4,11 @@
     let visualRacha = {};
     function aplicarVisual() {
         const c = Logica.corRacha(visualRacha.cor);
-        const raiz = document.documentElement && document.documentElement.style;
-        if (raiz && raiz.setProperty) {
-            raiz.setProperty('--neon', c.a); raiz.setProperty('--verde', c.b);
-            raiz.setProperty('--neon-rgb', Logica.hexParaRgb(c.a)); raiz.setProperty('--verde-rgb', Logica.hexParaRgb(c.b));
-        }
+        const el = document.documentElement, raiz = el && el.style;
+        if (raiz && raiz.setProperty) { raiz.setProperty('--racha-a', c.a); raiz.setProperty('--racha-b', c.b); }
+        if (el && el.toggleAttribute) el.toggleAttribute('data-racha', !!visualRacha.cor && visualRacha.cor !== 'verde');
         const logo = document.querySelector('.app-header .app-logo');
-        if (logo && 'src' in logo) logo.src = visualRacha.escudo || 'img/icon-192.png';
+        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.svg'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
         const sub = document.getElementById('sub-racha');
         if (sub) sub.textContent = visualRacha.nome || nomeRachaAtivo();
     }
@@ -59,13 +57,12 @@
 
     function abrirPersonalizar() {
         if (!dadosCarregados) return;
-        fecharDrawer();
         const temp = Object.assign({ nome: '', cor: 'verde', escudo: '' }, visualRacha);
         let origem = null;          // imagem escolhida agora (para trocar entre preencher/encaixar)
         let modoLogo = 'encaixar';
         const sugestao = rachaAtivo !== 'principal' ? nomeRachaAtivo() : ((perfil && perfil.apelido) ? 'Racha do ' + perfil.apelido : '');
         const m = abrirModalHtml(`<h2>🎨 Cara do racha</h2>
-            <div class="vis-preview" id="vis-preview"></div>
+            <div class="vis-preview gramado" id="vis-preview"></div>
             <label class="subtext" for="vis-nome" style="display:block;margin-top:12px;">Nome do racha</label>
             <input type="text" id="vis-nome" maxlength="32" placeholder="Ex.: Pelada de Sexta" value="${escapeHtml(temp.nome || sugestao)}">
             <p class="subtext" style="margin:14px 0 6px;">Logo / escudo do racha ${podeVisualPro() ? '' : '<span class="tag-pro">PRO</span>'}</p>
@@ -89,9 +86,8 @@
             const nome = ($m('#vis-nome').value || '').trim() || 'Seu racha';
             const prev = $m('#vis-preview');
             if (prev) {
-                prev.style.background = `linear-gradient(135deg, ${c.b}55, transparent 70%), rgba(0,0,0,.3)`;
-                prev.style.borderColor = c.a + '88';
-                prev.innerHTML = `<img src="${temp.escudo || 'img/icon-192.png'}" alt=""><div><b style="color:${c.a}">${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
+                prev.style.backgroundColor = temp.cor && temp.cor !== 'verde' ? `color-mix(in srgb, ${c.b} 46%, #050f0a)` : '';
+                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.svg'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
             }
             m.querySelectorAll('.vis-cor').forEach(b => b.classList.toggle('on', b.dataset.cor === temp.cor));
             const vm = $m('#vis-modo');

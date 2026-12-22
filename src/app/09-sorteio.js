@@ -33,13 +33,12 @@
             container.innerHTML = `<div class="vazio">${ic('search')}<h3>Ninguém aqui</h3><p>Nenhum jogador com esses filtros.</p></div>`;
             return;
         }
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<div class="item-presenca">
-                <input type="checkbox" class="chk-presenca" id="p-${escapeHtml(String(j.id))}" data-id="${escapeHtml(String(j.id))}" ${j.presente ? 'checked' : ''}>
-                <label for="p-${escapeHtml(String(j.id))}" class="lbl-presenca">${avatarHtml(j.nome)}
-                    <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span><span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'} · <span class="nivel-txt">${ic('star', 'i-cheio')}${nivel}</span></span></span>
-                    <span class="switch" aria-hidden="true"></span></label>
+        // cada pessoa é uma "figurinha": toque para vestir (veio) ou tirar (não veio) a camisa
+        container.innerHTML = '<div class="figurinhas">' + visiveis.map(j => {
+            const id = escapeHtml(String(j.id)), nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
+            return `<div class="figurinha">
+                <input type="checkbox" class="chk-presenca" id="p-${id}" data-id="${id}" ${j.presente ? 'checked' : ''}>
+                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro · ' : ''}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
             </div>`;
         }).join('') + '</div>';
         container.onchange = (e) => {
@@ -184,39 +183,41 @@
         });
     }
 
-    // Resultado do sorteio (painel): um card por time, nível médio e goleiro em destaque
-    const CORES_TIMES = ['#14b551', '#f6b90c', '#4f8fe0', '#ef6b6b', '#a66be0', '#e08a3c', '#3cc4c4', '#c9cfd3'];
+    // Resultado do sorteio (painel): cada time no seu campinho, com a cor do colete e o nível médio
+    // distribui n jogadores de linha em fileiras, da defesa para o ataque
+    const FILEIRAS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 1, 2], 6: [2, 2, 2], 7: [3, 2, 2], 8: [3, 3, 2], 9: [3, 3, 3], 10: [4, 3, 3] };
+    function fileirasDe(n) {
+        if (FILEIRAS[n]) return FILEIRAS[n];
+        const r = []; let falta = n; while (falta > 0) { r.push(Math.min(4, falta)); falta -= 4; } return r;
+    }
+    function campinho(t, cor) {
+        const gol = t.jogadores.filter(j => j.isGoleiro), linha = t.jogadores.filter(j => !j.isGoleiro);
+        const peca = (j, op) => `<li>${UI.camisa(UI.iniciais(j.nome), op)}<span>${escapeHtml(j.nome)}</span></li>`;
+        let i = 0;
+        const filas = fileirasDe(linha.length).map(n => linha.slice(i, i += n));
+        return `<div class="campinho gramado">${filas.reverse().map(f => `<ul>${f.map(j => peca(j, { cor })).join('')}</ul>`).join('')}
+            <ul class="cp-gol">${gol.length ? gol.map(j => peca(j, { goleiro: true })).join('') : '<li class="cp-sem">Sem goleiro fixo</li>'}</ul></div>`;
+    }
     function exibirTimesSorteados() {
         const container = document.getElementById('times-sorteados-container');
         if (!container) return;
         container.innerHTML = '';
-        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const fmt = v => (Number(v) || 0).toFixed(1).replace('.', ',');
         const medias = sorteioAtual.map(t => t.jogadores.length ? t.somaEstrelas / t.jogadores.length : 0);
         const dif = medias.length ? Math.max(...medias) - Math.min(...medias) : 0;
         const sub = document.getElementById('resultado-sub');
-        if (sub) sub.textContent = `${sorteioAtual.length} times · diferença de nível ${fmt(dif)}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
+        if (sub) sub.textContent = `${dif < 0.05 ? 'Todos no mesmo nível' : `Diferença de nível: ${fmt(dif)}`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
 
         sorteioAtual.forEach((t, i) => {
-            const card = document.createElement('div');
+            const cor = window.UI ? UI.CORES_TIMES[i % UI.CORES_TIMES.length] : { nome: '', cor: '', letra: '' };
+            const card = document.createElement('article');
             card.className = 'time-card';
-            if (card.style && card.style.setProperty) card.style.setProperty('--cor', CORES_TIMES[i % CORES_TIMES.length]);   // cor da camisa no cartão
-            const linhas = t.jogadores.map(j => `<li>
-                    <span class="tc-pos">${j.isGoleiro ? ic('glove', 'i-sm') : ''}</span>
-                    <span class="tc-nome">${escapeHtml(j.nome)}</span>
-                    <span class="tc-nivel">${fmt(j.estrelas || 3)}</span>
-                </li>`).join('');
-            card.innerHTML = `
-                <div class="tc-cab">
-                    <span class="tc-cor" style="background:${CORES_TIMES[i % CORES_TIMES.length]}"></span>
-                    <b>${escapeHtml(t.nome)}</b>
-                    <span class="nivel">${ic('star', 'i-cheio')}${fmt(medias[i])}</span>
-                </div>
-                <ul>${linhas}</ul>
-                ${t.temGoleiro ? '' : '<p class="tc-aviso">Sem goleiro fixo</p>'}`;
+            if (card.style && card.style.setProperty) card.style.setProperty('--ordem', i);
+            card.innerHTML = `<header>${window.UI ? UI.camisa('', { cor }) : ''}<div><b>${escapeHtml(t.nome)}</b><small>${cor.nome}</small></div>
+                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span><i style="width:${Math.round(medias[i] / 5 * 100)}%"></i></span></div></header>
+                ${window.UI ? campinho(t, cor) : `<ul>${t.jogadores.map(j => `<li>${escapeHtml(j.nome)}</li>`).join('')}</ul>`}`;
             container.appendChild(card);
         });
         const res = document.getElementById('resultado-sorteio');
         if (window.UI) UI.abrirSheet('resultado-sorteio'); else if (res) res.classList.remove('hidden');
     }
-

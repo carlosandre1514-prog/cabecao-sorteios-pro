@@ -1,3 +1,14 @@
+    // quem fez os gols da partida: "Caio 2, Duda" de cada lado (só partidas com autor marcado)
+    function htmlAutores(p) {
+        const lado = l => {
+            const c = {};
+            comoLista(p.autores).filter(x => x.lado === l && x.nome).forEach(x => { c[x.nome] = (c[x.nome] || 0) + 1; });
+            return Object.entries(c).map(([n, q]) => escapeHtml(n) + (q > 1 ? ' ' + q : '')).join(', ');
+        };
+        const a = lado('a'), b = lado('b');
+        return a || b ? `<span class="jogo-autores"><span>${a}</span><span>${b}</span></span>` : '';
+    }
+
     // ---------- HISTÓRICO: tela do campeonato ----------
     function abrirDetalheHistorico(id) {
         const h = historico.find(x => String(x.id) === String(id));
@@ -15,19 +26,22 @@
             return `<div class="jogo-linha"><span class="jogo-rod">${rot}</span>
                 <span class="jogo-a ${venceA ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                 <span class="jogo-meio"><span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>${pen}</span>
-                <span class="jogo-b ${venceB ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span><span></span></div>`;
+                <span class="jogo-b ${venceB ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>${htmlAutores(p)}</div>`;
         };
         const el = document.getElementById('conteudo-hist-detalhe');
         if (!el) return;
         const campeao = cl[0] ? cl[0].nome : '—';
+        const timeCampeao = comoLista(h.times).find(t => t && t.nome === campeao);
+        const elencoCampeao = timeCampeao ? comoLista(timeCampeao.jogadores).map(j => j.nome).join(', ') : '';
         const totalGols = jogos.reduce((a, p) => a + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0);
         el.innerHTML = `
-            <div class="card campeao-card">
-                <span class="campeao-ic">${ic('trophy')}</span>
-                <div class="campeao-txt"><span class="rotulo">Campeão</span><b>${escapeHtml(campeao)}</b>
-                    <span class="tela-sub">${escapeHtml(h.data || '')} · ${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'} · ${jogos.length} jogos · ${totalGols} gols</span></div>
+            <div class="campeao gramado">
+                ${window.UI ? UI.camisa('1', { cor: { cor: 'var(--ouro)', letra: 'var(--sobre-ouro)' } }) : ''}
+                <p>Campeão</p><h2>${escapeHtml(campeao)}</h2>
+                ${elencoCampeao ? `<p class="campeao-elenco">${escapeHtml(elencoCampeao)}</p>` : ''}
+                <dl><div><dt>Jogos</dt><dd>${jogos.length}</dd></div><div><dt>Gols</dt><dd>${totalGols}</dd></div><div><dt>Média</dt><dd>${jogos.length ? (totalGols / jogos.length).toFixed(1).replace('.', ',') : '0'}</dd></div></dl>
             </div>
-            <div class="dois-botoes" style="margin-top:0;">
+            <div class="dois-botoes">
                 <button type="button" class="btn btn-primary" id="btn-resumo-imagem">${ic('image', 'i-sm')}Enviar resumo</button>
                 <button type="button" class="btn btn-secondary" id="btn-resumo-texto">${ic('copy', 'i-sm')}Copiar texto</button>
             </div>
@@ -56,13 +70,13 @@
         const p = partidas.find(x => x.idPartida === idPartida);
         if (!p) return;
         let a = p.golsA || 0, b = p.golsB || 0, pa = p.penaltisA || 0, pb = p.penaltisB || 0;
-        const m = abrirModalHtml('');
-        const box = m.querySelector('.modal-content');
-        const stp = (k, v) => `<div class="corrige-stp"><button type="button" class="step-btn" data-sp="${k}:-1">−</button><strong>${v}</strong><button type="button" class="step-btn step-mais" data-sp="${k}:1">+</button></div>`;
+        const m = abrirModalHtml('<div class="corrige"></div>');
+        const box = m.querySelector('.corrige');
+        const stp = (k, v) => `<div class="corrige-stp"><button type="button" class="step-btn" data-sp="${k}:-1" aria-label="Menos">${UI.icone('minus')}</button><strong class="placar-num">${v}</strong><button type="button" class="step-btn" data-sp="${k}:1" aria-label="Mais">${UI.icone('plus')}</button></div>`;
         const desenhar = () => {
-            box.innerHTML = `<h2>Corrigir placar</h2>
+            box.innerHTML = `<div class="sheet-cab"><h2>Corrigir placar</h2></div>
                 <div class="corrige-linha"><div class="corrige-time"><span>${escapeHtml(p.timeA.nome)}</span>${stp('a', a)}</div><div class="corrige-time"><span>${escapeHtml(p.timeB.nome)}</span>${stp('b', b)}</div></div>
-                ${a === b ? `<p class="subtext" style="text-align:center;">Empate · pênaltis</p><div class="corrige-linha"><div class="corrige-time">${stp('pa', pa)}</div><div class="corrige-time">${stp('pb', pb)}</div></div>` : ''}
+                ${a === b ? `<p class="dica-painel corrige-pen">Empate: placar dos pênaltis</p><div class="corrige-linha"><div class="corrige-time">${stp('pa', pa)}</div><div class="corrige-time">${stp('pb', pb)}</div></div>` : ''}
                 <div class="modal-actions"><button type="button" class="btn btn-primary" id="ok-corrige">Salvar placar</button><button type="button" class="btn btn-secondary" id="cancela-corrige">Cancelar</button></div>`;
         };
         desenhar();
@@ -114,13 +128,8 @@
         const box = document.getElementById('lista-ranking');
         if (!box) return;
         const sub = document.getElementById('ranking-sub');
-        if (sub) sub.textContent = 'Gols somados de todos os campeonatos · ' + ((visualRacha && visualRacha.nome) || nomeRachaAtivo());
-        const soma = {};
-        historico.forEach(h => Object.entries(h.artilharia || {}).forEach(([n, g]) => {
-            const nome = String(n).replace(/\u2024/g, '.');
-            soma[nome] = (soma[nome] || 0) + (Number(g) || 0);
-        }));
-        const lista = Object.entries(soma).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        if (sub) sub.textContent = 'Gols somados de todos os campeonatos deste racha.';
+        const lista = artilhariaGeral();
         if (!lista.length) {
             box.innerHTML = `<div class="vazio">${window.UI ? UI.icone('podium') : ''}<h3>Ranking vazio</h3><p>Os gols entram aqui quando você encerra um campeonato.</p></div>`;
             return;

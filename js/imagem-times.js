@@ -9,12 +9,28 @@
 // =====================================================================
 (function () {
     const COR = {
-        fundo: '#0b0e0c', card: '#151a17', linha: 'rgba(255,255,255,0.08)',
-        txt: '#e9eeea', mudo: '#98a39a', verde: '#14b551', neon: '#7fe04a', ouro: '#ddb43c'
+        fundo: '#07432c', card: '#0b5236', linha: 'rgba(255,255,255,0.16)', faixa: 'rgba(255,255,255,0.045)',
+        txt: '#f4f8f2', mudo: '#b9d1c3', ouro: '#ffc42e', tinta: '#0c3524'
     };
     // uma cor de faixa por time (repete se tiver mais de 8)
-    const FAIXAS = ['#14b551', '#ddb43c', '#4f8fe0', '#de5a68', '#a66be0', '#e08a3c', '#3cc4c4', '#e0e0e0'];
-    const FONTE = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    const CORES = (window.UI && UI.CORES_TIMES) || [{ cor: '#1f9d57', letra: '#fff' }];
+    const FONTE = 'Archivo, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    const CAMISA = new Path2D((window.UI && UI.FORMA_CAMISA) || 'M0 0');
+    // camisa igual à do app: x, y = canto; t = tamanho
+    function camisa(ctx, x, y, t, cor, letra, texto) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(t / 48, t / 48);
+        ctx.fillStyle = cor; ctx.fill(CAMISA);
+        ctx.strokeStyle = letra; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(16.5, 6.5); ctx.bezierCurveTo(17.9, 9.5, 20.5, 11.1, 24, 11.1); ctx.bezierCurveTo(27.5, 11.1, 30.1, 9.5, 31.5, 6.5); ctx.stroke();
+        if (texto) { ctx.fillStyle = letra; ctx.font = `800 14px ${FONTE}`; ctx.textAlign = 'center'; ctx.fillText(texto, 24, 32.5); }
+        ctx.restore();
+    }
+    // fundo de gramado com as faixas do corte e a marca de cal
+    function gramado(ctx, W, H, cor) {
+        ctx.fillStyle = (cor && cor.campo) || COR.fundo; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = COR.faixa; for (let x = 0; x < W; x += 216) ctx.fillRect(x, 0, 108, H);
+        ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W - 90, 60, 230, 0, Math.PI * 2); ctx.stroke();
+    }
+    const letras = () => (document.fonts && document.fonts.load ? Promise.all([document.fonts.load(`800 40px Archivo`), document.fonts.load(`500 28px Archivo`)]).catch(() => {}) : Promise.resolve());
 
     const fmt = n => (Number(n) || 0).toFixed(1).replace('.', ',');
 
@@ -33,20 +49,19 @@
         ctx.arcTo(x, y, x + w, y, r);
         ctx.closePath();
     }
-    // escudo do racha (🎨 Personalizar) ou a logo do app
+    // escudo do racha ou a logo do app
     function carregarLogo(src) {
         return new Promise(res => {
             const img = new Image();
             img.onload = () => res(img);
             img.onerror = () => res(null);
-            img.src = src || 'img/icon-192.png';
+            img.src = src || 'img/marca.svg';
         });
     }
 
     async function gerar(times, opcoes) {
         opcoes = opcoes || {};
-        const destaque = (opcoes.cor && opcoes.cor.a) || COR.neon;
-        const forte = (opcoes.cor && opcoes.cor.b) || COR.verde;
+        await letras();
         times = (times || []).filter(t => t && Array.isArray(t.jogadores));
         const W = 1080, M = 48, GAP = 28;
         const colunas = times.length > 1 ? 2 : 1;
@@ -65,18 +80,14 @@
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
 
-        // fundo com leve degradê verde no topo
-        ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
-        const g = ctx.createLinearGradient(0, 0, 0, 420);
-        g.addColorStop(0, forte + '55'); g.addColorStop(1, forte + '00');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420);
+        gramado(ctx, W, H);
 
         // cabeçalho
         const logo = await carregarLogo(opcoes.escudo);
-        if (logo) ctx.drawImage(logo, M, 52, 110, 110);
-        const xt = logo ? M + 136 : M;
-        ctx.fillStyle = destaque; ctx.font = `800 30px ${FONTE}`;
-        ctx.fillText('TIMES SORTEADOS', xt, 88);
+        if (logo) ctx.drawImage(logo, M, 52, 124, 124 * (logo.height || 1) / (logo.width || 1));
+        const xt = logo ? M + 152 : M;
+        ctx.fillStyle = COR.ouro; ctx.font = `750 32px ${FONTE}`;
+        ctx.fillText('Times sorteados', xt, 88);
         ctx.fillStyle = COR.txt; ctx.font = `800 54px ${FONTE}`;
         ctx.fillText(cortar(ctx, opcoes.titulo || 'Racha de hoje', W - xt - M), xt, 146);
         ctx.fillStyle = COR.mudo; ctx.font = `500 28px ${FONTE}`;
@@ -92,27 +103,24 @@
                 retangulo(ctx, x, y, larguraCard, h, 22);
                 ctx.fillStyle = COR.card; ctx.fill();
                 ctx.strokeStyle = COR.linha; ctx.lineWidth = 2; ctx.stroke();
-                // faixa de cor do time
-                ctx.save(); retangulo(ctx, x, y, larguraCard, h, 22); ctx.clip();
-                ctx.fillStyle = idx === 0 && opcoes.cor ? forte : FAIXAS[idx % FAIXAS.length]; ctx.fillRect(x, y, larguraCard, 10);
-                ctx.restore();
-
+                const c = CORES[idx % CORES.length];
                 const media = t.jogadores.length ? (t.somaEstrelas != null ? t.somaEstrelas : t.jogadores.reduce((a, j) => a + (Number(j.estrelas) || 3), 0)) / t.jogadores.length : 0;
-                ctx.fillStyle = COR.txt; ctx.font = `800 36px ${FONTE}`;
-                ctx.fillText(cortar(ctx, t.nome || ('Time ' + (idx + 1)), larguraCard - 190), x + 26, y + 64);
-                ctx.fillStyle = COR.ouro; ctx.font = `700 26px ${FONTE}`;
-                const tm = '★ ' + fmt(media);
+                camisa(ctx, x + 18, y + 16, 66, c.cor, c.letra);
+                ctx.fillStyle = COR.txt; ctx.font = `800 38px ${FONTE}`;
+                ctx.fillText(cortar(ctx, t.nome || ('Time ' + (idx + 1)), larguraCard - 200), x + 98, y + 62);
+                ctx.fillStyle = COR.ouro; ctx.font = `800 32px ${FONTE}`;
+                const tm = fmt(media);
                 ctx.fillText(tm, x + larguraCard - 26 - ctx.measureText(tm).width, y + 62);
 
-                let numero = 0;   // goleiro aparece como "GOL"; os de linha contam 1, 2, 3...
+                let numero = 0;   // o goleiro aparece com a camisa escura; os de linha contam 1, 2, 3...
                 t.jogadores.forEach((j, k) => {
                     if (!j.isGoleiro) numero++;
-                    const yl = y + TOPO_CARD + k * ALT_LINHA + 30;
+                    const yl = y + TOPO_CARD + k * ALT_LINHA + 34;
                     if (k > 0) { ctx.fillStyle = COR.linha; ctx.fillRect(x + 26, yl - 36, larguraCard - 52, 2); }
-                    ctx.fillStyle = j.isGoleiro ? destaque : COR.mudo; ctx.font = `700 24px ${FONTE}`;
-                    ctx.fillText(j.isGoleiro ? 'GOL' : String(numero), x + 26, yl);
-                    ctx.fillStyle = COR.txt; ctx.font = `600 30px ${FONTE}`;
-                    ctx.fillText(cortar(ctx, j.nome, larguraCard - 110), x + 84, yl);
+                    if (j.isGoleiro) camisa(ctx, x + 20, yl - 31, 42, '#17211d', '#ffd257');
+                    else { ctx.fillStyle = COR.mudo; ctx.font = `700 26px ${FONTE}`; const n = String(numero); ctx.fillText(n, x + 41 - ctx.measureText(n).width / 2, yl); }
+                    ctx.fillStyle = COR.txt; ctx.font = `${j.isGoleiro ? 750 : 600} 30px ${FONTE}`;
+                    ctx.fillText(cortar(ctx, j.nome, larguraCard - 110), x + 80, yl);
                 });
                 if (!t.jogadores.length) {
                     ctx.fillStyle = COR.mudo; ctx.font = `500 26px ${FONTE}`;
@@ -126,10 +134,10 @@
         const yr = H - RODAPE + 40;
         ctx.fillStyle = COR.linha; ctx.fillRect(M, yr - 10, W - M * 2, 2);
         ctx.fillStyle = COR.txt; ctx.font = `800 32px ${FONTE}`;
-        const marca = '⚽ Sorteado com Cabeção Sorteios Pro';
+        const marca = 'Sorteado com Cabeção Sorteios Pro';
         ctx.fillText(marca, (W - ctx.measureText(marca).width) / 2, yr + 46);
         ctx.fillStyle = COR.mudo; ctx.font = `500 24px ${FONTE}`;
-        const conv = opcoes.convite || 'Times equilibrados por estrelas · placar e artilharia ao vivo';
+        const conv = opcoes.convite || 'Times equilibrados pelo nível, placar e artilharia ao vivo';
         ctx.fillText(conv, (W - ctx.measureText(conv).width) / 2, yr + 86);
 
         return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Falha ao gerar a imagem')), 'image/png'));
@@ -139,7 +147,7 @@
     // r = Logica.resumoCampeonato(itemDoHistorico)
     async function gerarResumo(r, opcoes) {
         opcoes = opcoes || {};
-        const destaque = (opcoes.cor && opcoes.cor.a) || COR.neon;
+        await letras();
         const W = 1080, M = 48, IN = 30;            // margem da página e de dentro dos cards
         const CW = W - M * 2;
         const MAX_JOGOS = 40;
@@ -162,17 +170,14 @@
         const canvas = document.createElement('canvas');
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
-        const g = ctx.createLinearGradient(0, 0, 0, 480);
-        g.addColorStop(0, 'rgba(221,180,60,0.22)'); g.addColorStop(1, 'rgba(221,180,60,0)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, 480);
+        gramado(ctx, W, H);
 
         // cabeçalho
         const logo = await carregarLogo(opcoes.escudo);
-        if (logo) ctx.drawImage(logo, M, 52, 110, 110);
-        const xt = logo ? M + 136 : M;
-        ctx.fillStyle = COR.ouro; ctx.font = `800 30px ${FONTE}`;
-        ctx.fillText('RESULTADO DO RACHA', xt, 88);
+        if (logo) ctx.drawImage(logo, M, 52, 124, 124 * (logo.height || 1) / (logo.width || 1));
+        const xt = logo ? M + 152 : M;
+        ctx.fillStyle = COR.ouro; ctx.font = `750 32px ${FONTE}`;
+        ctx.fillText('Resultado do racha', xt, 88);
         ctx.fillStyle = COR.txt; ctx.font = `800 54px ${FONTE}`;
         ctx.fillText(cortar(ctx, opcoes.titulo || 'Racha de hoje', W - xt - M), xt, 146);
         ctx.fillStyle = COR.mudo; ctx.font = `500 28px ${FONTE}`;
@@ -192,23 +197,18 @@
 
         // campeão
         if (H_CAMP) {
-            card(H_CAMP, 'rgba(221,180,60,0.55)');
-            ctx.save(); retangulo(ctx, M, y, CW, H_CAMP, 22); ctx.clip();
-            const gc = ctx.createLinearGradient(M, y, M + CW, y + H_CAMP);
-            gc.addColorStop(0, 'rgba(221,180,60,0.25)'); gc.addColorStop(1, 'rgba(221,180,60,0.04)');
-            ctx.fillStyle = gc; ctx.fillRect(M, y, CW, H_CAMP);
-            ctx.restore();
-            ctx.font = `400 96px ${FONTE}`;
-            ctx.fillText('🏆', M + IN, y + 140);
-            ctx.fillStyle = COR.ouro; ctx.font = `800 28px ${FONTE}`;
-            ctx.fillText('CAMPEÃO', M + IN + 130, y + 78);
-            ctx.fillStyle = COR.txt; ctx.font = `800 64px ${FONTE}`;
-            ctx.fillText(cortar(ctx, r.campeao, CW - IN * 2 - 130), M + IN + 130, y + 148);
+            retangulo(ctx, M, y, CW, H_CAMP, 22); ctx.fillStyle = COR.ouro; ctx.fill();
+            const ic = Math.max(0, r.times.findIndex(t => t.nome === r.campeao));
+            camisa(ctx, M + 20, y + 36, 136, CORES[ic % CORES.length].cor === '#ffc42e' ? COR.tinta : CORES[ic % CORES.length].cor, CORES[ic % CORES.length].cor === '#ffc42e' ? COR.ouro : CORES[ic % CORES.length].letra, '1');
+            ctx.fillStyle = COR.tinta; ctx.font = `750 30px ${FONTE}`;
+            ctx.fillText('Campeão', M + IN + 146, y + 72);
+            ctx.font = `850 70px ${FONTE}`;
+            ctx.fillText(cortar(ctx, r.campeao, CW - IN * 2 - 146), M + IN + 146, y + 142);
             const c0 = r.classificacao[0];
-            ctx.fillStyle = COR.mudo; ctx.font = `600 26px ${FONTE}`;
-            if (c0) ctx.fillText(`${c0.p} pts · ${c0.v} vitórias · saldo ${c0.sg}`, M + IN + 130, y + 188);
+            ctx.font = `600 27px ${FONTE}`;
+            if (c0) ctx.fillText(`${c0.p} pontos, ${c0.v} vitória${c0.v === 1 ? '' : 's'}, saldo ${c0.sg}`, M + IN + 146, y + 184);
             if (campeaoTime && campeaoTime.jogadores.length) {
-                ctx.fillStyle = COR.txt; ctx.font = `500 26px ${FONTE}`;
+                ctx.font = `600 26px ${FONTE}`;
                 ctx.fillText(cortar(ctx, campeaoTime.jogadores.join(', '), CW - IN * 2), M + IN, y + 236);
             }
             y += H_CAMP + GAP;
@@ -221,7 +221,7 @@
             const x = M + i * (tw + GAP);
             retangulo(ctx, x, y, tw, H_NUM, 20); ctx.fillStyle = COR.card; ctx.fill();
             ctx.strokeStyle = COR.linha; ctx.lineWidth = 2; ctx.stroke();
-            ctx.fillStyle = destaque; ctx.font = `800 58px ${FONTE}`;
+            ctx.fillStyle = COR.txt; ctx.font = `800 62px ${FONTE}`;
             const t = String(n); ctx.fillText(t, x + (tw - ctx.measureText(t).width) / 2, y + 80);
             ctx.fillStyle = COR.mudo; ctx.font = `600 24px ${FONTE}`;
             ctx.fillText(rot, x + (tw - ctx.measureText(rot).width) / 2, y + 120);
@@ -230,14 +230,14 @@
 
         // classificação
         if (H_TAB) {
-            card(H_TAB); tituloSecao('📊 Classificação');
+            card(H_TAB); tituloSecao('Classificação');
             const cols = [['P', 0], ['J', 1], ['V', 2], ['E', 3], ['D', 4], ['SG', 5]];
             const xCol = i => M + CW - IN - (5 - i) * 74;
             ctx.fillStyle = COR.mudo; ctx.font = `700 22px ${FONTE}`;
             cols.forEach(([t, i]) => direita(t, xCol(i), y + 118));
             r.classificacao.forEach((c, k) => {
                 const yl = y + 118 + 44 + k * 52;
-                if (k === 0) { ctx.fillStyle = 'rgba(221,180,60,0.10)'; ctx.fillRect(M + 12, yl - 36, CW - 24, 50); }
+                if (k === 0) { ctx.fillStyle = 'rgba(255,196,46,0.14)'; ctx.fillRect(M + 12, yl - 36, CW - 24, 50); }
                 ctx.fillStyle = k === 0 ? COR.ouro : COR.mudo; ctx.font = `800 26px ${FONTE}`;
                 ctx.fillText(String(k + 1), M + IN, yl);
                 ctx.fillStyle = COR.txt; ctx.font = `700 28px ${FONTE}`;
@@ -252,13 +252,12 @@
 
         // artilharia
         if (H_ART) {
-            card(H_ART); tituloSecao('⚽ Artilharia');
-            const med = ['🥇', '🥈', '🥉'];
+            card(H_ART); tituloSecao('Artilharia');
             arts.forEach((a, k) => {
                 const yl = y + 92 + 40 + k * 52;
                 if (k > 0) { ctx.fillStyle = COR.linha; ctx.fillRect(M + IN, yl - 38, CW - IN * 2, 2); }
-                ctx.fillStyle = COR.mudo; ctx.font = `700 26px ${FONTE}`;
-                ctx.fillText(med[k] || String(k + 1), M + IN, yl);
+                ctx.fillStyle = k < 3 ? COR.ouro : COR.mudo; ctx.font = `800 28px ${FONTE}`;
+                ctx.fillText(String(k + 1), M + IN, yl);
                 ctx.fillStyle = COR.txt; ctx.font = `${k < 3 ? 700 : 500} 28px ${FONTE}`;
                 ctx.fillText(cortar(ctx, a.nome, CW - IN * 2 - 220), M + IN + 56, yl);
                 ctx.fillStyle = k === 0 ? COR.ouro : COR.txt; ctx.font = `800 28px ${FONTE}`;
@@ -269,7 +268,7 @@
 
         // confrontos
         if (H_JOG) {
-            card(H_JOG); tituloSecao('⚔️ Confrontos');
+            card(H_JOG); tituloSecao('Jogos');
             const xm = M + CW / 2 + 60;   // centro do placar
             jogos.forEach((j, k) => {
                 const yl = y + 92 + 40 + k * 52;
@@ -297,7 +296,7 @@
         const yr = H - RODAPE + 40;
         ctx.fillStyle = COR.linha; ctx.fillRect(M, yr - 10, CW, 2);
         ctx.fillStyle = COR.txt; ctx.font = `800 32px ${FONTE}`;
-        const marca = '⚽ Feito com Cabeção Sorteios Pro';
+        const marca = 'Feito com Cabeção Sorteios Pro';
         ctx.fillText(marca, (W - ctx.measureText(marca).width) / 2, yr + 46);
         ctx.fillStyle = COR.mudo; ctx.font = `500 24px ${FONTE}`;
         const conv = 'Sorteio equilibrado · placar, tabela e artilharia ao vivo';
@@ -307,10 +306,10 @@
     }
 
     async function compartilhar(times, opcoes) {
-        return enviarImagem(await gerar(times, opcoes), 'times', (opcoes && opcoes.texto) || '⚽ Times de hoje!');
+        return enviarImagem(await gerar(times, opcoes), 'times', (opcoes && opcoes.texto) || 'Times de hoje!');
     }
     async function compartilharResumo(r, opcoes) {
-        return enviarImagem(await gerarResumo(r, opcoes), 'resultado', (opcoes && opcoes.texto) || '🏁 Resultado do racha!');
+        return enviarImagem(await gerarResumo(r, opcoes), 'resultado', (opcoes && opcoes.texto) || 'Resultado do racha!');
     }
 
     async function enviarImagem(blob, prefixo, texto) {

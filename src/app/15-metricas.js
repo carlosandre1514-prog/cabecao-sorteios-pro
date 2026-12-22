@@ -75,7 +75,6 @@
     }
     function abrirMetricas() {
         if (!souAdmin) return;
-        fecharDrawer();
         irParaTelaExtra('tab-metricas', 'Métricas');
         carregarMetricas();
     }

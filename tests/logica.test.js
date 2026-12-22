@@ -354,7 +354,7 @@ t('Pix copia e cola: CRC oficial, chaves e código completo válido', () => {
 
 t('plano Pro: assinatura, teste grátis de 7 dias e economia do anual', () => {
     const dia = 864e5, agora = 100 * dia;
-    assert.deepStrictEqual(L.statusPlano(null, null, agora, 7), { pro: false, origem: null, ate: null, diasTeste: 0, testeUsado: false });
+    assert.deepStrictEqual(L.statusPlano(null, null, agora, 7), { pro: false, origem: null, ate: null, diasTeste: 0, testeUsado: false, venceu: null });
     const t1 = L.statusPlano(null, { inicio: agora - 2 * dia }, agora, 7);
     assert.ok(t1.pro && t1.origem === 'teste' && t1.diasTeste === 5 && t1.testeUsado);
     const acabou = L.statusPlano(null, { inicio: agora - 8 * dia }, agora, 7);

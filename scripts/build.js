@@ -40,12 +40,14 @@ const RE_SW = /const VERSAO = '[^']*';/;
 const listar = dir => fs.readdirSync(path.join(RAIZ, dir)).filter(f => /\.(js|css)$/.test(f)).sort().map(f => dir + '/' + f);
 const arquivos = [...listar('js'), ...listar('js/vendor'), ...listar('css'), ...listar('arenas'), ...listar('arenas/js'), ...listar('admin'), 'manifest.json'];
 const h = crypto.createHash('sha1');
-arquivos.forEach(f => h.update(f + '\0' + ler(f).replace(/const VERSAO_ATUAL_APP = "[^"]*";/, '')));
+arquivos.forEach(f => h.update(f + '\0' + ler(f).replace(/const VERSAO_ATUAL_APP = "[^"]*";/, '').replace(RE_V, '?v=')));
 HTML.forEach(f => h.update(f + '\0' + ler(f).replace(RE_V, '?v=')));
 h.update('sw\0' + ler('sw.js').replace(RE_SW, ''));
 const versao = h.digest('hex').slice(0, 10);
 
-HTML.forEach(f => {
+// módulos que importam outro arquivo do projeto também levam o carimbo no import
+const MODULOS = ['js/presenca.js', 'js/ao-vivo.js'];
+[...HTML, ...MODULOS].forEach(f => {
     const novo = ler(f).replace(RE_V, '?v=' + versao);
     if (novo !== ler(f)) { if (conferir) problemas.push(f + ' com versão antiga (rode npm run build)'); else escrever(f, novo); }
 });

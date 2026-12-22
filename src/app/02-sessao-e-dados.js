@@ -16,7 +16,7 @@
                 emailUsuario = user.email || '';
                 const senha = document.getElementById('auth-password');
                 if (senha) senha.value = '';
-                irParaAba('tab-jogadores', true);
+                irParaAba('tab-inicio', true);
                 carregarDadosDoFirebase();
             } else {
                 currentUserUid = null;

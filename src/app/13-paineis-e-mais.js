@@ -13,10 +13,6 @@
         document.body.appendChild(m);
         return m;
     }
-    function fecharDrawer() {
-        const d = document.getElementById('side-drawer');
-        if (d && d.classList.contains('open')) toggleDrawer();
-    }
     // Telas que não têm botão no menu de baixo (detalhe do histórico, caixa do suporte)
     function irParaTelaExtra(id, titulo) { irParaAba(id, false, titulo); }
 
@@ -42,19 +38,25 @@
         if ($('mais-email')) $('mais-email').textContent = emailUsuario || '';
         if ($('mais-versao')) $('mais-versao').textContent = typeof VERSAO_ATUAL_APP !== 'undefined' ? VERSAO_ATUAL_APP : '';
         const st = window.Monetizacao ? window.Monetizacao.status() : null;
-        if ($('mais-plano')) $('mais-plano').textContent = !st ? '' : st.origem === 'plano' ? 'Pro' + (st.ate ? ' até ' + new Date(st.ate).toLocaleDateString('pt-BR') : '')
-            : st.origem === 'teste' ? `Teste grátis · ${st.diasTeste} dia${st.diasTeste > 1 ? 's' : ''}` : 'Plano grátis';
+        if ($('mais-apelido')) $('mais-apelido').textContent = (perfil && perfil.apelido) || 'Definir apelido';
+        const selo = $('mais-plano');
+        if (selo) {
+            const pago = st && st.origem === 'plano', teste = st && st.origem === 'teste';
+            selo.textContent = pago ? 'Pro' : teste ? 'Pro em teste' : 'Plano grátis';
+            selo.className = 'selo' + (pago || teste ? ' ouro' : '');
+            const falta = pago && st.ate ? Logica.diasPara(st.ate) : null;
+            if ($('mais-plano-sub')) $('mais-plano-sub').textContent = pago
+                ? (st.ate ? `Pro até ${new Date(st.ate).toLocaleDateString('pt-BR')} · ${falta <= 0 ? 'vence hoje' : falta === 1 ? 'falta 1 dia' : `faltam ${falta} dias`}` : 'Pro sem prazo')
+                : teste ? `Teste grátis · ${st.diasTeste === 1 ? 'falta 1 dia' : `faltam ${st.diasTeste} dias`}` : 'Pix na lista, caixa, escudo e cor';
+        }
     }
     (function ligarNavegacao() {
         const $ = id => document.getElementById(id);
-        $('btn-menu')?.addEventListener('click', () => toggleDrawer());
-        $('btn-fechar-menu')?.addEventListener('click', () => toggleDrawer());
-        $('drawer-overlay')?.addEventListener('click', () => toggleDrawer());
         $('btn-voltar')?.addEventListener('click', () => {
             const alvo = $(abaAtual);
             const pai = alvo && alvo.dataset ? alvo.dataset.pai : '';
             if (history.state && history.state.aba && history.length > 1) history.back();
-            else irParaAba(pai || 'tab-mais');
+            else irParaAba(pai || 'tab-inicio');
         });
         $('tab-mais')?.addEventListener('click', (e) => {
             const ir = e.target.closest('[data-ir]');

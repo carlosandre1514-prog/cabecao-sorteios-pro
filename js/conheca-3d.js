@@ -62,7 +62,7 @@ function novoRenderer(THREE, el) {
 // ---------------------------------------------------------------
 const JOGADORES = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu', 'Fábio', 'Gui', 'Hugo', 'Ivan', 'João', 'Kaio', 'Léo'];
 const ESTRELAS = [4.5, 3, 3.5, 4, 2.5, 3, 4, 3.5, 3, 4.5, 2.5, 3.5];
-const CORES = ['#14b551', '#f6b90c', '#5b9be6'];
+const CORES = ['#12934f', '#ffc42e', '#2b6cd4'];
 const GIRO_LETRA = Math.PI / 2;
 
 function texturaFicha(THREE, letra, fundo, tinta) {
@@ -70,7 +70,7 @@ function texturaFicha(THREE, letra, fundo, tinta) {
     const g = c.getContext('2d');
     g.fillStyle = fundo; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = tinta; g.font = '700 118px Inter, system-ui, sans-serif';
+    g.fillStyle = tinta; g.font = '700 118px Archivo, system-ui, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letra, 128, 136);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     t.center.set(0.5, 0.5); t.rotation = GIRO_LETRA;

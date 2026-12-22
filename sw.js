@@ -8,7 +8,7 @@
 //
 // AO LANÇAR VERSÃO NOVA: troque VERSAO abaixo pelo mesmo ?v= usado no index.html.
 // =====================================================================
-const VERSAO = 'a231642e99';
+const VERSAO = '3b44cc4433';
 const CACHE = 'cabecao-' + VERSAO;
 const FIREBASE = 'https://www.gstatic.com/firebasejs/11.0.0/';
 
@@ -16,8 +16,8 @@ const PRECACHE = [
     './', 'index.html', 'ao-vivo.html', 'presenca.html', 'manifest.json',
     'termos-uso.html', 'politica-privacidade.html',
     'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',
-    'css/style.css?v=' + VERSAO, 'css/base.css?v=' + VERSAO, 'fonts/inter-latin.woff2',
-    ...['painel', 'logica', 'ui', 'apito', 'remoto', 'auth', 'app', 'monetizacao', 'metricas', 'imagem-times']
+    'css/cabecao.css?v=' + VERSAO, 'css/sorteios.css?v=' + VERSAO, 'css/publica.css?v=' + VERSAO, 'fonts/archivo-latin.woff2', 'img/marca.svg',
+    ...['tema', 'pwa', 'firebase-app', 'painel', 'logica', 'ui', 'apito', 'remoto', 'auth', 'app', 'monetizacao', 'metricas', 'imagem-times', 'publica', 'presenca', 'ao-vivo']
         .map(n => 'js/' + n + '.js?v=' + VERSAO),
     'js/vendor/qrcode.js?v=' + VERSAO,
     'js/futebol3d.js?v=' + VERSAO,   // animações 3D: o Three.js (655 KB) NÃO entra no pré-cache

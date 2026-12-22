@@ -12,7 +12,7 @@
             const ativo = String(r.id) === String(rachaAtivo);
             const info = ativo ? { j: jogadores.length, h: historico.length } : (resumoRachas[r.id] || { j: 0, h: 0 });
             return `<button type="button" class="racha-item${ativo ? ' on' : ''}" data-racha="${escapeHtml(String(r.id))}">
-                <span class="racha-ic">${window.UI ? UI.icone("ball") : ""}</span>
+                ${window.UI ? UI.camisa(UI.iniciais(r.nome), { classe: 'racha-ic' }) : ''}
                 <span class="racha-txt"><b>${escapeHtml(r.nome)}</b><small>${info.j} jogadores · ${info.h} campeonatos</small></span>
                 ${ativo ? '<span class="racha-tag">Ativo</span>' : ''}
             </button>`;
@@ -20,18 +20,16 @@
     }
     function trocarRacha(id) {
         id = String(id);
-        if (id === String(rachaAtivo) || !dadosCarregados) { fecharDrawer(); return; }
+        if (id === String(rachaAtivo) || !dadosCarregados) { irParaAba('tab-inicio'); return; }
         gravar('rachaAtivo', id, true);      // lembra o racha escolhido para a próxima vez
         rachaAtivo = id; rachaEscolhida = true;
         limparEstadoLocal(true);
-        fecharDrawer();
-        irParaAba('tab-jogadores', true);
+        irParaAba('tab-inicio');
         carregarDadosDoFirebase();
         toast('Racha: ' + nomeRachaAtivo());
     }
     function abrirNovoRacha() {
         if (!dadosCarregados) return;
-        fecharDrawer();
         const m = abrirModalHtml(`<h2>Novo perfil de racha</h2>
             <input type="text" id="in-novo-racha" maxlength="30" placeholder="Ex.: Pelada de Sexta">
             <p class="subtext" style="margin-top:8px;">Os jogadores do racha atual (${jogadores.length}) serão copiados, desativados, para o novo perfil.</p>
@@ -97,7 +95,6 @@
         } catch (e) { /* regras antigas ainda publicadas: tenta de novo na próxima vez */ }
     }
     function abrirSuporte() {
-        fecharDrawer();
         const m = abrirModalHtml(`<h2>💬 Falar com o suporte</h2>
             <textarea id="tx-suporte" rows="4" maxlength="800" placeholder="Conte o problema ou a sugestão..."></textarea>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="env-suporte">Enviar mensagem</button><button type="button" class="btn btn-secondary" id="cancela-suporte">Cancelar</button></div>`);
@@ -132,7 +129,6 @@
     }
     function abrirCaixa() {
         if (!souAdmin) return;
-        fecharDrawer();
         irParaTelaExtra('tab-caixa', 'Caixa do suporte');
         carregarCaixa();
     }

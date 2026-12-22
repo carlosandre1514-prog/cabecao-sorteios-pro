@@ -107,13 +107,12 @@
         });
     }
 
-    // bolinha com as iniciais (cor fixa por nome) — usada nas listas de jogadores
-    function avatarHtml(nome) {
+    // a pessoa aparece como uma camisa com as iniciais; goleiro usa camisa de outra cor
+    function avatarHtml(nome, op) {
         const n = String(nome || '?').trim();
-        const partes = n.split(/\s+/);
-        const ini = ((partes[0] || '?')[0] + (partes.length > 1 ? partes[partes.length - 1][0] : (partes[0][1] || ''))).toUpperCase();
-        let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
-        return `<span class="av" style="background:hsl(${h} 62% 68%)">${escapeHtml(ini)}</span>`;
+        if (!window.UI) return '';
+        const j = op ? null : jogadores.find(x => x.nome === n);
+        return UI.camisa(UI.iniciais(n), op || { goleiro: !!(j && j.isGoleiro) });
     }
 
     function escapeHtml(texto) {

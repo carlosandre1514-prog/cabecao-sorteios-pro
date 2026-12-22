@@ -2,17 +2,19 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com https://*.workers.dev https://cmnxouapbbwhpycnrkgz.supabase.co; frame-src https://studio-7737408264-35a36.firebaseapp.com https://accounts.google.com https://*.firebaseio.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Cabeção Sorteios Pro</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="img/icon-192.png">
-    <meta name="theme-color" content="#0f1214">
-    <script>if (/CabecaoApp\//.test(navigator.userAgent || '')) document.documentElement.classList.add('no-app');</script>
-    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=a231642e99">
-    <link rel="stylesheet" href="css/base.css?v=a231642e99">
+    <meta name="theme-color" content="#07432c">
+    <meta name="description" content="Organize o racha do convite ao apito final: lista de presença, sorteio equilibrado, placar, artilharia e caixa.">
+    <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="js/tema.js?v=3b44cc4433"></script>
+    <link rel="stylesheet" href="css/cabecao.css?v=3b44cc4433">
+    <link rel="stylesheet" href="css/sorteios.css?v=3b44cc4433">
 </head>
-<body data-aba="tab-jogadores">
+<body data-aba="tab-inicio">
     <!-- ÍCONES (um traço só, 24px). Uso: <svg class="i"><use href="#i-nome"/></svg> -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -25,6 +27,7 @@
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
         <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.3 11v5.5M13.7 11v5.5"/></symbol>
         <symbol id="i-glove" viewBox="0 0 24 24"><path d="M7.5 12.5V7a1.5 1.5 0 0 1 3 0v4M10.5 10.5V5.2a1.5 1.5 0 0 1 3 0v5.3M13.5 10.5V6.2a1.5 1.5 0 0 1 3 0v6M16.5 12.2V9.5a1.5 1.5 0 0 1 3 0v4.3a6.7 6.7 0 0 1-6.7 6.7h-.6a5.3 5.3 0 0 1-4.3-2.2l-2.9-4a1.5 1.5 0 0 1 2.3-1.9l1.7 2"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
         <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M15.5 4.6a3.5 3.5 0 0 1 0 6.8M21.2 20a6.2 6.2 0 0 0-3.7-5.7"/></symbol>
         <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -39,7 +42,6 @@
         <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 8l4 4 4-6 4 6 4-4-1.5 10h-13z"/></symbol>
         <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.2A7.5 7.5 0 1 1 20 12.5z"/></symbol>
         <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></symbol>
-        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
         <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M16 8l4 4-4 4M20 12H10"/></symbol>
         <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .4l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
         <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M5.5 12v6.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V12"/></symbol>
@@ -59,6 +61,9 @@
         <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
         <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
         <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3.5 3.5l17 17M10 6a9.6 9.6 0 0 1 2-.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.7A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2L12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></symbol>
+        <symbol id="i-pitch" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.4"/></symbol>
         <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1" fill="currentColor" stroke="none"/></symbol>
     </svg>
     <!-- Projeto: Cabeção Sorteios Pro | Desenvolvedor: Carlos Andre | 2026 -->
@@ -66,7 +71,7 @@
     <!-- ABERTURA: fica até o Firebase dizer se você já está logado (evita piscar a tela de login) -->
     <div id="splash" class="splash">
         <div id="splash-3d" class="splash-3d" aria-hidden="true"></div>
-        <img src="img/icon-192.png" alt="">
+        <img src="img/marca.svg" alt="">
         <p class="splash-nome">Cabeção <span>Sorteios</span> Pro</p>
         <div class="spinner"></div>
     </div>
@@ -84,7 +89,7 @@
     <div id="auth-screen" class="auth-screen hidden">
         <div id="auth-fundo" class="auth-fundo" aria-hidden="true"></div>
         <div class="auth-topo">
-            <img src="img/icon-192.png" alt="" class="auth-logo">
+            <img src="img/marca.svg" alt="" class="auth-logo">
             <h1 class="auth-marca">Cabeção <span>Sorteios</span> Pro</h1>
             <p class="auth-slogan">O racha organizado do convite ao apito final.</p>
         </div>
@@ -123,22 +128,26 @@
     </div>
 
     <div class="app-container">
-        <header class="app-header">
+        <header class="app-header gramado">
             <div class="header-content">
                 <button type="button" class="icon-btn hidden" id="btn-voltar" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
+                <img src="img/marca.svg" alt="" class="app-logo">
                 <div class="header-titulos">
-                    <h1 id="titulo-tela">Elenco</h1>
-                    <p id="sub-racha">Cabeção Sorteios Pro</p>
+                    <h1 id="titulo-tela">Início</h1>
+                    <button type="button" id="btn-trocar-racha" aria-label="Trocar de racha"><span id="sub-racha">Cabeção Sorteios Pro</span><svg class="i"><use href="#i-chevron"/></svg></button>
                 </div>
-                <img src="img/icon-192.png" alt="Logo" class="app-logo">
+                <button type="button" class="btn-conta" id="btn-conta" aria-label="Conta e mais opções"><svg class="i"><use href="#i-menu"/></svg><img id="conta-foto" class="hidden" alt=""></button>
             </div>
         </header>
 
         <!-- Banner de patrocinador (controlado pelo Firebase; some para usuários Pro) -->
         <div id="banner-patrocinador" class="banner-patrocinador hidden"></div>
 
+        <!-- INÍCIO: o que fazer agora no racha (src/app/06b-inicio.js) -->
+        <section id="tab-inicio" class="tab-content active" data-title="Início"><div id="conteudo-inicio"></div></section>
+
         <!-- ABA 1: JOGADORES -->
-        <section id="tab-jogadores" class="tab-content active" data-title="Elenco">
+        <section id="tab-jogadores" class="tab-content" data-title="Elenco">
             <label class="busca">
                 <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
                 <input type="search" id="busca-elenco" placeholder="Buscar jogador" autocomplete="off" enterkeyhint="search" aria-label="Buscar jogador">
@@ -189,40 +198,33 @@
                 <button type="button" class="btn btn-primary" id="btn-ir-sorteio">Ir para o sorteio</button>
             </div>
             <div id="jogo-conteudo">
+                <div class="placar gramado" id="card-relogio">
+                    <div class="placar-topo">
+                        <span class="selo" id="selo-modo">Tabela</span>
+                        <button type="button" class="placar-chip" id="btn-tempo-partida"><svg class="i"><use href="#i-clock"/></svg><span id="tempo-partida-txt">10 min</span></button>
+                        <button type="button" class="icon-btn" id="btn-jogo-opcoes" aria-label="Opções do jogo"><svg class="i"><use href="#i-dots"/></svg></button>
+                    </div>
+                    <div class="relogio">
+                        <button type="button" id="btn-timer-reset" class="icon-btn" aria-label="Zerar cronômetro"><svg class="i"><use href="#i-reset"/></svg></button>
+                        <div class="timer-display" id="timer-display" role="timer">10:00</div>
+                        <button type="button" id="btn-timer-start" class="relogio-bt"><svg class="i i-cheio"><use href="#i-play"/></svg><span id="txt-timer-start" class="so-leitor">Iniciar</span></button>
+                        <button type="button" id="btn-timer-pause" class="relogio-bt hidden" aria-label="Pausar"><svg class="i"><use href="#i-pause"/></svg></button>
+                    </div>
+                    <div id="painel-partida-atual"></div>
+                </div>
+
                 <button type="button" class="acesso" id="abrir-ao-vivo">
                     <span class="acesso-ic"><svg class="i"><use href="#i-live"/></svg></span>
                     <span class="li-txt"><span class="li-titulo">Placar ao vivo</span><span class="li-sub" id="ao-vivo-status">Quem está esperando acompanha pelo celular</span></span>
                     <svg class="i i-sm li-seta"><use href="#i-chevron"/></svg>
                 </button>
 
-                <div class="card relogio" id="card-relogio">
-                    <div class="relogio-topo">
-                        <span class="rotulo">Cronômetro</span>
-                        <button type="button" class="chip" id="btn-tempo-partida"><svg class="i"><use href="#i-clock"/></svg><span id="tempo-partida-txt">10 min</span></button>
-                    </div>
-                    <div class="timer-display" id="timer-display">10:00</div>
-                    <div class="relogio-botoes">
-                        <button type="button" id="btn-timer-reset" class="icon-btn" aria-label="Zerar cronômetro"><svg class="i"><use href="#i-reset"/></svg></button>
-                        <button type="button" id="btn-timer-start" class="btn btn-primary"><svg class="i"><use href="#i-play"/></svg><span id="txt-timer-start">Iniciar</span></button>
-                        <button type="button" id="btn-timer-pause" class="btn btn-secondary hidden"><svg class="i"><use href="#i-pause"/></svg>Pausar</button>
-                    </div>
-                </div>
-
-                <div class="card partida">
-                    <div class="partida-cab">
-                        <h2>Partida</h2>
-                        <span class="selo" id="selo-modo">Tabela</span>
-                        <button type="button" class="icon-btn" id="btn-jogo-opcoes" aria-label="Opções do jogo"><svg class="i"><use href="#i-dots"/></svg></button>
-                    </div>
-                    <div id="painel-partida-atual"></div>
-                </div>
-
                 <div class="seg" id="seg-jogo" role="tablist">
                     <button type="button" class="on" data-aba-jogo="tabela" role="tab">Tabela</button>
                     <button type="button" data-aba-jogo="jogos" role="tab">Jogos</button>
                     <button type="button" data-aba-jogo="artilharia" role="tab">Artilharia</button>
                 </div>
-                <div class="card painel-jogo" data-painel-jogo="tabela">
+                <div class="card painel-jogo" data-painel-jogo="tabela" id="painel-tabela">
                     <div class="table-responsive">
                         <table class="tabela-classificacao">
                             <thead><tr><th>Time</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>SG</th></tr></thead>
@@ -325,7 +327,7 @@
         </section>
 
         <section id="tab-ranking" class="tab-content" data-title="Ranking" data-pai="tab-mais">
-            <p class="tela-sub" id="ranking-sub" style="padding:0 var(--e-1);">Gols somados de todos os campeonatos</p>
+            <p class="tela-sub" id="ranking-sub">Gols somados de todos os campeonatos</p>
             <div id="lista-ranking"></div>
         </section>
 
@@ -336,27 +338,36 @@
                 <input type="file" id="perfil-arq" accept="image/*" class="hidden">
                 <div class="perfil-dados"><button type="button" id="perfil-apelido" class="perfil-apelido">Definir apelido</button><p id="drawer-user-email" class="drawer-user-info">Carregando...</p></div>
             </div>
-            <p class="lista-rotulo">Toque na foto para trocar a imagem e no apelido para mudar o nome que aparece no app.</p>
+            <p class="dica-painel">Toque na foto para trocar a imagem e no apelido para mudar o nome que aparece no app.</p>
         </section>
 
         <!-- MEUS RACHAS (era a lista do menu lateral) -->
         <section id="tab-rachas" class="tab-content" data-title="Meus rachas" data-pai="tab-mais">
-            <p class="lista-rotulo">Cada racha tem os próprios jogadores, ranking e histórico. Toque num racha para entrar nele.</p>
+            <p class="dica-painel">Cada racha tem os próprios jogadores, ranking e histórico. Toque num racha para entrar nele.</p>
             <div id="lista-rachas"></div>
             <button type="button" id="btn-novo-racha" class="btn btn-secondary"><svg class="i i-sm"><use href="#i-plus"/></svg>Novo racha</button>
         </section>
 
         <!-- MAIS: telas e ajustes que não cabem no menu de baixo -->
-        <section id="tab-mais" class="tab-content" data-title="Mais">
-            <div class="lista bento bento-2">
+        <section id="tab-mais" class="tab-content" data-title="Mais" data-pai="tab-inicio">
+            <button type="button" class="conta-topo" data-ir="tab-perfil">
+                <span class="conta-foto" id="mais-foto"><svg class="i"><use href="#i-user"/></svg></span>
+                <span class="li-txt"><b id="mais-apelido">Seu perfil</b><span id="mais-email"></span></span>
+                <span class="selo" id="mais-plano">Plano grátis</span>
+            </button>
+            <div class="mais-duplo">
                 <button type="button" class="lista-item" data-ir="tab-historico"><svg class="i"><use href="#i-clock"/></svg><span class="li-txt"><span class="li-titulo">Histórico</span><span class="li-sub">Campeonatos encerrados</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
-                <button type="button" class="lista-item" data-ir="tab-ranking"><svg class="i"><use href="#i-podium"/></svg><span class="li-txt"><span class="li-titulo">Ranking</span><span class="li-sub">Artilharia somada de todos os campeonatos</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+                <button type="button" class="lista-item" data-ir="tab-ranking"><svg class="i"><use href="#i-podium"/></svg><span class="li-txt"><span class="li-titulo">Ranking</span><span class="li-sub">Artilheiros do racha</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
             </div>
             <p class="lista-rotulo">Racha</p>
-            <div class="lista bento bento-3">
+            <div class="lista">
                 <button type="button" class="lista-item" data-mais="personalizar"><svg class="i"><use href="#i-palette"/></svg><span class="li-txt"><span class="li-titulo">Cara do racha</span><span class="li-sub">Nome, escudo e cor</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item" data-ir="tab-rachas"><svg class="i"><use href="#i-users"/></svg><span class="li-txt"><span class="li-titulo">Meus rachas</span><span class="li-sub" id="mais-racha-ativo">Racha principal</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
-                <button type="button" class="lista-item" data-mais="plano"><svg class="i"><use href="#i-crown"/></svg><span class="li-txt"><span class="li-titulo">Meu plano</span><span class="li-sub" id="mais-plano">Plano grátis</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+                <button type="button" class="lista-item" data-mais="plano"><svg class="i"><use href="#i-crown"/></svg><span class="li-txt"><span class="li-titulo">Meu plano</span><span class="li-sub" id="mais-plano-sub">Pix na lista, caixa, escudo e cor</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+            </div>
+            <p class="lista-rotulo">Aparência</p>
+            <div class="seg" role="group" aria-label="Aparência do app">
+                <button type="button" data-tema-op="auto">Automática</button><button type="button" data-tema-op="claro">Clara</button><button type="button" data-tema-op="escuro">Escura</button>
             </div>
             <p class="lista-rotulo">Ajuda</p>
             <div class="lista">
@@ -364,6 +375,7 @@
                 <button type="button" class="lista-item admin hidden" data-ir="tab-caixa" id="mais-caixa-suporte"><svg class="i"><use href="#i-doc"/></svg><span class="li-txt"><span class="li-titulo">Caixa do suporte</span><span class="li-sub">Só administrador</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item admin hidden" data-ir="tab-admin" id="mais-admin"><svg class="i"><use href="#i-sliders"/></svg><span class="li-txt"><span class="li-titulo">Painel do administrador</span><span class="li-sub">Preços, Pix, links e liberar Pro</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
                 <button type="button" class="lista-item admin hidden" data-ir="tab-metricas" id="mais-metricas"><svg class="i"><use href="#i-podium"/></svg><span class="li-txt"><span class="li-titulo">Métricas do app</span><span class="li-sub">Só administrador</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+                <a class="lista-item" href="arenas/index.html"><svg class="i"><use href="#i-pitch"/></svg><span class="li-txt"><span class="li-titulo">Reservar uma quadra</span><span class="li-sub">Horários livres no Cabeção Arenas</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
                 <a class="lista-item" href="termos-uso.html"><svg class="i"><use href="#i-doc"/></svg><span class="li-txt"><span class="li-titulo">Termos de uso</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
                 <a class="lista-item" href="politica-privacidade.html"><svg class="i"><use href="#i-lock"/></svg><span class="li-txt"><span class="li-titulo">Política de privacidade</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
             </div>
@@ -374,13 +386,13 @@
                 <button type="button" class="lista-item perigo" data-mais="excluir-conta"><svg class="i"><use href="#i-trash"/></svg><span class="li-txt"><span class="li-titulo">Excluir minha conta</span><span class="li-sub">Apaga a conta e os dados para sempre</span></span></button>
             </div>
             <div class="lista">
-                <button type="button" class="lista-item perigo" data-mais="sair"><svg class="i"><use href="#i-logout"/></svg><span class="li-txt"><span class="li-titulo">Sair da conta</span><span class="li-sub" id="mais-email"></span></span></button>
+                <button type="button" class="lista-item perigo" data-mais="sair"><svg class="i"><use href="#i-logout"/></svg><span class="li-txt"><span class="li-titulo">Sair da conta</span></span></button>
             </div>
             <p class="rodape-versao">Cabeção Sorteios Pro · versão <span id="mais-versao"></span></p>
         </section>
 
         <section id="tab-historico" class="tab-content" data-title="Histórico" data-pai="tab-mais">
-            <p class="tela-sub" style="padding:0 var(--e-1);">Toque num campeonato para ver a tabela, os jogos e a artilharia.</p>
+            <p class="tela-sub">Toque num campeonato para ver a tabela, os jogos e a artilharia.</p>
             <div id="container-historico"></div>
         </section>
     </div>
@@ -395,7 +407,7 @@
                 <h2 id="t-novo-jogador">Novo jogador</h2>
                 <button type="button" class="icon-btn" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
             </div>
-            <p class="lista-rotulo" style="margin:0 0 10px;">Cadastre só o nome ou apelido, e avise a pessoa que ela está na lista. Para menores de 18 anos, use só o primeiro nome.</p>
+            <p class="dica-painel">Cadastre só o nome ou apelido, e avise a pessoa que ela está na lista. Para menores de 18 anos, use só o primeiro nome.</p>
             <div class="seg seg-alvo" id="seg-novo-modo" role="tablist">
                 <button type="button" class="on" data-modo="um" role="tab">Um jogador</button>
                 <button type="button" data-modo="lista" role="tab">Colar lista</button>
@@ -505,7 +517,7 @@
             <span class="bc-rotulo" id="bc-presentes">0 presentes</span>
             <span class="bc-valor"><span id="resumo-config-sorteio">3 times de 6</span><svg class="i i-sm"><use href="#i-sliders"/></svg></span>
         </button>
-        <button type="button" id="btn-sortear" class="btn btn-primary"><svg class="i"><use href="#i-shuffle"/></svg>Sortear times</button>
+        <button type="button" id="btn-sortear" class="btn btn-ouro"><svg class="i"><use href="#i-shuffle"/></svg>Sortear times</button>
     </div>
 
     <!-- PAINÉIS DE BAIXO: sorteio -->
@@ -579,7 +591,7 @@
                         <button type="button" id="btn-presenca-copiar" class="btn btn-secondary"><svg class="i"><use href="#i-copy"/></svg>Copiar lista</button>
                     </div>
                     <div id="presenca-convidados"></div>
-                    <div class="dois-botoes" style="margin-top:var(--e-4);">
+                    <div class="dois-botoes">
                         <button type="button" id="btn-presenca-fechar" class="btn btn-secondary">Fechar lista</button>
                         <button type="button" id="btn-presenca-encerrar" class="btn btn-danger">Encerrar link</button>
                     </div>
@@ -666,7 +678,7 @@
                 </select>
                 <span class="dica">Trocar o modo apaga os resultados e a artilharia deste campeonato.</span>
             </div>
-            <div class="lista sheet-menu" style="margin-top:var(--e-5);">
+            <div class="lista sheet-menu">
                 <button type="button" class="lista-item perigo" id="btn-finalizar-campeonato"><svg class="i"><use href="#i-flag"/></svg><span class="li-txt"><span class="li-titulo">Encerrar campeonato</span><span class="li-sub">Salva no histórico e libera um novo sorteio</span></span></button>
             </div>
         </div>
@@ -675,77 +687,29 @@
     <!-- MENU INFERIOR -->
     <nav class="nav-tabs" aria-label="Menu principal">
         <div class="nav-tabs-inner">
-            <button class="tab-btn active" data-tab="tab-jogadores"><svg class="i"><use href="#i-users"/></svg>Elenco</button>
-            <button class="tab-btn" data-tab="tab-campeonato"><svg class="i"><use href="#i-whistle"/></svg>Jogo</button>
-            <button class="tab-btn tab-centro" data-tab="tab-sorteio"><span class="tab-centro-bola"><svg class="i"><use href="#i-shuffle"/></svg></span>Sorteio</button>
-            <button class="tab-btn" data-tab="tab-financeiro"><svg class="i"><use href="#i-wallet"/></svg>Caixa</button>
-            <button class="tab-btn" data-tab="tab-mais"><svg class="i"><use href="#i-grid"/></svg>Mais</button>
+            <span class="nav-marca" aria-hidden="true"><img src="img/marca.svg" alt=""><b>Cabeção Sorteios</b></span>
+            <button class="tab-btn active" data-tab="tab-inicio"><svg class="i"><use href="#i-home"/></svg><span>Início</span></button>
+            <button class="tab-btn" data-tab="tab-jogadores"><svg class="i"><use href="#i-users"/></svg><span>Elenco</span></button>
+            <button class="tab-btn tab-centro" data-tab="tab-sorteio"><span class="tab-centro-bola"><svg class="i"><use href="#i-shuffle"/></svg></span><span>Sorteio</span></button>
+            <button class="tab-btn" data-tab="tab-campeonato"><svg class="i"><use href="#i-pitch"/></svg><span>Jogo</span></button>
+            <button class="tab-btn" data-tab="tab-financeiro"><svg class="i"><use href="#i-wallet"/></svg><span>Caixa</span></button>
+            <button class="tab-btn tab-so-pc" data-tab="tab-mais"><svg class="i"><use href="#i-grid"/></svg><span>Mais</span></button>
         </div>
     </nav>
 
-<script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, updatePassword, GoogleAuthProvider, signInWithPopup, deleteUser } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
-        import { getDatabase, ref, set, get, onValue, push, update, remove, increment } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
-
-        const firebaseConfig = {
-          apiKey: "AIzaSyCt4kqF8LcHkR7bn3gvF-1ZcpjVW3FH8YA",
-          authDomain: "studio-7737408264-35a36.firebaseapp.com",
-          databaseURL: "https://studio-7737408264-35a36-default-rtdb.firebaseio.com",
-          projectId: "studio-7737408264-35a36",
-          storageBucket: "studio-7737408264-35a36.firebasestorage.app",
-          messagingSenderId: "35330544724",
-          appId: "1:35330544724:web:d9e200c94f376a86ae09c1"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getDatabase(app);
-
-        // Disponibiliza globalmente para o app.js utilizar nas funções do app
-        window.firebaseAuth = auth;
-        window.firebaseDb = db;
-        window.firebaseFns = {
-            createUserWithEmailAndPassword,
-            signInWithEmailAndPassword,
-            onAuthStateChanged,
-            signOut,
-            deleteUser,
-            sendPasswordResetEmail,
-            updatePassword,
-            GoogleAuthProvider,
-            signInWithPopup,
-            ref,
-            set,
-            get,
-            onValue,
-            push,
-            update,
-            remove,
-            increment
-        };
-
-        // avisa os outros scripts que o Firebase já pode ser usado
-        window.firebaseReady = true;
-        window.dispatchEvent(new Event('firebase-ready'));
-    </script>
+    <script type="module" src="js/firebase-app.js?v=3b44cc4433"></script>
     <!-- ordem importa: logica -> remoto -> auth -> app -> monetizacao -->
-    <script type="module" src="js/futebol3d.js?v=a231642e99"></script>
-    <script src="js/painel.js?v=a231642e99"></script>
-    <script src="js/logica.js?v=a231642e99"></script>
-    <script src="js/ui.js?v=a231642e99"></script>
-    <script src="js/apito.js?v=a231642e99"></script>
-    <script src="js/remoto.js?v=a231642e99"></script>
-    <script src="js/auth.js?v=a231642e99"></script>
-    <script src="js/app.js?v=a231642e99"></script>
-    <script src="js/monetizacao.js?v=a231642e99"></script>
-    <script src="js/metricas.js?v=a231642e99"></script>
-    <script src="js/imagem-times.js?v=a231642e99"></script>
-    <script>
-        // Funciona sem internet: guarda o app no aparelho (sw.js)
-        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.log('Service worker:', e)));
-        }
-    </script>
+    <script type="module" src="js/futebol3d.js?v=3b44cc4433"></script>
+    <script src="js/painel.js?v=3b44cc4433"></script>
+    <script src="js/logica.js?v=3b44cc4433"></script>
+    <script src="js/ui.js?v=3b44cc4433"></script>
+    <script src="js/apito.js?v=3b44cc4433"></script>
+    <script src="js/remoto.js?v=3b44cc4433"></script>
+    <script src="js/auth.js?v=3b44cc4433"></script>
+    <script src="js/app.js?v=3b44cc4433"></script>
+    <script src="js/monetizacao.js?v=3b44cc4433"></script>
+    <script src="js/metricas.js?v=3b44cc4433"></script>
+    <script src="js/imagem-times.js?v=3b44cc4433"></script>
+    <script src="js/pwa.js?v=3b44cc4433"></script>
 </body>
 </html>
