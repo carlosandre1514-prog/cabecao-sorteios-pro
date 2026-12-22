@@ -43,7 +43,7 @@ Situação: **pronta para você analisar. Ainda não foi publicada.**
   encarregado nomeado.
 - **Nome na lista de presença**: quem escolhe o próprio nome, ou entra como "Sou novo no racha", autoriza o uso do nome
   na lista, no sorteio e no placar. A data da autorização fica guardada.
-- **Anúncios**: sempre marcados como "Publicidade", iguais para todos, e proibidos os de aposta, bebida, cigarro e
+- **Anúncios**: um vídeo por vez, embaralhado, antes do sorteio e ao encerrar o campeonato (quem é Pro não vê). Sempre marcados como "Publicidade", iguais para todos, e proibidos os de aposta, bebida, cigarro e
   conteúdo adulto.
 - **Licenças** de terceiros: fonte Archivo (SIL Open Font) e Three.js (MIT), as duas livres para uso comercial.
 

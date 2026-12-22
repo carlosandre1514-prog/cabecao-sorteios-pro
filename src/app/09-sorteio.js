@@ -117,9 +117,8 @@
             }
 
             btnSortear.disabled = true;
-            const pro = window.Monetizacao && Monetizacao.isPro();   // quem é Pro não vê anúncio
             let saida = '';
-            try { if (!pro) saida = await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
+            try { saida = await Anuncio.mostrar('sorteio'); } catch (e) { /* segue sem anúncio */ }
             btnSortear.disabled = false;
             if (saida === 'pro') { Monetizacao.abrirModal('No Pro você sorteia na hora, sem anúncio.'); return; }
 

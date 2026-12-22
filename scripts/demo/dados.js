@@ -122,6 +122,6 @@ export function sementes() {
         db.metricas_ativos[k] = {}; for (let u = 0; u < Math.round(b / 1.6); u++) db.metricas_ativos[k]['x' + Math.floor(rnd() * 90)] = true;
     }
     db.arenas_anuncios_ativo = true; db.arenas_anuncios = {};
-    db.anuncios_sorteio_ativo = false; db.anuncios_sorteio = {};
+    db.anuncios_sorteio = {};
     return db;
 }

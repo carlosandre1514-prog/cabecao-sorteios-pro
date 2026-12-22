@@ -516,6 +516,12 @@
             const confirmou = await mostrarConfirmacao('O campeonato vai para o histórico, com a tabela, os jogos e a artilharia.', 'Encerrar campeonato?', { ok: 'Encerrar' });
             if (!confirmou) return;
             if (window.UI) UI.fecharSheet('sheet-jogo-opcoes');
+            // até salvar, o campeonato continua "em andamento" no banco: fechar o app durante o anúncio não perde nada
+            btnFinalizarCamp.disabled = true;
+            let saida = '';
+            try { saida = await Anuncio.mostrar('campeonato'); } catch (e) { /* segue sem anúncio */ }
+            btnFinalizarCamp.disabled = false;
+            if (timesSorteados.length === 0) return;   // encerrado em outro aparelho enquanto o vídeo passava
 
             const dataAtual = new Date().toLocaleDateString('pt-BR', {
                 day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -540,7 +546,7 @@
                     gols: jogos.reduce((s, p) => s + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0)
                 });
             }
-            if (window.Futebol3D) {
+            if (window.Futebol3D && saida !== 'pro') {
                 try {
                     const r = Logica.resumoCampeonato(edicaoHistorico);
                     const c = r && r.classificacao && r.classificacao[0];
@@ -572,6 +578,7 @@
             abrirDetalheHistorico(edicaoHistorico.id);
 
             toast('Campeonato salvo no histórico');
+            if (saida === 'pro') Monetizacao.abrirModal('No Pro você joga e salva sem anúncio.');
         });
     }
 
