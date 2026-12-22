@@ -7,6 +7,8 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { ref, set } from 'firebase/database';
 import fs from 'fs';
+import { createRequire } from 'module';
+const Logica = createRequire(import.meta.url)('../js/logica.js');
 
 const env = await initializeTestEnvironment({
     projectId: 'demo-cabecao',
@@ -27,6 +29,13 @@ await t('salva jogadores', () => assertSucceeds(set(caminho('jogadores'), [jogad
 await t('salva um jogador só, com apelido', () => assertSucceeds(set(caminho('jogadores/0'), { ...jogador, apelido: 'Zezinho' })));
 await t('salva perfil com apelido e foto', () => assertSucceeds(set(caminho('perfil'), { apelido: 'Carlos', foto: 'data:image/jpeg;base64,' + 'B'.repeat(80000) })));
 await t('salva cara do racha com escudo', () => assertSucceeds(set(caminho('visual'), { nome: 'Pelada de Sexta', cor: 'verde', escudo })));
+await t('salva cor e nome sem escudo, do jeito que o app manda', async () => {
+    const vazio = { nome: 'Pelada de Sexta', cor: 'azul', escudo: '' };
+    await assertSucceeds(set(caminho('visual'), Logica.semImagemVazia(vazio)));
+    await assertSucceeds(set(caminho('rachas/r2/visual'), Logica.semImagemVazia(vazio)));
+    await assertSucceeds(set(caminho('perfil'), Logica.semImagemVazia({ apelido: 'Zé', foto: '' })));
+    await assertFails(set(caminho('visual'), vazio));   // se um dia passar, a limpeza no app deixa de ser necessária
+});
 await t('salva pix', () => assertSucceeds(set(caminho('pix'), { tipo: 'telefone', chave: '+5511999999999', nome: 'Carlos A.', cidade: 'SAO PAULO', valor: 10 })));
 await t('salva campeonato ativo (partidas e tabela)', () => assertSucceeds(set(caminho('campeonatoAtivo'), {
     modoJogoAtual: 'todos-contra-todos', partidaAtualIndex: 0,

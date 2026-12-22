@@ -313,6 +313,15 @@
         });
     }
 
+    // As regras do banco só aceitam imagem de verdade em "escudo" e "foto". Vazio ('') é recusado e
+    // derruba a gravação inteira (cor e nome juntos): sem imagem, o campo não vai.
+    function semImagemVazia(v) {
+        if (!v || typeof v !== 'object' || Array.isArray(v) || (v.escudo !== '' && v.foto !== '')) return v;
+        const n = Object.assign({}, v);
+        ['escudo', 'foto'].forEach(k => { if (n[k] === '') delete n[k]; });
+        return n;
+    }
+
     // ---------- Modo offline: cópia local dos dados do usuário ----------
     // Grava `valor` dentro de `obj` seguindo "a/b/c" (cria os níveis que faltam). null apaga.
     // Devolve o próprio obj (ou um objeto novo, se obj não era objeto).
@@ -702,7 +711,7 @@
         filtrarLinhasLote, sortearTimes, gerarPartidas, novaClassificacao,
         aplicarResultado, ordenarClassificacao, montarAoVivo,
         normalizarEstrelas, filtrarPorEstrelas,
-        gravarNoCaminho, lerDoCaminho, diaISO, ultimosDias,
+        gravarNoCaminho, lerDoCaminho, semImagemVazia, diaISO, ultimosDias,
         nomeDaChave, resumoCampeonato, textoResumo, proximoTurno, resumirPresenca,
         normalizarNome, acharPorNome, CORES_RACHA, corRacha, hexParaRgb, textoListaWhatsApp,
         crc16Pix, normalizarChavePix, montarPix, statusPlano, diasPara, reais, economiaAnual, economiaPlano,

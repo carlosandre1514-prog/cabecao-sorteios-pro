@@ -180,6 +180,16 @@ t('filtro de estrelas: maior/menor que, com e sem igualdade', () => {
     assert.deepStrictEqual(nomes({}), [1.1, 1.2, 1.5, 1.9, 2, 3]);
 });
 
+t('cara do racha sem escudo: o campo vazio não vai para o banco (as regras recusam)', () => {
+    const v = { nome: 'Sexta', cor: 'azul', escudo: '' };
+    assert.deepStrictEqual(L.semImagemVazia(v), { nome: 'Sexta', cor: 'azul' });
+    assert.strictEqual(v.escudo, '', 'não mexe no original');
+    assert.deepStrictEqual(L.semImagemVazia({ apelido: '', foto: '' }), { apelido: '' });
+    const com = { cor: 'azul', escudo: 'data:image/png;base64,AA' };
+    assert.strictEqual(L.semImagemVazia(com), com);
+    [null, 'texto', 3, true].forEach(x => assert.strictEqual(L.semImagemVazia(x), x));
+    const lista = [{ foto: '' }]; assert.strictEqual(L.semImagemVazia(lista), lista);
+});
 t('offline: gravarNoCaminho/lerDoCaminho criam níveis e null apaga', () => {
     const o = L.gravarNoCaminho({}, 'rachas/r2/jogadores', [1, 2]);
     assert.deepStrictEqual(o, { rachas: { r2: { jogadores: [1, 2] } } });

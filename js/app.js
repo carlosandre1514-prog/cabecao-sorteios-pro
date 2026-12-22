@@ -298,6 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
     function enviarParaNuvem(uid, destino, limpo) {
+        limpo = Logica.semImagemVazia(limpo);
         const confirmar = marcarPendente(uid, destino);
         const dbRef = window.firebaseFns.ref(window.firebaseDb, `usuarios/${uid}/${destino}`);
         return window.firebaseFns.set(dbRef, limpo).then(() => {
@@ -346,7 +347,10 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error('Erro ao salvar no Firebase:', erro);
         if (avisouErroSalvar) return;
         avisouErroSalvar = true;
-        mostrarAlerta('Não foi possível salvar seus dados na nuvem (' + ((erro && (erro.code || erro.message)) || 'erro') + '). Confira a internet e tente de novo.', '❌ ERRO AO SALVAR');
+        const cod = String((erro && (erro.code || erro.message)) || 'erro');
+        mostrarAlerta(/permission/i.test(cod)
+            ? 'O banco de dados recusou esta mudança (não é a sua internet). Ela ficou guardada só neste aparelho. Avise em Mais, Falar com o suporte.'
+            : 'Não foi possível salvar seus dados na nuvem (' + cod + '). Confira a internet e tente de novo.', '❌ ERRO AO SALVAR');
     }
 
     function salvarCampeonatoAtivo() {
@@ -3684,13 +3688,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const { dados } = await lerContaInteira();
                 const { pres, vivo } = codigosPublicos(dados);
                 const apagar = caminho => f.set(f.ref(db, caminho), null).catch(() => {});
+                pararEscutaPresenca();   // senão a lista apagada tenta gravar numa conta que já não existe
                 await Promise.all([
                     ...pres.map(c => apagar('presenca/' + c)),
                     ...vivo.map(c => apagar('ao_vivo/' + c)),
                     ...Object.keys((dados && dados.suporteEnviados) || {}).map(id => apagar('suporte/' + id))
                 ]);
                 await f.set(f.ref(db, 'usuarios/' + uid), null);
-                try { localStorage.removeItem(chaveCache(uid)); } catch (e) { /* ok */ }
+                try { localStorage.removeItem(chaveCache(uid)); localStorage.removeItem(chavePendentes(uid)); } catch (e) { /* ok */ }
                 if (window.Painel) { Painel.ev('conta_excluida'); Painel.enviar(); }
                 try {
                     await f.deleteUser(window.firebaseAuth.currentUser);
