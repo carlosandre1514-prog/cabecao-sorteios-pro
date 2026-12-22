@@ -959,3 +959,27 @@ html.no-app *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .adm-arena-txt small { color: var(--c-texto-2); font-size: var(--t-xs); }
 .adm-arena-txt a { color: var(--c-destaque); }
 .adm-arena .btn { width: auto; flex: none; min-height: 38px; height: 38px; padding: 0 14px; font-size: var(--t-sm); }
+
+/* ---------- acabamento (revisão de 22/12/2026) ---------- */
+/* links das páginas públicas (placar e lista): na cor do app, não no azul padrão do navegador */
+.publica a:not(.btn) { color: var(--c-destaque); text-underline-offset: 2px; }
+.publica a:not(.btn):hover { color: var(--c-texto); }
+.publica a.btn { text-decoration: none; }
+/* foco visível para quem navega de teclado (o app só tinha o contorno padrão em alguns botões) */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--c-destaque); outline-offset: 2px;
+}
+/* primeira abertura: sem a cena 3D, o fundo do login fica com o brilho do topo (mesmas cores) */
+.auth-screen {
+    background:
+        radial-gradient(70% 42% at 50% 4%, rgba(127, 224, 74, 0.10), transparent 72%),
+        radial-gradient(120% 70% at 50% 0%, #10261a 0%, #0b1210 55%, #0a0d0f 100%);
+}
+/* login sem a cena 3D: linhas do campo em CSS, no mesmo tom (o cartão não fica sobre um vazio) */
+.auth-screen.sem-3d .auth-fundo::before {
+    content: ''; position: absolute; left: 50%; top: 37vh; width: min(38vh, 240px); height: min(38vh, 240px);
+    transform: translate(-50%, -50%); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 50%;
+}
+.auth-screen.sem-3d .auth-fundo::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 37vh; height: 1px; background: rgba(255, 255, 255, 0.05);
+}

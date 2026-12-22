@@ -1757,12 +1757,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const AnuncioSorteio = (() => {
         const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com';
         let lista = null, carregando = null;
-        const carregar = () => carregando || (carregando = Promise.all([
-            fetch(BANCO + '/anuncios_sorteio_ativo.json').then(r => r.json()),
-            fetch(BANCO + '/anuncios_sorteio.json').then(r => r.json())
-        ]).then(([ativo, v]) => {
-            lista = ativo === true && v ? Object.values(v).filter(x => x && /^https:\/\//.test(x.url || '')).sort((a, b) => (a.criado || 0) - (b.criado || 0)) : [];
-        }).catch(() => { lista = []; }));
+        // Sem fetch (navegador antigo, WebView estranho ou ambiente de teste) o app não quebra:
+        // simplesmente fica sem anúncio. Antes, um ambiente sem fetch matava o script inteiro.
+        const carregar = () => carregando || (carregando = Promise.resolve().then(() => {
+            if (typeof fetch !== 'function') { lista = []; return; }
+            return Promise.all([
+                fetch(BANCO + '/anuncios_sorteio_ativo.json').then(r => r.json()),
+                fetch(BANCO + '/anuncios_sorteio.json').then(r => r.json())
+            ]).then(([ativo, v]) => {
+                lista = ativo === true && v ? Object.values(v).filter(x => x && /^https:\/\//.test(x.url || '')).sort((a, b) => (a.criado || 0) - (b.criado || 0)) : [];
+            }).catch(() => { lista = []; });
+        }));
         carregar();   // já deixa pronto; assim o sorteio não espera a internet
         const proximo = () => {
             let i = 0;
