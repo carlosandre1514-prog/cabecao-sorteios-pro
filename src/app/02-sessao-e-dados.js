@@ -64,6 +64,7 @@
         };
     }
     function enviarParaNuvem(uid, destino, limpo) {
+        limpo = Logica.semImagemVazia(limpo);
         const confirmar = marcarPendente(uid, destino);
         const dbRef = window.firebaseFns.ref(window.firebaseDb, `usuarios/${uid}/${destino}`);
         return window.firebaseFns.set(dbRef, limpo).then(() => {
@@ -112,7 +113,10 @@
         console.error('Erro ao salvar no Firebase:', erro);
         if (avisouErroSalvar) return;
         avisouErroSalvar = true;
-        mostrarAlerta('Não foi possível salvar seus dados na nuvem (' + ((erro && (erro.code || erro.message)) || 'erro') + '). Confira a internet e tente de novo.', '❌ ERRO AO SALVAR');
+        const cod = String((erro && (erro.code || erro.message)) || 'erro');
+        mostrarAlerta(/permission/i.test(cod)
+            ? 'O banco de dados recusou esta mudança (não é a sua internet). Ela ficou guardada só neste aparelho. Avise em Mais, Falar com o suporte.'
+            : 'Não foi possível salvar seus dados na nuvem (' + cod + '). Confira a internet e tente de novo.', '❌ ERRO AO SALVAR');
     }
 
     function salvarCampeonatoAtivo() {

@@ -195,13 +195,14 @@
                 const { dados } = await lerContaInteira();
                 const { pres, vivo } = codigosPublicos(dados);
                 const apagar = caminho => f.set(f.ref(db, caminho), null).catch(() => {});
+                pararEscutaPresenca();   // senão a lista apagada tenta gravar numa conta que já não existe
                 await Promise.all([
                     ...pres.map(c => apagar('presenca/' + c)),
                     ...vivo.map(c => apagar('ao_vivo/' + c)),
                     ...Object.keys((dados && dados.suporteEnviados) || {}).map(id => apagar('suporte/' + id))
                 ]);
                 await f.set(f.ref(db, 'usuarios/' + uid), null);
-                try { localStorage.removeItem(chaveCache(uid)); } catch (e) { /* ok */ }
+                try { localStorage.removeItem(chaveCache(uid)); localStorage.removeItem(chavePendentes(uid)); } catch (e) { /* ok */ }
                 if (window.Painel) { Painel.ev('conta_excluida'); Painel.enviar(); }
                 try {
                     await f.deleteUser(window.firebaseAuth.currentUser);
