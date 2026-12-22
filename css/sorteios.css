@@ -517,7 +517,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .anuncio-sorteio { position: fixed; inset: 0; z-index: 1500; overflow: hidden; background: #000; color: #fff; }
 .anuncio-sorteio video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .25s; }
 @media (min-aspect-ratio: 3/4) { .anuncio-sorteio { background: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--foto-entrada) center / cover #000; } .anuncio-sorteio video { object-fit: contain; } }
-.anuncio-sorteio::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, .55), transparent 18%, transparent 62%, rgba(0, 0, 0, .82)); }
+.anuncio-sorteio::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, .55), transparent 18%); }
 .anuncio-sorteio > :not(video) { z-index: 1; }
 .as-topo { position: absolute; left: 0; right: 0; top: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 0; }
 .as-barras { display: flex; gap: 5px; } .as-barras i { flex: 1; height: 3px; border-radius: 9px; overflow: hidden; background: rgba(255, 255, 255, .32); } .as-barras b { display: block; height: 100%; width: 0; background: #fff; }
@@ -527,8 +527,6 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .as-bt svg { width: 22px; height: 22px; } .as-bt .as-anel { position: absolute; inset: 0; width: 48px; height: 48px; transform: rotate(-90deg); fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 100; }
 .as-pular.pode { background: #fff; color: #10211a; animation: chega .25s var(--mov); }
 .as-som { position: absolute; right: 14px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
-.as-legenda:not(:empty)::before { content: ''; position: absolute; z-index: -1; inset: -90px -78px -60px -20px; background: linear-gradient(transparent, rgba(0, 0, 0, .86) 62%); }
-.as-legenda { position: absolute; isolation: isolate; left: 20px; right: 78px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 4px; text-wrap: balance; } .as-legenda b { font-size: 27px; font-weight: 830; font-stretch: 112%; line-height: 1.08; } .as-legenda span { font-size: 16px; line-height: 1.35; }
 .as-fim { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 80px 28px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; background: linear-gradient(rgba(5, 15, 9, .78), rgba(5, 15, 9, .5)), var(--foto-entrada) 50% 60% / cover no-repeat #050f09; animation: chega .35s var(--mov); }
 .as-fim img { width: 104px; height: auto; } .as-fim h2 { font-size: 32px; font-weight: 830; font-stretch: 112%; line-height: 1.06; } .as-fim p { max-width: 32ch; font-size: 17px; color: #d5e2da; } .as-fim .btn { min-width: min(300px, 100%); margin-top: 10px; } .as-fim .btn-texto { min-height: 48px; color: #fff; }
 .as-x { position: absolute; right: 14px; top: calc(21px + env(safe-area-inset-top, 0px)); }

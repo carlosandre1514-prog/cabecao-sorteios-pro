@@ -1992,11 +1992,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Anúncio antes do sorteio: até 3 vídeos curtos em pé. Cada um pode ser pulado depois de 7 segundos (seta no canto)
     // e no fim entra um cartão com X. Liga/desliga e vídeos de anunciantes vêm do painel de administração; sem nenhum
-    // cadastrado, passam os do próprio Cabeção (CASA). Sem vídeo, o sorteio sai direto.
+    // cadastrado, passam os do próprio Cabeção (CASA).
     const AnuncioSorteio = (() => {
         const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com', PULO = 7, POR_VEZ = 3;
-        // vídeos do próprio Cabeção: { url: 'img/anuncios/1.mp4', titulo, texto } (título e texto são a legenda por cima, opcionais)
-        const CASA = [];
+        // vídeos do próprio Cabeção (scripts/demo/anuncios.js): sem som, com as frases no próprio vídeo
+        const CASA = [1, 2, 3].map((n) => ({ url: `img/anuncios/${n}.mp4`, mudo: true }));
         const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
         const SETA = svg('<path d="M6 5.5l9 6.5-9 6.5z"/><path d="M18.5 5.5v13"/>'), XIS = svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>');
         const SOM = svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>'), MUDO = svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>');
@@ -2030,8 +2030,8 @@ document.addEventListener('DOMContentLoaded', () => {
             box.className = 'anuncio-sorteio'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Publicidade');
             box.innerHTML = `<video playsinline preload="auto"></video><div class="as-topo"><div class="as-barras" aria-hidden="true">${fila.map(() => '<i><b></b></i>').join('')}</div>
                 <div class="as-linha"><span class="as-tag">Publicidade</span><button type="button" class="as-bt as-pular" disabled></button></div></div>
-                <div class="as-legenda"></div><button type="button" class="as-bt as-som"></button>`;
-            const v = box.querySelector('video'), pular = box.querySelector('.as-pular'), som = box.querySelector('.as-som'), leg = box.querySelector('.as-legenda'), barras = box.querySelectorAll('.as-barras b');
+                <button type="button" class="as-bt as-som"></button>`;
+            const v = box.querySelector('video'), pular = box.querySelector('.as-pular'), som = box.querySelector('.as-som'), barras = box.querySelectorAll('.as-barras b');
             let k = -1, visto = 0, parado = 0, ultimo = 0, passou = false, acabou = false;
             const fechar = (saida) => { if (acabou) return; acabou = true; clearInterval(t); try { v.pause(); } catch (e) { /* ok */ } v.removeAttribute('src'); box.remove(); resolve(saida || ''); };
             const desenharSom = () => { som.innerHTML = v.muted ? MUDO : SOM; som.setAttribute('aria-label', v.muted ? 'Ligar o som' : 'Tirar o som'); };
@@ -2043,7 +2043,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 visto = parado = ultimo = 0;
                 pular.disabled = true; pular.classList.remove('pode'); pular.setAttribute('aria-label', 'Pular anúncio');
                 pular.innerHTML = `<svg class="as-anel" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9"/></svg><span>${PULO}</span>`;
-                leg.innerHTML = fila[k].titulo ? `<b>${escapeHtml(fila[k].titulo)}</b><span>${escapeHtml(fila[k].texto)}</span>` : '';
+                som.hidden = !!fila[k].mudo;
                 v.src = fila[k].url; tocar();
                 if (fila[k + 1]) { const prox = document.createElement('video'); prox.preload = 'auto'; prox.muted = true; prox.src = fila[k + 1].url; }
             };

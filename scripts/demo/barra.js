@@ -41,8 +41,6 @@
         let alvo; try { alvo = new URL(typeof u === 'string' ? u : u.url || u.href, location.href); } catch (e) { return Promise.reject(e); }
         if (alvo.origin === location.origin) return buscar(u, o);
         if (/anuncios_sorteio_ativo/.test(alvo.pathname)) return Promise.resolve(new Response(String(gratis), { status: 200 }));
-        // sem plano: passam os vídeos de amostra, para ver como o anúncio funciona
-        if (/anuncios_sorteio\.json/.test(alvo.pathname) && gratis) return Promise.resolve(new Response(JSON.stringify(Object.fromEntries([['Cada um confirma', 'Toque no seu nome e pronto.'], ['Times iguais na hora', 'O sorteio equilibra pelas estrelas de cada um.'], ['Quem pagou, quem deve', 'O caixa do racha fica pronto com o Pro.']].map(([titulo, texto], i) => ['a' + i, { url: pasta.replace(/^http:/, 'https:') + 'img/anuncios/' + (i + 1) + '.mp4', titulo, texto, criado: i + 1 }]))), { status: 200 }));
         const pago = /\/checkout/.test(alvo.pathname) && o && o.body;
         const corpo = !pago ? null : /"cpf"/.test(o.body) ? { url: 'https://www.asaas.com/' } : { precisaCpf: true };
         return Promise.resolve(new Response(JSON.stringify(corpo), { status: 200, headers: { 'Content-Type': 'application/json' } }));

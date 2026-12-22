@@ -8,7 +8,7 @@ const iso = (d) => { const x = new Date(Date.now() + d * dia); return x.getFullY
 const semanaDe = (i) => new Date(i + 'T12:00:00Z').getUTCDay();
 let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
-const NOMES = ['Carlão', 'Zé Pequeno', 'Bruninho', 'Tiago Paredão', 'Neguinho', 'Fabinho', 'Rafa Canhoto', 'Dudu', 'Marcão', 'Juninho', 'Léo Matador', 'Pedrão', 'Gui', 'Vitinho', 'Mateus', 'Biel', 'Wesley', 'Alanzinho', 'Seu Raimundo', 'Netinho'];
+const NOMES = ['Carlão', 'Zé Pequeno', 'Bruninho', 'Tiago Paredão', 'Paulinho', 'Fabinho', 'Rafa Canhoto', 'Dudu', 'Marcão', 'Juninho', 'Léo Matador', 'Pedrão', 'Gui', 'Vitinho', 'Mateus', 'Biel', 'Wesley', 'Alanzinho', 'Seu Raimundo', 'Netinho'];
 const NIVEL = [5, 4, 3.5, 4.5, 3, 4, 5, 2.5, 3.5, 4, 4.5, 3, 3.5, 4, 2.5, 3, 4, 3.5, 2, 3];
 const jogadores = NOMES.map((nome, i) => ({ id: 'j' + (i + 1), nome, estrelas: NIVEL[i], isGoleiro: i === 3 || i === 11 || i === 18, presente: i < 15 }));
 
