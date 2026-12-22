@@ -60,7 +60,7 @@ Arquivos: `checkout/worker.js` (o robô) e `checkout/teste.mjs` (testes: `node c
 
 ## 4. Ligar o app ao robô
 
-No app: **Mais → Painel de administração → Checkout automático (Pix e cartão)** →
+Em `admin/` (no app: **Mais → Administração**): **Sorteios → Recebimento → Pagamento automático** →
 cole o endereço do Worker **terminando em `/checkout`**:
 
 ```

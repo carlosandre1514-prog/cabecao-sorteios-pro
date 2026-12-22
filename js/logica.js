@@ -269,6 +269,14 @@
                 ? lista[e.partidaAtualIndex] : lista.find(p => !p.finalizada);
             if (prox) proxima = { a: nome(prox.timeA), b: nome(prox.timeB), r: prox.rodada || 0, ga: prox.golsA || 0, gb: prox.golsB || 0 };
         }
+        // quem fez os gols da partida em campo ("Caio 2, Duda"), se o organizador marcou
+        const autores = e.modo === 'racha-livre' ? (e.placarRacha && e.placarRacha.autores) : (((e.partidas || []).find(p => !p.finalizada && proxima && nome(p.timeA) === proxima.a && nome(p.timeB) === proxima.b && (p.rodada || 0) === proxima.r) || {}).autores);
+        if (proxima && autores) ['a', 'b'].forEach(l => {
+            const c = {};
+            Object.values(autores).filter(x => x && x.lado === l && x.nome).forEach(x => { c[x.nome] = (c[x.nome] || 0) + 1; });
+            const t = Object.entries(c).map(([n, q]) => n + (q > 1 ? ' ' + q : '')).join(', ');
+            if (t) proxima['a' + l] = t;
+        });
         return {
             dono, atualizadoEm: agora, encerrado: !!encerrado, modo: e.modo || 'todos-contra-todos',
             times: (e.times || []).map(t => ({ nome: String(t.nome), jogadores: (t.jogadores || []).map(j => String(j.nome)) })),
@@ -344,23 +352,6 @@
         }
         return out;
     }
-    // dias: { "2026-11-13": { sorteio: 3, ... } }, ativos: { "2026-11-13": { uid: true } }
-    // -> { hoje: {evento: n}, semana: {evento: n}, ativosHoje, ativosSemana }
-    function resumirMetricas(dias, ativos, listaDias) {
-        dias = dias || {}; ativos = ativos || {};
-        const hoje = {}, semana = {};
-        listaDias.forEach((d, i) => {
-            Object.entries(dias[d] || {}).forEach(([ev, n]) => {
-                n = Number(n) || 0;
-                semana[ev] = (semana[ev] || 0) + n;
-                if (i === 0) hoje[ev] = (hoje[ev] || 0) + n;
-            });
-        });
-        const unicos = new Set();
-        listaDias.forEach(d => Object.keys(ativos[d] || {}).forEach(u => unicos.add(u)));
-        return { hoje, semana, ativosHoje: Object.keys(ativos[listaDias[0]] || {}).length, ativosSemana: unicos.size };
-    }
-
     // ---------- Resumo do racha (para mandar no grupo depois do fim) ----------
     // h = item do histórico (ou o campeonato que acabou de terminar). Só nomes e números.
     function nomeDaChave(k) {
@@ -619,8 +610,14 @@
             origem: planoOk ? 'plano' : testeOk ? 'teste' : null,
             ate: planoOk ? (plano.ate ? Number(plano.ate) : null) : testeOk ? fimTeste : null,
             diasTeste: testeOk ? Math.max(1, Math.ceil((fimTeste - agora) / 864e5)) : 0,
-            testeUsado: !!inicio
+            testeUsado: !!inicio,
+            venceu: !planoOk && plano.ativo && plano.ate ? Number(plano.ate) : null   // foi assinante e o prazo acabou
         };
+    }
+    // quantos dias faltam até um horário (hoje = 0, amanhã = 1), pelo calendário do aparelho
+    function diasPara(ms, agora) {
+        const dia = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+        return Math.round((dia(Number(ms)) - dia(agora == null ? Date.now() : Number(agora))) / 864e5);
     }
     // R$ 1.234,50 (negativo: −R$ 115,00)
     function reais(v) {
@@ -705,10 +702,10 @@
         filtrarLinhasLote, sortearTimes, gerarPartidas, novaClassificacao,
         aplicarResultado, ordenarClassificacao, montarAoVivo,
         normalizarEstrelas, filtrarPorEstrelas,
-        gravarNoCaminho, lerDoCaminho, diaISO, ultimosDias, resumirMetricas,
+        gravarNoCaminho, lerDoCaminho, diaISO, ultimosDias,
         nomeDaChave, resumoCampeonato, textoResumo, proximoTurno, resumirPresenca,
         normalizarNome, acharPorNome, CORES_RACHA, corRacha, hexParaRgb, textoListaWhatsApp,
-        crc16Pix, normalizarChavePix, montarPix, statusPlano, reais, economiaAnual, economiaPlano,
+        crc16Pix, normalizarChavePix, montarPix, statusPlano, diasPara, reais, economiaAnual, economiaPlano,
         mesISO, nomeMes, somarMes, resumoCaixa, textoCobrancaGrupo, textoCobrancaIndividual
     };
 });

@@ -52,6 +52,13 @@
             svg.classList.toggle('hidden', tem);
         }
         if (btn) btn.textContent = (perfil && perfil.apelido) || 'Definir apelido';
+        const foto = (perfil && perfil.foto) || '';
+        const mini = document.getElementById('conta-foto');
+        if (mini) { if (foto) mini.src = foto; mini.classList.toggle('hidden', !foto); }
+        const mf = document.getElementById('mais-foto');
+        if (mf && mf.style) { mf.style.backgroundImage = /^data:image\//.test(foto) ? `url(${foto})` : ''; mf.classList.toggle('tem', !!foto); }
+        atualizarTelaMais();
+        atualizarInicio();
         if (window.Painel) Painel.nome((perfil && perfil.apelido) || '');
     }
     function salvarPerfil() { gravar('perfil', perfil, true); renderizarPerfil(); }
@@ -103,12 +110,13 @@
         container.onclick = (e) => {
             const btn = e.target.closest('button[data-acao="excluir-hist"]');
             if (btn) { window.excluirHistorico(btn.dataset.id); return; }
+            if (e.target.closest('[data-acao="ver-pro"]')) { if (window.Monetizacao) window.Monetizacao.abrirModal('Seja Pro para ver o histórico completo.'); return; }
             const card = e.target.closest('[data-acao="abrir-hist"]');
             if (card) abrirDetalheHistorico(card.dataset.id);
         };
 
         if (historico.length === 0) {
-            container.innerHTML = '<p class="subtext">Nenhum campeonato finalizado até o momento.</p>';
+            container.innerHTML = `<div class="vazio">${window.UI ? UI.icone('trophy') : ''}<h3>Nenhum campeão ainda</h3><p>Quando você encerra um campeonato, ele fica guardado aqui com a tabela, os jogos e a artilharia.</p></div>`;
             return;
         }
 
@@ -120,21 +128,16 @@
             const classLista = Logica.ordenarClassificacao(Object.values(h.classificacao || {}));
             const campeao = classLista.length > 0 ? classLista[0].nome : 'N/A';
 
-            return `
-                <div class="card card-hist" data-acao="abrir-hist" data-id="${h.id}">
-                    <div class="hist-topo">
-                        <span class="hist-ic">${window.UI ? UI.icone('trophy') : ''}</span>
-                        <div class="hist-txt"><small>${escapeHtml(String(h.data || ''))} · ${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'}</small><b>${escapeHtml(campeao)}</b><span>Campeão</span></div>
-                        <button class="btn-icone perigo" data-acao="excluir-hist" data-id="${h.id}" aria-label="Excluir campeonato" title="Excluir">${window.UI ? UI.icone('trash', 'i-sm') : 'Excluir'}</button>
-                    </div>
-                    <p class="hist-abrir">Ver tabela, confrontos e artilharia ›</p>
-                </div>
-            `;
+            const [dia, mes] = String(h.data || '').split(/[\/ ,]/);
+            const MESES = ['', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            const jogos = comoLista(h.partidas);
+            return `<div class="hist" data-acao="abrir-hist" data-id="${escapeHtml(String(h.id))}">
+                    <time><b>${escapeHtml(dia || '')}</b>${MESES[Number(mes)] || ''}</time>
+                    <button type="button" class="hist-txt" data-acao="abrir-hist" data-id="${escapeHtml(String(h.id))}"><small>Campeão</small><b>${escapeHtml(campeao)}</b><span>${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'} · ${jogos.length} jogo${jogos.length === 1 ? '' : 's'}</span></button>
+                    <button type="button" class="btn-icone" data-acao="excluir-hist" data-id="${escapeHtml(String(h.id))}" aria-label="Excluir campeonato">${window.UI ? UI.icone('trash', 'i-sm') : 'Excluir'}</button>
+                </div>`;
         }).join('') + (ocultos > 0 ? `
-            <div class="card card-bloqueado" onclick="window.Monetizacao && window.Monetizacao.abrirModal('Você tem ${ocultos} campeonato(s) antigo(s) guardados. Seja Pro para ver todo o histórico!')">
-                <h3>Mais ${ocultos} campeonato${ocultos > 1 ? 's' : ''} guardado${ocultos > 1 ? 's' : ''}</h3>
-                <p class="subtext" style="margin:6px 0 0;">Seus dados estão salvos. Toque para liberar com o Plano Pro.</p>
-            </div>` : '');
+            <button type="button" class="ini-plano" data-acao="ver-pro">${window.UI ? UI.icone('lock') : ''}<span class="li-txt"><b>Mais ${ocultos} campeonato${ocultos > 1 ? 's' : ''} guardado${ocultos > 1 ? 's' : ''}</b><span>Seus dados estão salvos. Libere com o Pro.</span></span><em>Ver</em></button>` : '');
     }
 
     // ---------- SUA CONTA E SEUS DADOS (LGPD art. 18: acesso, portabilidade e eliminação) ----------
@@ -231,7 +234,7 @@
     })();
 
     // Quando o plano do usuário carregar/mudar, redesenha o que depende dele
-    window.aoMudarPlano = function() { renderizarHistorico(); if (abaAtual === 'tab-financeiro') renderizarCaixa(); };
+    window.aoMudarPlano = function() { atualizarTelaMais(); atualizarInicio(); renderizarHistorico(); if (abaAtual === 'tab-financeiro') renderizarCaixa(); };
 
     window.excluirHistorico = async function(id) {
         const confirmou = await mostrarConfirmacao('Deseja excluir este registro do histórico?', '🗑️ EXCLUIR HISTÓRICO');

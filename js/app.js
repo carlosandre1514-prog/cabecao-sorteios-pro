@@ -21,17 +21,7 @@ let partidasRachaHistorico = [];
 let placarRacha = { a: 0, b: 0 }; // placar da partida em andamento (modo racha)
 let tipoDesempateRacha = null;
 
-// --- FUNÇÕES DE CONTROLE DO MENU LATERAL (DRAWER) ---
-function toggleDrawer() {
-    const drawer = document.getElementById('side-drawer');
-    const overlay = document.getElementById('drawer-overlay');
-    if (drawer && overlay) {
-        drawer.classList.toggle('open');
-        overlay.classList.toggle('hidden');
-    }
-}
-
-// Aviso rápido no topo (não trava a tela). tipo: 'ok' | 'erro'
+// Aviso rápido perto do menu (não trava a tela). tipo: 'ok' | 'erro'
 function toast(mensagem, tipo = 'ok') {
     const box = document.getElementById('toasts');
     if (!box) return;
@@ -45,7 +35,7 @@ function toast(mensagem, tipo = 'ok') {
 
 // versão dos Termos de uso e da Política de Privacidade: mudou o texto de forma importante?
 // troque aqui e todo mundo aceita de novo no próximo acesso
-const VERSAO_TERMOS = '2026-11-19';
+const VERSAO_TERMOS = '2026-12-22';
 window.VERSAO_TERMOS = VERSAO_TERMOS;
 
 function esconderSplash() {
@@ -72,8 +62,6 @@ async function fazerLogout() {
     try {
         if (window.firebaseAuth && window.firebaseFns) {
             await window.firebaseFns.signOut(window.firebaseAuth);
-            const d = document.getElementById('side-drawer');
-            if (d && d.classList.contains('open')) toggleDrawer();
         } else {
             console.warn("Módulo de autenticação do Firebase não encontrado.");
         }
@@ -124,12 +112,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let offsetServidor = 0;      // diferença entre o relógio do celular e o do Firebase (para o link bater certo)
     let ultimoEncerrado = false; // último estado "encerrado" publicado no link (o cronômetro reaproveita)
 
-    // --- ESTRELAS: campo digitável (0,1 a 5) + botões −/+ de 0,1 em 0,1 ---
+    // --- ESTRELAS: tocar ou arrastar nas 5 estrelas (de meia em meia), botões −/+ de 0,1 em 0,1 e campo digitável ---
+    const nomeDoNivel = n => (n < 1.5 ? 'Começando' : n < 2.5 ? 'Esforçado' : n < 3.5 ? 'Na média' : n < 4.5 ? 'Joga bem' : 'Craque');
     function ligarSeletorEstrelas(pref, ler, gravarTemp) {
         const input = document.getElementById('input-estrelas-' + pref);
         const menos = document.getElementById('btn-' + pref + '-menos');
         const mais = document.getElementById('btn-' + pref + '-mais');
-        const mostrar = () => { if (input) input.value = ler().toFixed(1).replace('.', ','); };   // 3,5 (vírgula, como no Brasil)
+        const toque = document.getElementById('estrelas-' + pref), nome = document.getElementById('nivel-nome-' + pref);
+        const pintar = () => {
+            const n = ler();
+            if (toque) { if (toque.firstElementChild) toque.firstElementChild.style.setProperty('--n', n); toque.setAttribute('aria-valuenow', n); toque.setAttribute('aria-valuetext', n.toFixed(1).replace('.', ',') + ' estrelas, ' + nomeDoNivel(n)); }
+            if (nome) nome.textContent = nomeDoNivel(n);
+        };
+        const mostrar = () => { if (input) input.value = ler().toFixed(1).replace('.', ','); pintar(); };   // 3,5 (vírgula, como no Brasil)
         const mudar = delta => {
             const atual = Logica.normalizarEstrelas(input ? input.value : ler(), ler());
             gravarTemp(Logica.normalizarEstrelas(atual + delta, atual));
@@ -137,9 +132,20 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         if (menos) menos.addEventListener('click', () => mudar(-0.1));
         if (mais) mais.addEventListener('click', () => mudar(0.1));
+        if (toque) {
+            const noDedo = (e) => {
+                const r = toque.firstElementChild.getBoundingClientRect(); if (!r.width) return;
+                gravarTemp(Math.min(5, Math.max(0.5, Math.ceil((e.clientX - r.left) / r.width * 10) / 2))); mostrar();
+            };
+            let arrastando = false;
+            toque.addEventListener('pointerdown', (e) => { arrastando = true; try { toque.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } noDedo(e); });
+            toque.addEventListener('pointermove', (e) => { if (arrastando) noDedo(e); });
+            ['pointerup', 'pointercancel'].forEach(t => toque.addEventListener(t, () => { arrastando = false; }));
+            toque.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key]; if (d) { e.preventDefault(); mudar(d); } });
+        }
         if (input) {
             input.addEventListener('input', () => {
-                if (input.value.trim() !== '') gravarTemp(Logica.normalizarEstrelas(input.value, ler()));
+                if (input.value.trim() !== '') { gravarTemp(Logica.normalizarEstrelas(input.value, ler())); pintar(); }
             });
             input.addEventListener('change', mostrar); // ao sair do campo, arruma o valor (ex.: "9" vira 5,0)
         }
@@ -156,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const f = filtrosEstrelas[chave] = { min: '', max: '', opMin: '>=', opMax: '<=' };
         if (!box) return;
         box.className = 'filtro-estrelas';
-        box.innerHTML = `<details${box.closest && box.closest('.sheet') ? ' open' : ''}><summary>Filtrar por nível</summary>
+        box.innerHTML = `<details${box.closest && box.closest('.sheet') ? ' open' : ''}><summary>Filtrar por estrelas</summary>
             <div class="filtro-linha">
                 <select data-f="opMin" aria-label="Comparação mínima"><option value=">=">maior ou igual a</option><option value=">">maior que</option></select>
                 <input type="number" data-f="min" step="0.1" min="0" max="5" inputmode="decimal" placeholder="ex: 1,5">
@@ -244,7 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 emailUsuario = user.email || '';
                 const senha = document.getElementById('auth-password');
                 if (senha) senha.value = '';
-                irParaAba('tab-jogadores', true);
+                irParaAba('tab-inicio', true);
                 carregarDadosDoFirebase();
             } else {
                 currentUserUid = null;
@@ -558,6 +564,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mudou) { salvarJogadores(); renderizarPresenca(); }
     }
     function renderizarCardPresenca() {
+        atualizarInicio();
         const off = document.getElementById('presenca-off');
         const on = document.getElementById('presenca-on');
         if (!off || !on) return;
@@ -595,7 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (conv) {
             const linhaPessoa = (c, i, suplente) => `<div class="pessoa-lista ${c.atrasado ? 'atrasado' : ''}">
                 <span class="pos">${i + 1}</span>
-                <span class="nome">${c.goleiro && window.UI ? UI.icone('glove', 'i-sm') + ' ' : ''}${escapeHtml(c.nome)}${c.convidado ? ' <small class="tag-conv">convidado</small>' : ''}${c.promovido && !suplente ? ' <small class="tag-conv">colocado por você</small>' : ''}</span>
+                <span class="nome">${c.goleiro && window.UI ? UI.icone('glove', 'i-sm') + ' ' : ''}${escapeHtml(c.nome)}${c.convidado ? ' <small class="tag-conv">novo</small>' : ''}${c.promovido && !suplente ? ' <small class="tag-conv">colocado por você</small>' : ''}</span>
                 ${suplente ? `<button type="button" class="btn-pag subir" data-subir="${escapeHtml(c.id)}">Subir</button>` : `<button type="button" class="btn-pag ${c.pago ? 'pago' : c.aConfirmar ? 'aconfirmar' : ''}" data-pago="${escapeHtml(c.id)}">${c.pago ? 'Pago' : c.aConfirmar ? 'Confirmar' : c.atrasado ? 'Não pagou' : 'A pagar'}</button>`}
                 <button type="button" class="btn-tirar" data-tirar="${escapeHtml(c.id)}" aria-label="Tirar da lista">${window.UI ? UI.icone('x', 'i-sm') : '✕'}</button>
             </div>`;
@@ -606,7 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </details>
                 ${r.espera.length ? `<details class="presenca-gestao" open><summary>Suplentes <span>${r.espera.length}</span></summary><p class="dica">Quando alguém sai, você escolhe quem entra. Ou toque em Subir para colocar na lista.</p>
                     ${r.espera.map((c, i) => linhaPessoa(c, i, true)).join('')}</details>` : ''}
-                ${pedidos.length ? `<div class="presenca-pedidos"><p class="rotulo">Convidados (fora do elenco)</p>
+                ${pedidos.length ? `<div class="presenca-pedidos"><p class="rotulo">Novos no racha</p><p class="dica">Ponha no elenco para entrarem no sorteio.</p>
                     ${pedidos.map(c => `<div class="item-jogador"><span>${c.goleiro && window.UI ? UI.icone('glove', 'i-sm') + ' ' : ''}${escapeHtml(c.nome)}</span><button type="button" class="btn btn-secondary btn-mini" data-add-conv="${escapeHtml(c.id)}">Pôr no elenco</button></div>`).join('')}</div>` : ''}`;
         }
         const bf = document.getElementById('btn-presenca-fechar');
@@ -635,14 +642,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (!editar && !jogadores.length) {
-            mostrarAlerta('Cadastre os jogadores do racha primeiro (aba Jogadores). Quem não estiver no elenco pode entrar pelo link como convidado.', '📲 LISTA DE PRESENÇA');
+            mostrarAlerta('Cadastre os jogadores do racha primeiro (aba Elenco). Quem não estiver no elenco pode entrar pelo link como convidado.', '📲 LISTA DE PRESENÇA');
             return;
         }
         const d = editar ? (presencaDados || {}) : {};
         const times0 = d.times || parseInt(document.getElementById('qtd-times')?.value, 10) || 4;
         const pix0 = (d.pix && d.pix.chave) ? d.pix : (pixPadrao || {});   // última chave usada neste racha
         const linha0 = d.porTime || parseInt(document.getElementById('qtd-por-time')?.value, 10) || 4;
-        const m = abrirModalHtml(`<h2>${editar ? '⚙️ Ajustar lista' : '📲 Nova lista de presença'}</h2>
+        const m = abrirModalHtml(`<h2>${editar ? 'Ajustar lista' : 'Nova lista de presença'}</h2>
             <div class="form-group-row"><label for="pr-times">Quantidade de times</label><input type="number" id="pr-times" min="2" max="8" value="${times0}"></div>
             <div class="form-group-row"><label for="pr-linha">Jogadores de linha por time</label><input type="number" id="pr-linha" min="1" max="12" value="${linha0}"></div>
             <p class="subtext" id="pr-conta" style="margin:2px 0 10px;"></p>
@@ -853,7 +860,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await f.set(refPresenca('respostas/' + idConv), null);
         } catch (e) { console.error('Lista de presença:', e); }
         if (window.Metricas) Metricas.evento('presenca_convidado_add');
-        toast(`${resp.nome} entrou no elenco com 3 estrelas. Ajuste na aba Jogadores.`);
+        toast(`${resp.nome} entrou no elenco com 3 estrelas. Ajuste na aba Elenco.`);
     }
     function configurarPresenca() {
         const $ = id => document.getElementById(id);
@@ -1017,7 +1024,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 timeEmCampoB = c.timeEmCampoB ? Logica.normalizarTime(c.timeEmCampoB) : null;
                 filaTimes = comoLista(c.filaTimes).map(Logica.normalizarTime);
                 partidasRachaHistorico = comoLista(c.partidasRachaHistorico).map(normPartida);
-                placarRacha = { a: Number(c.placarRacha && c.placarRacha.a) || 0, b: Number(c.placarRacha && c.placarRacha.b) || 0 };
+                placarRacha = { a: Number(c.placarRacha && c.placarRacha.a) || 0, b: Number(c.placarRacha && c.placarRacha.b) || 0, autores: comoLista(c.placarRacha && c.placarRacha.autores) };
             }
 
             aoVivoCodigo = (base.aoVivo && base.aoVivo.codigo) || null;
@@ -1039,6 +1046,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarElenco();
             renderizarHistorico();
             if (timesSorteados.length > 0) renderizarCampeonato();
+            atualizarInicio();
     }
 
     // --- SISTEMA DE DIÁLOGOS E ALERTAS CUSTOMIZADOS ---
@@ -1150,13 +1158,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // bolinha com as iniciais (cor fixa por nome) — usada nas listas de jogadores
-    function avatarHtml(nome) {
+    // a pessoa aparece como uma camisa com as iniciais; goleiro usa camisa de outra cor
+    function avatarHtml(nome, op) {
         const n = String(nome || '?').trim();
-        const partes = n.split(/\s+/);
-        const ini = ((partes[0] || '?')[0] + (partes.length > 1 ? partes[partes.length - 1][0] : (partes[0][1] || ''))).toUpperCase();
-        let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
-        return `<span class="av" style="background:hsl(${h} 62% 68%)">${escapeHtml(ini)}</span>`;
+        if (!window.UI) return '';
+        const j = op ? null : jogadores.find(x => x.nome === n);
+        return UI.camisa(UI.iniciais(n), op || { goleiro: !!(j && j.isGoleiro) });
     }
 
     function escapeHtml(texto) {
@@ -1173,35 +1180,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tabContents = document.querySelectorAll('.tab-content');
     const tituloTela = document.getElementById('titulo-tela');
-    let abaAtual = 'tab-jogadores';
+    let abaAtual = 'tab-inicio';
     // O placar digitado não pode sumir quando a tela é redesenhada ao trocar de aba
     const IDS_PLACAR = ['gols-a', 'gols-b', 'racha-gols-a', 'racha-gols-b'];
 
-    // Telas: as 5 do menu de baixo + as que ficam "dentro" de outra (data-pai), que mostram o botão voltar
+    // Telas: as 5 do menu + as que ficam "dentro" de outra (data-pai), que mostram o botão voltar.
+    // Ordem do menu: serve para a tela nova entrar do lado certo.
+    const ORDEM_ABAS = ['tab-inicio', 'tab-jogadores', 'tab-sorteio', 'tab-campeonato', 'tab-financeiro', 'tab-mais'];
     function abaRaiz(id) {
         let el = document.getElementById(id), n = 0;
-        while (el && el.dataset && el.dataset.pai && n++ < 5) el = document.getElementById(el.dataset.pai);
+        while (el && el.dataset && el.dataset.pai && !ORDEM_ABAS.includes(el.id) && n++ < 5) el = document.getElementById(el.dataset.pai);
         return el ? el.id : id;
     }
-    // telas só do administrador (e-mail em admin/email, que só ele lê; antes configuracoes/admin_email)
-    const TELAS_ADMIN = ['tab-admin', 'tab-caixa', 'tab-metricas'];
+    function profundidade(id) {
+        let el = document.getElementById(id), n = 0;
+        while (el && el.dataset && el.dataset.pai && n < 5) { n++; el = document.getElementById(el.dataset.pai); }
+        return n;
+    }
+    // 'frente' (entra da direita), 'volta' (entra da esquerda) ou 'lado'
+    function direcaoTela(de, para) {
+        const a = profundidade(de), b = profundidade(para);
+        if (a !== b) return b > a ? 'frente' : 'volta';
+        const i = ORDEM_ABAS.indexOf(abaRaiz(de)), j = ORDEM_ABAS.indexOf(abaRaiz(para));
+        return i === j || i < 0 || j < 0 ? 'lado' : (j > i ? 'frente' : 'volta');
+    }
     function irParaAba(id, semHistorico, titulo) {
-        if (TELAS_ADMIN.includes(id) && !souAdmin) id = 'tab-mais';
         const alvo = document.getElementById(id);
         if (!alvo) return;
         const btn = document.querySelector(`.tab-btn[data-tab="${abaRaiz(id)}"]`);
         const mudou = id !== abaAtual;
+        if (mudou && document.body && document.body.dataset) document.body.dataset.mov = direcaoTela(abaAtual, id);
 
-        tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        tabBtns.forEach(b => { b.classList.toggle('active', b === btn); if (b.setAttribute) b.setAttribute('aria-current', b === btn ? 'page' : 'false'); });
         tabContents.forEach(c => c.classList.toggle('active', c === alvo));
         if (tituloTela) tituloTela.textContent = titulo || (alvo.dataset && alvo.dataset.title) || (btn ? btn.textContent.trim() : '');
         const temPai = !!(alvo.dataset && alvo.dataset.pai);
-        const bv = document.getElementById('btn-voltar'), bm = document.getElementById('btn-menu');
+        const bv = document.getElementById('btn-voltar');
         if (bv) bv.classList.toggle('hidden', !temPai);
-        if (bm) bm.classList.toggle('hidden', temPai);
         abaAtual = id;
         if (document.body && document.body.dataset) document.body.dataset.aba = id;
 
+        if (id === 'tab-inicio') renderizarInicio();
         if (id === 'tab-sorteio') renderizarPresenca();
         if (id === 'tab-historico') renderizarHistorico();
         if (id === 'tab-ranking') renderizarRanking();
@@ -1225,11 +1244,151 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tabBtns.forEach(btn => btn.addEventListener('click', () => irParaAba(btn.dataset.tab)));
     window.addEventListener('popstate', (e) => {
-        const drawer = document.getElementById('side-drawer');
-        if (drawer && drawer.classList.contains('open')) toggleDrawer();
-        irParaAba((e.state && e.state.aba) || 'tab-jogadores', true);
+        // "voltar" do celular com um painel aberto: fecha o painel e continua na mesma tela
+        if (window.UI && UI.sheetsAbertos().length) { UI.fecharSheet(); history.pushState({ aba: abaAtual }, '', '#' + abaAtual); return; }
+        const solto = document.querySelector('.sheet-dinamico');
+        if (solto && solto.remove) { solto.remove(); history.pushState({ aba: abaAtual }, '', '#' + abaAtual); return; }
+        irParaAba((e.state && e.state.aba) || 'tab-inicio', true);
     });
-    history.replaceState({ aba: 'tab-jogadores' }, '', location.pathname);
+    history.replaceState({ aba: 'tab-inicio' }, '', location.pathname);
+    document.getElementById('btn-conta')?.addEventListener('click', () => irParaAba('tab-mais'));
+    document.getElementById('btn-trocar-racha')?.addEventListener('click', () => irParaAba('tab-rachas'));
+
+    // --- INÍCIO: "o que eu faço agora?" ---
+    // O destaque muda conforme o momento do racha (elenco vazio, lista aberta, times sorteados,
+    // jogo rolando) e o roteiro embaixo mostra em que passo a galera está.
+    const ROTEIRO = [
+        ['lista', 'link', 'Chamar'], ['presenca', 'users', 'Quem veio'], ['sortear', 'shuffle', 'Sortear'],
+        ['jogo', 'pitch', 'Jogar'], ['caixa', 'wallet', 'Acertar']
+    ];
+    // gols somados de todos os campeonatos deste racha: [['Caio', 12], ...]
+    function artilhariaGeral() {
+        const soma = {};
+        historico.forEach(h => Object.entries(h.artilharia || {}).forEach(([n, g]) => {
+            const nome = String(n).replace(/\u2024/g, '.');
+            soma[nome] = (soma[nome] || 0) + (Number(g) || 0);
+        }));
+        return Object.entries(soma).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    }
+    // jogo que está em campo agora: { a, b, ga, gb } ou null
+    function jogoEmCampo() {
+        if (timesSorteados.length < 2) return null;
+        if (modoJogoAtual === 'racha-livre') return timeEmCampoA && timeEmCampoB ? { a: timeEmCampoA, b: timeEmCampoB, ga: placarRacha.a || 0, gb: placarRacha.b || 0 } : null;
+        const p = partidas[partidaAtualIndex] && !partidas[partidaAtualIndex].finalizada ? partidas[partidaAtualIndex] : partidas.find(x => !x.finalizada);
+        return p ? { a: p.timeA, b: p.timeB, ga: p.golsA || 0, gb: p.golsB || 0 } : null;
+    }
+    // cor do colete de um time sorteado (a mesma no sorteio, no placar e na tabela)
+    function corDoTime(t) {
+        if (!window.UI) return null;
+        const i = Math.max(0, timesSorteados.findIndex(x => t && (x.id === t.id || x.nome === t.nome)));
+        return UI.CORES_TIMES[i % UI.CORES_TIMES.length];
+    }
+    function camisaTime(t, classe) { return window.UI ? UI.camisa('', { cor: corDoTime(t), classe }) : ''; }
+
+    function destaqueInicio() {
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
+        const nJog = jogadores.length, pres = jogadores.filter(j => j.presente);
+        const jogo = jogoEmCampo();
+        if (jogo) {
+            const feitos = modoJogoAtual === 'racha-livre' ? partidasRachaHistorico.length : partidas.filter(p => p.finalizada).length;
+            return { passo: 3, html: `<p class="ini-sub">${feitos ? `${feitos} jogo${feitos > 1 ? 's' : ''} encerrado${feitos > 1 ? 's' : ''}` : 'Bola rolando'}</p>
+                <button type="button" class="ini-placar" data-ini="jogo" aria-label="Abrir o jogo">
+                    <span>${camisaTime(jogo.a)}<b>${escapeHtml(jogo.a.nome)}</b></span>
+                    <strong class="placar-num">${jogo.ga}<i>×</i>${jogo.gb}</strong>
+                    <span>${camisaTime(jogo.b)}<b>${escapeHtml(jogo.b.nome)}</b></span>
+                </button>
+                <button type="button" class="btn btn-ouro" data-ini="jogo">${ic('pitch', 'i-sm')}Voltar para o jogo</button>` };
+        }
+        if (!nJog) return { passo: 0, html: `<h2 class="ini-titulo">Monte o seu elenco</h2>
+            <p class="ini-sub">Cadastre quem joga no racha. Dá para colar a lista do grupo de uma vez.</p>
+            <div class="ini-botoes"><button type="button" class="btn btn-ouro" data-ini="colar">${ic('list', 'i-sm')}Colar a lista do grupo</button>
+            <button type="button" class="btn btn-cal" data-ini="novo">Um por um</button></div>` };
+        if (sorteioAtual.length) return { passo: 3, html: `<h2 class="ini-titulo">Times na mão</h2>
+            <div class="ini-times">${sorteioAtual.map((t, i) => `<span>${window.UI ? UI.camisa('', { cor: UI.CORES_TIMES[i % 8] }) : ''}<b>${escapeHtml(t.nome)}</b></span>`).join('')}</div>
+            <div class="ini-botoes"><button type="button" class="btn btn-ouro" data-ini="ver-times">${ic('whistle', 'i-sm')}Ver times e começar</button></div>` };
+        if (presencaCodigo && presencaDados) {
+            const d = presencaDados, r = resumoPresencaAtual(), lim = r.limite || 0;
+            const falta = Math.max(0, lim - r.linhaConfirmados), cheia = lim ? falta === 0 : r.confirmados.length >= 4;
+            const caras = r.confirmados.slice(0, 7);
+            return { passo: cheia ? 2 : 1, html: `<h2 class="ini-titulo">${escapeHtml(d.quando || 'Próximo racha')}</h2>
+                <div class="ini-conta"><strong>${r.linhaConfirmados}</strong><span>${lim ? `de ${lim} na linha` : `confirmado${r.linhaConfirmados === 1 ? '' : 's'}`}${r.vagasGoleiro ? `<br>${r.goleirosConfirmados} de ${r.vagasGoleiro} goleiros` : ''}</span></div>
+                ${lim ? `<div class="ini-barra" role="img" aria-label="${r.linhaConfirmados} de ${lim} vagas"><i style="width:${Math.min(100, Math.round(r.linhaConfirmados / lim * 100))}%"></i></div>` : ''}
+                ${caras.length ? `<div class="ini-caras">${caras.map(c => avatarHtml(c.nome, { goleiro: c.goleiro, classe: 'clara' })).join('')}${r.confirmados.length > 7 ? `<em>+${r.confirmados.length - 7}</em>` : ''}</div>` : ''}
+                <div class="ini-botoes">${cheia ? `<button type="button" class="btn btn-ouro" data-ini="sortear">${ic('shuffle', 'i-sm')}Sortear os times</button>` : `<button type="button" class="btn btn-ouro" data-ini="cobrar">${ic('share', 'i-sm')}Chamar no grupo</button>`}
+                <button type="button" class="btn btn-cal" data-ini="lista">Ver a lista</button></div>` };
+        }
+        return { passo: 0, html: `<h2 class="ini-titulo">Vai ter racha?</h2>
+            <p class="ini-sub">Mande o link no grupo e cada um confirma pelo celular. ${nJog} jogador${nJog > 1 ? 'es' : ''} no elenco.</p>
+            <div class="ini-botoes"><button type="button" class="btn btn-ouro" data-ini="lista">${ic('link', 'i-sm')}Chamar a galera</button>
+            <button type="button" class="btn btn-cal" data-ini="presenca">${pres.length ? `Marcar quem veio (${pres.length})` : 'Marcar na mão'}</button></div>` };
+    }
+    function blocoPlano(ic) {
+        const st = window.Monetizacao ? Monetizacao.status() : null;
+        if (!st) return '';
+        const faixa = (titulo, texto, botao, classe) => `<button type="button" class="ini-plano ${classe || ''}" data-ini="plano">${ic('crown')}<span class="li-txt"><b>${titulo}</b><span>${texto}</span></span><em>${botao}</em></button>`;
+        if (st.origem === 'plano' && st.ate) {
+            const d = Logica.diasPara(st.ate);
+            if (d <= 7) return faixa(d <= 0 ? 'Seu Pro vence hoje' : d === 1 ? 'Falta 1 dia de Pro' : `Faltam ${d} dias de Pro`, 'Renove e os dias que sobraram são somados.', 'Renovar', 'urgente');
+            return '';
+        }
+        if (st.origem === 'teste') return faixa(st.diasTeste === 1 ? 'Falta 1 dia de teste' : `Faltam ${st.diasTeste} dias de teste`, 'Assine para continuar com o caixa e o Pix na lista.', 'Assinar');
+        if (st.venceu) return faixa('Seu Pro venceu', `Acabou em ${new Date(st.venceu).toLocaleDateString('pt-BR')}. Seus dados continuam guardados.`, 'Voltar', 'urgente');
+        return '';
+    }
+    function renderizarInicio() {
+        const box = document.getElementById('conteudo-inicio');
+        if (!box) return;
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
+        box.onclick = cliqueInicio;
+        const hora = new Date().getHours();
+        const ola = hora < 5 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+        const nome = perfil && perfil.apelido ? ', ' + escapeHtml(perfil.apelido) : '';
+        const d = destaqueInicio();
+        const roteiro = ROTEIRO.map(([a, i, t], n) => `<li class="${n < d.passo ? 'feito' : n === d.passo ? 'agora' : ''}"><button type="button" data-ini="${a}"${n === d.passo ? ' aria-current="step"' : ''}><span>${ic(n < d.passo ? 'check' : i)}</span>${t}</button></li>`).join('');
+
+        const ult = historico[0], blocos = [blocoPlano(ic)];
+        if (ult) {
+            const c = Logica.ordenarClassificacao(Object.values(ult.classificacao || {}))[0];
+            const jogos = comoLista(ult.partidas), gols = jogos.reduce((a, p) => a + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0);
+            blocos.push(`<button type="button" class="card ini-campeao" data-ini="campeao" data-id="${escapeHtml(String(ult.id))}">
+                ${window.UI ? UI.camisa('', { cor: { cor: 'var(--ouro)', letra: 'var(--sobre-ouro)' } }) : ''}
+                <span class="li-txt"><span>Último campeão</span><b>${escapeHtml(c ? c.nome : 'Sem campeão')}</b><span>${escapeHtml(String(ult.data || '').slice(0, 5))} · ${jogos.length} jogo${jogos.length === 1 ? '' : 's'} · ${gols} gol${gols === 1 ? '' : 's'}</span></span>${ic('chevron', 'i-sm li-seta')}</button>`);
+        }
+        const art = artilhariaGeral().slice(0, 3);
+        if (art.length) {
+            const ordem = art.length === 3 ? [1, 0, 2] : art.map((x, i) => i);
+            blocos.push(`<div class="card ini-podio"><div class="ini-cab"><h3>Artilheiros do racha</h3><button type="button" class="btn-texto" data-ini="ranking">Ver todos</button></div>
+                <div class="podio">${ordem.map(i => `<div class="p${i + 1}">${avatarHtml(art[i][0])}<b>${escapeHtml(art[i][0].split(' ')[0])}</b><span>${art[i][1]}</span></div>`).join('')}</div></div>`);
+        }
+        const pro = !window.Monetizacao || window.Monetizacao.isPro();
+        const temCaixa = pro && caixa && (Object.keys(caixa.lancamentos || {}).length || (caixa.config && caixa.config.mensalidade));
+        if (temCaixa) {
+            const r = Logica.resumoCaixa(caixa, jogadores, Logica.mesISO()), pct = r.mensalistas.length ? Math.round(r.pagaram / r.mensalistas.length * 100) : 0;
+            blocos.push(`<button type="button" class="card ini-caixa" data-ini="caixa"><span class="li-txt"><span>Saldo do caixa</span><b class="${r.saldo < 0 ? 'neg' : ''}">${Logica.reais(r.saldo)}</b></span>
+                ${r.mensalistas.length ? `<span class="ini-mens"><span>${r.pagaram} de ${r.mensalistas.length} mensalistas pagaram</span><i><i style="width:${pct}%"></i></i></span>` : ''}</button>`);
+        } else if (jogadores.length) {
+            blocos.push(`<button type="button" class="card ini-atalho" data-ini="caixa">${ic('wallet')}<span class="li-txt"><b>Caixa do racha</b><span>Mensalistas, diárias e quem está devendo.</span></span>${ic('chevron', 'i-sm li-seta')}</button>`);
+        }
+        blocos.push(`<a class="card ini-atalho" href="arenas/index.html">${ic('calendar')}<span class="li-txt"><b>Reservar uma quadra</b><span>Horários livres no Cabeção Arenas.</span></span>${ic('chevron', 'i-sm li-seta')}</a>`);
+
+        box.innerHTML = `<div class="ini-hero gramado"><div class="ini-dentro"><p class="ini-ola">${ola}${nome}</p>${d.html}<ol class="roteiro">${roteiro}</ol></div></div><div class="ini-grade">${blocos.join('')}</div>`;
+    }
+    function atualizarInicio() { if (abaAtual === 'tab-inicio') renderizarInicio(); }
+    function cliqueInicio(e) {
+        const b = e.target.closest('[data-ini]');
+        if (!b) return;
+        const a = b.dataset.ini;
+        const ir = { presenca: 'tab-sorteio', jogo: 'tab-campeonato', caixa: 'tab-financeiro', ranking: 'tab-ranking' }[a];
+        if (ir) { irParaAba(ir); return; }
+        if (a === 'colar') { irParaAba('tab-jogadores'); abrirNovoJogador('lista'); }
+        if (a === 'novo') { irParaAba('tab-jogadores'); abrirNovoJogador('um'); }
+        if (a === 'lista') { renderizarCardPresenca(); if (window.UI) UI.abrirSheet('sheet-lista-link'); }
+        if (a === 'cobrar') compartilharPresenca();
+        if (a === 'sortear') irParaAba('tab-sorteio');
+        if (a === 'ver-times') { irParaAba('tab-sorteio'); exibirTimesSorteados(); }
+        if (a === 'plano' && window.Monetizacao) window.Monetizacao.abrirModal();
+        if (a === 'campeao') abrirDetalheHistorico(b.dataset.id);
+    }
 
     // --- 2. CRONÔMETRO COM APITO AUTOMÁTICO ---
     const timerDisplay = document.getElementById('timer-display');
@@ -1503,15 +1662,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<button type="button" class="lista-item" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
-                ${avatarHtml(j.nome)}
-                <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span>
-                    <span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'}</span></span>
-                <span class="li-fim"><span class="nivel">${ic('star', 'i-cheio')}${nivel}</span>${ic('chevron', 'i-sm')}</span>
+        const linha = j => {
+            const n = Number(j.estrelas || 3.0);
+            return `<button type="button" class="jog" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
+                ${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}
+                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="estrelas" style="--n:${n}" aria-hidden="true"></span></span>
+                <span class="nivel" aria-label="${n.toFixed(1).replace('.', ',')} estrelas">${n.toFixed(1).replace('.', ',')}</span>
             </button>`;
-        }).join('') + '</div>';
+        };
+        // goleiros primeiro, depois a linha: é assim que se monta um time
+        const grupo = (titulo, lista) => (lista.length ? `<h3 class="grupo">${titulo} <span>${lista.length}</span></h3><div class="elenco">${lista.map(linha).join('')}</div>` : '');
+        container.innerHTML = '<p class="elenco-dica">Toque no jogador para mudar as estrelas dele.</p>' + grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
     }
     function limparFiltrosElenco() {
         buscaElenco = ''; posicaoElenco = 'todos';
@@ -1566,7 +1727,7 @@ document.addEventListener('DOMContentLoaded', () => {
             jogadores = jogadores.filter(x => x.id != id);
             salvarJogadores();
             renderizarElenco();
-            toast(`${j ? j.nome : 'Jogador'} excluído`);
+            toast(`${j ? j.nome : 'Jogador'} saiu do elenco`);
         }
         return confirmou;
     };
@@ -1667,7 +1828,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (jogadores.length === 0) {
             container.innerHTML = `<div class="vazio">${ic('users')}<h3>Cadastre o elenco primeiro</h3>
-                <p>O sorteio usa os jogadores do elenco e o nível de cada um.</p>
+                <p>O sorteio usa os jogadores do elenco e as estrelas de cada um.</p>
                 <button type="button" class="btn btn-primary" data-ir-elenco>Ir para o elenco</button></div>`;
             container.onclick = (e) => { if (e.target.closest('[data-ir-elenco]')) irParaAba('tab-jogadores'); };
             return;
@@ -1685,13 +1846,12 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div class="vazio">${ic('search')}<h3>Ninguém aqui</h3><p>Nenhum jogador com esses filtros.</p></div>`;
             return;
         }
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<div class="item-presenca">
-                <input type="checkbox" class="chk-presenca" id="p-${escapeHtml(String(j.id))}" data-id="${escapeHtml(String(j.id))}" ${j.presente ? 'checked' : ''}>
-                <label for="p-${escapeHtml(String(j.id))}" class="lbl-presenca">${avatarHtml(j.nome)}
-                    <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span><span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'} · <span class="nivel-txt">${ic('star', 'i-cheio')}${nivel}</span></span></span>
-                    <span class="switch" aria-hidden="true"></span></label>
+        // cada pessoa é uma "figurinha": toque para vestir (veio) ou tirar (não veio) a camisa
+        container.innerHTML = '<div class="figurinhas">' + visiveis.map(j => {
+            const id = escapeHtml(String(j.id)), nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
+            return `<div class="figurinha">
+                <input type="checkbox" class="chk-presenca" id="p-${id}" data-id="${id}" ${j.presente ? 'checked' : ''}>
+                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro ' : ''}${ic('star', 'i-cheio')}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
             </div>`;
         }).join('') + '</div>';
         container.onchange = (e) => {
@@ -1753,54 +1913,6 @@ document.addEventListener('DOMContentLoaded', () => {
     })();
 
 
-    // Anúncio em vídeo antes do sorteio (vídeos e liga/desliga vêm do painel de administração)
-    const AnuncioSorteio = (() => {
-        const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com';
-        let lista = null, carregando = null;
-        // Sem fetch (navegador antigo, WebView estranho ou ambiente de teste) o app não quebra:
-        // simplesmente fica sem anúncio. Antes, um ambiente sem fetch matava o script inteiro.
-        const carregar = () => carregando || (carregando = Promise.resolve().then(() => {
-            if (typeof fetch !== 'function') { lista = []; return; }
-            return Promise.all([
-                fetch(BANCO + '/anuncios_sorteio_ativo.json').then(r => r.json()),
-                fetch(BANCO + '/anuncios_sorteio.json').then(r => r.json())
-            ]).then(([ativo, v]) => {
-                lista = ativo === true && v ? Object.values(v).filter(x => x && /^https:\/\//.test(x.url || '')).sort((a, b) => (a.criado || 0) - (b.criado || 0)) : [];
-            }).catch(() => { lista = []; });
-        }));
-        carregar();   // já deixa pronto; assim o sorteio não espera a internet
-        const proximo = () => {
-            let i = 0;
-            try { i = parseInt(localStorage.getItem('cab_ad_i') || '0', 10) || 0; } catch (e) { /* ok */ }
-            const ad = lista[i % lista.length];
-            try { localStorage.setItem('cab_ad_i', String((i + 1) % lista.length)); } catch (e) { /* ok */ }
-            return ad;
-        };
-        const mostrar = () => new Promise((resolve) => {
-            if (!lista || !lista.length) return resolve();
-            const ad = proximo();
-            const box = document.createElement('div');
-            box.className = 'anuncio-sorteio';
-            box.setAttribute('role', 'dialog');
-            box.innerHTML = '<video playsinline autoplay></video><span class="as-tag">Anúncio</span><button type="button" class="as-pular hidden"></button>';
-            const v = box.querySelector('video'), b = box.querySelector('.as-pular');
-            let fim = false, seg = 5;
-            const fechar = () => { if (fim) return; fim = true; clearInterval(t); clearTimeout(tl); try { v.pause(); } catch (e) { /* ok */ } box.remove(); resolve(); };
-            const t = setInterval(() => {
-                seg--;
-                b.classList.remove('hidden');
-                if (seg > 0) { b.textContent = 'Pular em ' + seg; b.disabled = true; } else { b.textContent = 'Pular anúncio ▸'; b.disabled = false; clearInterval(t); }
-            }, 1000);
-            b.textContent = ''; b.onclick = fechar;
-            v.onended = fechar; v.onerror = fechar;
-            const tl = setTimeout(() => { if (!v.currentTime) fechar(); }, 8000);   // não carregou: segue sem anúncio
-            v.src = ad.url;
-            document.body.appendChild(box);
-            v.play().catch(() => { v.muted = true; v.play().catch(fechar); });
-        });
-        return { mostrar };
-    })();
-
     const btnSortear = document.getElementById('btn-sortear');
     if (btnSortear) {
         btnSortear.addEventListener('click', async () => {
@@ -1818,8 +1930,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             btnSortear.disabled = true;
-            try { await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
+            let saida = '';
+            try { saida = await Anuncio.mostrar('sorteio'); } catch (e) { /* segue sem anúncio */ }
             btnSortear.disabled = false;
+            if (saida === 'pro') { Monetizacao.abrirModal('No Pro você sorteia na hora, sem anúncio.'); return; }
 
             contadorSorteios++;
             if (window.Metricas) Metricas.evento('sorteio', false, { times: qtdTimes, por_time: porTime, jogadores: presentes.length });
@@ -1836,55 +1950,143 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Resultado do sorteio (painel): um card por time, nível médio e goleiro em destaque
-    const CORES_TIMES = ['#14b551', '#f6b90c', '#4f8fe0', '#ef6b6b', '#a66be0', '#e08a3c', '#3cc4c4', '#c9cfd3'];
+    // Resultado do sorteio (painel): cada time no seu campinho, com a cor do colete e o nível médio
+    // distribui n jogadores de linha em fileiras, da defesa para o ataque
+    const FILEIRAS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 1, 2], 6: [2, 2, 2], 7: [3, 2, 2], 8: [3, 3, 2], 9: [3, 3, 3], 10: [4, 3, 3] };
+    function fileirasDe(n) {
+        if (FILEIRAS[n]) return FILEIRAS[n];
+        const r = []; let falta = n; while (falta > 0) { r.push(Math.min(4, falta)); falta -= 4; } return r;
+    }
+    function campinho(t, cor) {
+        const gol = t.jogadores.filter(j => j.isGoleiro), linha = t.jogadores.filter(j => !j.isGoleiro);
+        const peca = (j, op) => `<li>${UI.camisa(UI.iniciais(j.nome), op)}<span>${escapeHtml(j.nome)}</span></li>`;
+        let i = 0;
+        const filas = fileirasDe(linha.length).map(n => linha.slice(i, i += n));
+        return `<div class="campinho gramado">${filas.reverse().map(f => `<ul>${f.map(j => peca(j, { cor })).join('')}</ul>`).join('')}
+            <ul class="cp-gol">${gol.length ? gol.map(j => peca(j, { goleiro: true })).join('') : '<li class="cp-sem">Sem goleiro fixo</li>'}</ul></div>`;
+    }
     function exibirTimesSorteados() {
         const container = document.getElementById('times-sorteados-container');
         if (!container) return;
         container.innerHTML = '';
-        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const fmt = v => (Number(v) || 0).toFixed(1).replace('.', ',');
         const medias = sorteioAtual.map(t => t.jogadores.length ? t.somaEstrelas / t.jogadores.length : 0);
         const dif = medias.length ? Math.max(...medias) - Math.min(...medias) : 0;
         const sub = document.getElementById('resultado-sub');
-        if (sub) sub.textContent = `${sorteioAtual.length} times · diferença de nível ${fmt(dif)}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
+        if (sub) sub.textContent = `${dif < 0.05 ? 'Times iguais nas estrelas' : `Só ${fmt(dif)} estrela de diferença`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
 
         sorteioAtual.forEach((t, i) => {
-            const card = document.createElement('div');
+            const cor = window.UI ? UI.CORES_TIMES[i % UI.CORES_TIMES.length] : { nome: '', cor: '', letra: '' };
+            const card = document.createElement('article');
             card.className = 'time-card';
-            if (card.style && card.style.setProperty) card.style.setProperty('--cor', CORES_TIMES[i % CORES_TIMES.length]);   // cor da camisa no cartão
-            const linhas = t.jogadores.map(j => `<li>
-                    <span class="tc-pos">${j.isGoleiro ? ic('glove', 'i-sm') : ''}</span>
-                    <span class="tc-nome">${escapeHtml(j.nome)}</span>
-                    <span class="tc-nivel">${fmt(j.estrelas || 3)}</span>
-                </li>`).join('');
-            card.innerHTML = `
-                <div class="tc-cab">
-                    <span class="tc-cor" style="background:${CORES_TIMES[i % CORES_TIMES.length]}"></span>
-                    <b>${escapeHtml(t.nome)}</b>
-                    <span class="nivel">${ic('star', 'i-cheio')}${fmt(medias[i])}</span>
-                </div>
-                <ul>${linhas}</ul>
-                ${t.temGoleiro ? '' : '<p class="tc-aviso">Sem goleiro fixo</p>'}`;
+            if (card.style && card.style.setProperty) card.style.setProperty('--ordem', i);
+            card.innerHTML = `<header>${window.UI ? UI.camisa('', { cor }) : ''}<div><b>${escapeHtml(t.nome)}</b><small>${cor.nome}</small></div>
+                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span class="estrelas" style="--n:${medias[i].toFixed(2)}" aria-hidden="true"></span></div></header>
+                ${window.UI ? campinho(t, cor) : `<ul>${t.jogadores.map(j => `<li>${escapeHtml(j.nome)}</li>`).join('')}</ul>`}`;
             container.appendChild(card);
         });
         const res = document.getElementById('resultado-sorteio');
         if (window.UI) UI.abrirSheet('resultado-sorteio'); else if (res) res.classList.remove('hidden');
     }
 
+    // Anúncio de quem não é Pro: um vídeo curto em pé, sorteado a cada vez, antes do sorteio e ao encerrar o campeonato.
+    // Pode ser pulado depois de 7 segundos (seta no canto) e no fim entra um cartão com X. Já vem ligado: desliga e troca
+    // por vídeos de anunciantes no painel de administração; sem nenhum cadastrado, passam os do próprio Cabeção (CASA).
+    const Anuncio = (() => {
+        const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com', PULO = 7;
+        // vídeos do próprio Cabeção (scripts/demo/anuncios.js): sem som, com as frases no próprio vídeo
+        const CASA = [1, 2, 3].map((n) => ({ url: `img/anuncios/${n}.mp4`, mudo: true }));
+        const FIM = {
+            sorteio: ['Sorteie sem esperar', 'Ir para o sorteio', 'Fechar e ir para o sorteio'],
+            campeonato: ['Jogue sem anúncio', 'Ver o resultado', 'Fechar e ver o resultado']
+        };
+        const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+        const SETA = svg('<path d="M6 5.5l9 6.5-9 6.5z"/><path d="M18.5 5.5v13"/>'), XIS = svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>');
+        const SOM = svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>'), MUDO = svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>');
+        let lista = null, carregando = null, jaViu = false;
+        // Sem fetch (navegador antigo, WebView estranho ou ambiente de teste) o app não quebra: fica sem anúncio
+        const carregar = () => carregando || (carregando = Promise.resolve().then(() => {
+            if (typeof fetch !== 'function') { lista = []; return; }
+            return Promise.all([
+                fetch(BANCO + '/anuncios_sorteio_ativo.json').then(r => r.json()),
+                fetch(BANCO + '/anuncios_sorteio.json').then(r => r.json())
+            ]).then(([ativo, v]) => {
+                const deFora = Object.values(v || {}).filter(x => x && /^https:\/\//.test(x.url || ''));
+                lista = ativo === false ? [] : deFora.length ? deFora : CASA;
+            }).catch(() => { carregando = null; });   // sem internet agora: tenta de novo na próxima vez
+        }));
+        carregar();   // já deixa pronto; assim o sorteio não espera a internet
+
+        // embaralhado: só repete um vídeo depois de passar todos, e nunca o mesmo duas vezes seguidas
+        const daVez = () => {
+            let vistos = [];
+            try { vistos = JSON.parse(localStorage.getItem('cab_ad_vistos') || '[]'); } catch (e) { /* ok */ }
+            if (!Array.isArray(vistos)) vistos = [];
+            const ultimo = vistos[vistos.length - 1];
+            let livres = lista.filter(x => !vistos.includes(x.url));
+            if (!livres.length) { vistos = []; livres = lista.length > 1 ? lista.filter(x => x.url !== ultimo) : lista; }
+            const ad = livres[Math.floor(Math.random() * livres.length)] || lista[0];
+            try { localStorage.setItem('cab_ad_vistos', JSON.stringify(vistos.concat(ad.url).slice(-30))); } catch (e) { /* ok */ }
+            return ad;
+        };
+
+        // onde: 'sorteio' ou 'campeonato'. Devolve 'pro' se a pessoa pediu para conhecer o Pro no cartão final.
+        const mostrar = (onde) => new Promise((resolve) => {
+            if (window.Monetizacao && Monetizacao.isPro()) return resolve('');   // quem é Pro não vê anúncio
+            // foi ver o Pro pelo cartão final e voltou para sortear: não passa outro
+            if (jaViu && onde === 'sorteio') { jaViu = false; return resolve(''); }
+            if (!lista) carregar();
+            if (!lista || !lista.length || navigator.onLine === false) return resolve('');
+            const ad = daVez(), [titulo, sair, fecharRotulo] = FIM[onde], box = document.createElement('div');
+            box.className = 'anuncio-sorteio'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Publicidade');
+            box.innerHTML = `<video playsinline preload="auto"></video><div class="as-topo"><div class="as-barras" aria-hidden="true"><i><b></b></i></div>
+                <div class="as-linha"><span class="as-tag">Publicidade</span><button type="button" class="as-bt as-pular" disabled aria-label="Pular anúncio"><svg class="as-anel" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9"/></svg><span>${PULO}</span></button></div></div>
+                <button type="button" class="as-bt as-som"></button>`;
+            const v = box.querySelector('video'), pular = box.querySelector('.as-pular'), som = box.querySelector('.as-som'), barra = box.querySelector('.as-barras b');
+            let visto = 0, parado = 0, ultimo = 0, passou = false, acabou = false, noFim = false;
+            const fechar = (saida) => { if (acabou) return; acabou = true; clearInterval(t); try { v.pause(); } catch (e) { /* ok */ } v.removeAttribute('src'); box.remove(); resolve(saida || ''); };
+            const desenharSom = () => { som.innerHTML = v.muted ? MUDO : SOM; som.setAttribute('aria-label', v.muted ? 'Ligar o som' : 'Tirar o som'); };
+            const tocar = () => { const p = v.play(); if (p && p.catch) p.catch((e) => { if (e && e.name === 'NotAllowedError' && !v.muted) { v.muted = true; desenharSom(); tocar(); } }); };
+            // vídeo que não chegou a tocar não mostra o cartão: vai direto
+            const seguir = () => { if (!acabou && !noFim) { if (passou) cartao(); else fechar(''); } };
+            // cartão final: fecha no X e segue o que a pessoa ia fazer
+            const cartao = () => {
+                noFim = true; clearInterval(t); try { v.pause(); } catch (e) { /* ok */ }
+                box.innerHTML = `<div class="as-fim"><img src="img/marca.svg" alt="" width="104" height="101"><h2>${titulo}</h2><p>No Pro não passa anúncio, o elenco não tem limite e o caixa do racha fica organizado.</p>
+                    <button type="button" class="btn btn-ouro" data-pro>Conhecer o Pro</button><button type="button" class="btn-texto" data-sair>${sair}</button></div><button type="button" class="as-bt as-x" data-sair aria-label="${fecharRotulo}">${XIS}</button>`;
+                box.onclick = (e) => { if (e.target.closest('[data-sair]')) fechar(''); else if (e.target.closest('[data-pro]')) { jaViu = onde === 'sorteio'; fechar('pro'); } };
+                box.querySelector('.as-x').focus();
+            };
+            // conta só o tempo em que o vídeo andou; vídeo que não carrega ou trava 6 segundos não prende ninguém
+            let marca = Date.now();
+            const t = setInterval(() => {
+                const passo = Math.min(1, (Date.now() - marca) / 1000); marca = Date.now();
+                if (document.hidden) return;
+                if (v.currentTime > ultimo) { visto += passo; parado = 0; ultimo = v.currentTime; passou = true; } else if ((parado += passo) > 6) return seguir();
+                if (v.duration) barra.style.width = Math.min(100, v.currentTime / v.duration * 100) + '%';
+                if (!pular.disabled) return;
+                if (visto >= PULO) { pular.disabled = false; pular.classList.add('pode'); pular.innerHTML = SETA; } else {
+                    pular.querySelector('circle').style.strokeDashoffset = visto / PULO * 100; pular.querySelector('span').textContent = Math.max(1, Math.ceil(PULO - visto));
+                }
+            }, 100);
+            pular.onclick = seguir; v.onended = seguir; v.onerror = () => { if (v.getAttribute('src')) seguir(); };
+            som.onclick = () => { v.muted = !v.muted; desenharSom(); };
+            som.hidden = v.muted = !!ad.mudo;
+            desenharSom(); document.body.appendChild(box); v.src = ad.url; tocar();
+        });
+        return { mostrar };
+    })();
     // ---------- CARA DO RACHA (🎨 Personalizar): nome, escudo e cor ----------
     // Fica em usuarios/<uid>/[rachas/<id>/]visual = { nome, cor, escudo (imagem pequena) }.
     // Aparece no app, no link da lista, no placar ao vivo e nas imagens do WhatsApp.
     let visualRacha = {};
     function aplicarVisual() {
         const c = Logica.corRacha(visualRacha.cor);
-        const raiz = document.documentElement && document.documentElement.style;
-        if (raiz && raiz.setProperty) {
-            raiz.setProperty('--neon', c.a); raiz.setProperty('--verde', c.b);
-            raiz.setProperty('--neon-rgb', Logica.hexParaRgb(c.a)); raiz.setProperty('--verde-rgb', Logica.hexParaRgb(c.b));
-        }
+        const el = document.documentElement, raiz = el && el.style;
+        if (raiz && raiz.setProperty) { raiz.setProperty('--racha-a', c.a); raiz.setProperty('--racha-b', c.b); }
+        if (el && el.toggleAttribute) el.toggleAttribute('data-racha', !!visualRacha.cor && visualRacha.cor !== 'verde');
         const logo = document.querySelector('.app-header .app-logo');
-        if (logo && 'src' in logo) logo.src = visualRacha.escudo || 'img/icon-192.png';
+        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.svg'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
         const sub = document.getElementById('sub-racha');
         if (sub) sub.textContent = visualRacha.nome || nomeRachaAtivo();
     }
@@ -1933,13 +2135,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function abrirPersonalizar() {
         if (!dadosCarregados) return;
-        fecharDrawer();
         const temp = Object.assign({ nome: '', cor: 'verde', escudo: '' }, visualRacha);
         let origem = null;          // imagem escolhida agora (para trocar entre preencher/encaixar)
         let modoLogo = 'encaixar';
         const sugestao = rachaAtivo !== 'principal' ? nomeRachaAtivo() : ((perfil && perfil.apelido) ? 'Racha do ' + perfil.apelido : '');
         const m = abrirModalHtml(`<h2>🎨 Cara do racha</h2>
-            <div class="vis-preview" id="vis-preview"></div>
+            <div class="vis-preview gramado" id="vis-preview"></div>
             <label class="subtext" for="vis-nome" style="display:block;margin-top:12px;">Nome do racha</label>
             <input type="text" id="vis-nome" maxlength="32" placeholder="Ex.: Pelada de Sexta" value="${escapeHtml(temp.nome || sugestao)}">
             <p class="subtext" style="margin:14px 0 6px;">Logo / escudo do racha ${podeVisualPro() ? '' : '<span class="tag-pro">PRO</span>'}</p>
@@ -1963,9 +2164,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const nome = ($m('#vis-nome').value || '').trim() || 'Seu racha';
             const prev = $m('#vis-preview');
             if (prev) {
-                prev.style.background = `linear-gradient(135deg, ${c.b}55, transparent 70%), rgba(0,0,0,.3)`;
-                prev.style.borderColor = c.a + '88';
-                prev.innerHTML = `<img src="${temp.escudo || 'img/icon-192.png'}" alt=""><div><b style="color:${c.a}">${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
+                prev.style.backgroundColor = temp.cor && temp.cor !== 'verde' ? `color-mix(in srgb, ${c.b} 46%, #050f0a)` : '';
+                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.svg'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
             }
             m.querySelectorAll('.vis-cor').forEach(b => b.classList.toggle('on', b.dataset.cor === temp.cor));
             const vm = $m('#vis-modo');
@@ -2258,7 +2458,7 @@ document.addEventListener('DOMContentLoaded', () => {
         listaClass.forEach(c => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${escapeHtml(c.nome)}</td>
+                <td><span class="td-time">${camisaTime(c)}${escapeHtml(c.nome)}</span></td>
                 <td class="pts">${c.p}</td>
                 <td>${c.j}</td>
                 <td>${c.v}</td>
@@ -2271,28 +2471,65 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Placar "− 0 +": troca o <input> por botões de menos/mais. O input continua existindo
-    // (mesmo id) e dispara 'input' a cada toque, então o resto do código não muda.
-    function montarStepperPlacar(input, aoMudar) {
-        if (!input) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'stepper-placar';
-        const menos = document.createElement('button');
-        menos.type = 'button'; menos.className = 'step-btn'; menos.innerHTML = window.UI ? UI.icone('minus') : '−';
-        menos.setAttribute('aria-label', 'Tirar um gol');
-        const mais = document.createElement('button');
-        mais.type = 'button'; mais.className = 'step-btn step-mais'; mais.innerHTML = window.UI ? UI.icone('plus') : '+';
-        mais.setAttribute('aria-label', 'Adicionar um gol');
-        input.parentNode.insertBefore(wrap, input);
-        wrap.append(menos, input, mais);
-        input.readOnly = true; input.inputMode = 'none';
-        const mudar = d => {
-            input.value = Math.max(0, (parseInt(input.value) || 0) + d);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            if (aoMudar) aoMudar(parseInt(input.value) || 0);
+    // ---------- GOLS: um toque em "Gol", um toque em quem fez ----------
+    // Os autores ficam na própria partida ({ lado: 'a'|'b', nome }), aparecem embaixo do time no
+    // placar e somam na artilharia. Tirar um gol desfaz também o gol do último autor daquele lado.
+    function mudarArtilharia(nome, d) {
+        const chave = Logica.chaveSegura(nome), v = (artilharia[chave] || 0) + d;
+        if (v > 0) artilharia[chave] = v; else delete artilharia[chave];
+    }
+    // partida = { golsA, golsB, autores } (tabela) ou o placar do racha livre
+    function ligarGols(partida, times, inputs, aoMudar) {
+        partida.autores = comoLista(partida.autores);
+        const box = document.getElementById('painel-partida-atual');
+        const desenharAutores = () => ['a', 'b'].forEach(l => {
+            const el = document.getElementById('autores-' + l);
+            if (!el) return;
+            const conta = {};
+            partida.autores.filter(x => x.lado === l && x.nome).forEach(x => { conta[x.nome] = (conta[x.nome] || 0) + 1; });
+            el.textContent = Object.entries(conta).map(([n, q]) => n + (q > 1 ? ' ' + q : '')).join(', ');
+        });
+        const mudar = (lado, d, autor) => {
+            const el = inputs[lado], antes = parseInt(el.value, 10) || 0, novo = Math.max(0, antes + d);
+            if (novo === antes) return;
+            el.value = novo;
+            if (d > 0) { partida.autores.push({ lado, nome: autor || '' }); if (autor) mudarArtilharia(autor, 1); }
+            else {
+                const i = partida.autores.map(x => x.lado).lastIndexOf(lado);
+                if (i >= 0) { const [x] = partida.autores.splice(i, 1); if (x.nome) mudarArtilharia(x.nome, -1); }
+            }
+            el.classList.remove('bateu'); void el.offsetWidth; el.classList.add('bateu');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            desenharAutores();
+            aoMudar();
+            renderizarArtilharia();
         };
-        menos.addEventListener('click', () => mudar(-1));
-        mais.addEventListener('click', () => mudar(1));
+        box.querySelectorAll('[data-gol]').forEach(b => b.addEventListener('click', () => escolherArtilheiro(times()[b.dataset.gol], (nome) => { mudar(b.dataset.gol, 1, nome); toast(nome ? `Gol de ${nome}` : 'Gol!'); })));
+        box.querySelectorAll('[data-tirar-gol]').forEach(b => b.addEventListener('click', () => mudar(b.dataset.tirarGol, -1)));
+        desenharAutores();
+    }
+    function escolherArtilheiro(time, aoEscolher) {
+        const cor = corDoTime(time);
+        const m = abrirModalHtml(`<h2>Quem fez o gol?</h2>
+            <p class="dica-painel">${escapeHtml(time.nome)}</p>
+            <div class="figurinhas marcadores">${time.jogadores.map((j, i) => `<button type="button" class="figurinha" data-autor="${i}">${UI.camisa(UI.iniciais(j.nome), j.isGoleiro ? { goleiro: true } : { cor })}<b>${escapeHtml(j.nome)}</b></button>`).join('')}</div>
+            <button type="button" class="btn btn-secondary" data-autor="-1" style="width:100%;margin-top:14px">Gol contra ou não sei quem foi</button>`);
+        m.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-autor]');
+            if (!b) return;
+            const j = time.jogadores[Number(b.dataset.autor)];
+            m.remove();
+            aoEscolher(j ? j.nome : '');
+        });
+    }
+    // os dois times e os números grandes no meio; serve para os dois modos de disputa
+    function htmlPlacar(ta, tb, ga, gb, ids, trocar) {
+        const lado = (l, t) => `<div class="time-placar">${camisaTime(t, 'cm-' + l)}${trocar ? trocar(l) : `<p class="time-nome">${escapeHtml(t.nome)}</p>`}<p class="autores" id="autores-${l}"></p></div>`;
+        const botoes = (l, t) => `<div class="gol-botoes"><button type="button" class="gol-menos" data-tirar-gol="${l}" aria-label="Tirar um gol de ${escapeHtml(t.nome)}">${UI.icone('minus')}</button><button type="button" class="gol-mais" data-gol="${l}" aria-label="Gol de ${escapeHtml(t.nome)}">${UI.icone('ball')}Gol</button></div>`;
+        return `<div class="placar-box">${lado('a', ta)}
+                <div class="placar-num"><input type="number" id="${ids[0]}" value="${ga || 0}" min="0" readonly tabindex="-1" aria-label="Gols do time da esquerda"><span class="placar-x">×</span><input type="number" id="${ids[1]}" value="${gb || 0}" min="0" readonly tabindex="-1" aria-label="Gols do time da direita"></div>
+                ${lado('b', tb)}</div>
+            <div class="gol-linha">${botoes('a', ta)}${botoes('b', tb)}</div>`;
     }
 
     // --- MODO 1: TODOS CONTRA TODOS ---
@@ -2332,32 +2569,20 @@ document.addEventListener('DOMContentLoaded', () => {
             partidas = partidas.concat(novos);
             partidaAtualIndex = partidas.findIndex(x => !x.finalizada);
             salvarCampeonatoAtivo();
-            toast(`${novos[0].turno}º turno começou`);
+            toast(`Começou o ${novos[0].turno}º turno`);
             renderizarCampeonato();
             return;
         }
 
         const p = partidas[partidaAtualIndex];
 
-        const opcoesTimesA = timesSorteados.map(t => `<option value="${t.id}" ${t.id === p.timeA.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
-        const opcoesTimesB = timesSorteados.map(t => `<option value="${t.id}" ${t.id === p.timeB.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
+        const opcoes = (sel) => timesSorteados.map(t => `<option value="${t.id}" ${t.id === sel.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
 
         container.innerHTML = `
             <p class="partida-info">Rodada ${p.rodada}${p.turno > 1 ? ` · ${p.turno}º turno` : ''}</p>
-            <div class="placar-box">
-                <div class="time-placar">
-                    <select id="select-mudar-time-a" aria-label="Time da esquerda">${opcoesTimesA}</select>
-                    <input type="number" id="gols-a" value="${p.golsA || 0}" min="0" aria-label="Gols do time da esquerda">
-                </div>
-                <span class="placar-x">×</span>
-                <div class="time-placar">
-                    <select id="select-mudar-time-b" aria-label="Time da direita">${opcoesTimesB}</select>
-                    <input type="number" id="gols-b" value="${p.golsB || 0}" min="0" aria-label="Gols do time da direita">
-                </div>
-            </div>
-
+            ${htmlPlacar(p.timeA, p.timeB, p.golsA, p.golsB, ['gols-a', 'gols-b'], l => `<select id="select-mudar-time-${l}" aria-label="Time da ${l === 'a' ? 'esquerda' : 'direita'}">${opcoes(l === 'a' ? p.timeA : p.timeB)}</select>`)}
             <div id="box-penaltis" class="penaltis-box hidden">
-                <p class="rotulo">Empate · pênaltis</p>
+                <p>Empate: quem ganhou nos pênaltis?</p>
                 <div class="penaltis-linha">
                     <label id="lbl-pen-a" for="pen-a">${escapeHtml(p.timeA.nome)}</label>
                     <input type="number" id="pen-a" value="0" min="0" inputmode="numeric">
@@ -2366,95 +2591,32 @@ document.addEventListener('DOMContentLoaded', () => {
                     <label id="lbl-pen-b" for="pen-b">${escapeHtml(p.timeB.nome)}</label>
                 </div>
             </div>
-
-            <div class="gol-linha">
-                <select id="select-artilheiro" aria-label="Quem fez o gol"></select>
-                <button type="button" id="btn-add-gol" class="btn btn-secondary">${window.UI ? UI.icone('ball', 'i-sm') : ''}Gol</button>
-            </div>
-
-            <button type="button" id="btn-finalizar-partida" class="btn btn-primary">Encerrar partida</button>
+            <button type="button" id="btn-finalizar-partida" class="btn btn-cal">Encerrar partida</button>
         `;
 
-        const atualizarListaArtilheiros = () => {
-            const selectArt = document.getElementById('select-artilheiro');
-            if (!selectArt) return;
-            const todosJogadores = p.timeA.jogadores.concat(p.timeB.jogadores);
-            selectArt.innerHTML = todosJogadores.map(j => `<option value="${escapeHtml(j.nome)}">${escapeHtml(j.nome)}</option>`).join('');
-            
-            const lblPenA = document.getElementById('lbl-pen-a');
-            const lblPenB = document.getElementById('lbl-pen-b');
-            if (lblPenA) lblPenA.textContent = p.timeA.nome;
-            if (lblPenB) lblPenB.textContent = p.timeB.nome;
-        };
-
-        const selectA = document.getElementById('select-mudar-time-a');
-        const selectB = document.getElementById('select-mudar-time-b');
-
-        if (selectA) {
-            selectA.addEventListener('change', (e) => {
-                const idEscolhido = parseInt(e.target.value);
-                const timeEncontrado = timesSorteados.find(t => t.id === idEscolhido);
-                if (timeEncontrado) {
-                    p.timeA = timeEncontrado;
-                    atualizarListaArtilheiros();
-                    salvarCampeonatoAtivo();
-                }
-            });
-        }
-
-        if (selectB) {
-            selectB.addEventListener('change', (e) => {
-                const idEscolhido = parseInt(e.target.value);
-                const timeEncontrado = timesSorteados.find(t => t.id === idEscolhido);
-                if (timeEncontrado) {
-                    p.timeB = timeEncontrado;
-                    atualizarListaArtilheiros();
-                    salvarCampeonatoAtivo();
-                }
-            });
-        }
-
-        atualizarListaArtilheiros();
+        // trocar os times do confronto: redesenha com as camisas e os nomes certos
+        ['a', 'b'].forEach(l => document.getElementById('select-mudar-time-' + l)?.addEventListener('change', (e) => {
+            const novo = timesSorteados.find(t => t.id === parseInt(e.target.value, 10));
+            if (!novo) return;
+            if (l === 'a') p.timeA = novo; else p.timeB = novo;
+            salvarCampeonatoAtivo();
+            renderizarPartidaAtualTodosContraTodos();
+        }));
 
         const inputA = document.getElementById('gols-a');
         const inputB = document.getElementById('gols-b');
         const boxPenaltis = document.getElementById('box-penaltis');
-
-        const checarEmpate = () => {
-            if (parseInt(inputA.value) === parseInt(inputB.value)) {
-                boxPenaltis.classList.remove('hidden');
-            } else {
-                boxPenaltis.classList.add('hidden');
-            }
-        };
-
-        if (inputA && inputB) {
-            inputA.addEventListener('input', checarEmpate);
-            inputB.addEventListener('input', checarEmpate);
-            // cada gol contado já vai para o estado, é salvo e aparece no link ao vivo
-            const guardar = () => {
-                p.golsA = parseInt(inputA.value) || 0;
-                p.golsB = parseInt(inputB.value) || 0;
-                salvarCampeonatoAtivo();
-            };
-            montarStepperPlacar(inputA, guardar);
-            montarStepperPlacar(inputB, guardar);
-            if (p.golsA || p.golsB) checarEmpate();
-        }
-
-        const btnAddGol = document.getElementById('btn-add-gol');
-        if (btnAddGol) {
-            btnAddGol.addEventListener('click', () => {
-                const selectArtilheiro = document.getElementById('select-artilheiro');
-                if (!selectArtilheiro) return;
-                const nomeArtilheiro = selectArtilheiro.value;
-                const chave = Logica.chaveSegura(nomeArtilheiro);
-                artilharia[chave] = (artilharia[chave] || 0) + 1;
-                salvarCampeonatoAtivo();
-                renderizarArtilharia();
-                toast(`Gol de ${nomeArtilheiro}`);
-            });
-        }
+        const checarEmpate = () => boxPenaltis.classList.toggle('hidden', !(parseInt(inputA.value, 10) === parseInt(inputB.value, 10) && (parseInt(inputA.value, 10) > 0 || pediuEncerrar)));
+        let pediuEncerrar = false;   // 0 × 0 só pede pênaltis quando toca em encerrar
+        inputA.addEventListener('input', checarEmpate);
+        inputB.addEventListener('input', checarEmpate);
+        // cada gol já vai para o estado, é salvo e aparece no link ao vivo
+        ligarGols(p, () => ({ a: p.timeA, b: p.timeB }), { a: inputA, b: inputB }, () => {
+            p.golsA = parseInt(inputA.value, 10) || 0;
+            p.golsB = parseInt(inputB.value, 10) || 0;
+            salvarCampeonatoAtivo();
+        });
+        checarEmpate();
 
         const btnFinPartida = document.getElementById('btn-finalizar-partida');
         if (btnFinPartida) {
@@ -2474,7 +2636,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     pA = elPenA ? (parseInt(elPenA.value) || 0) : 0;
                     pB = elPenB ? (parseInt(elPenB.value) || 0) : 0;
                     if (pA === pB) {
-                        toast('Empate: defina o vencedor nos pênaltis.', 'erro');
+                        pediuEncerrar = true; checarEmpate();
+                        toast('Empate: marque o placar dos pênaltis.', 'erro');
                         return;
                     }
                 }
@@ -2505,86 +2668,37 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const filaHtml = filaTimes.length > 0
-            ? filaTimes.map(t => `<li>${escapeHtml(t.nome)}</li>`).join('')
-            : '<li class="fila-vazia">Ninguém esperando</li>';
-
         container.innerHTML = `
-            <div class="placar-box">
-                <div class="time-placar">
-                    <p class="time-nome">${escapeHtml(timeEmCampoA.nome)}</p>
-                    <input type="number" id="racha-gols-a" value="${placarRacha.a || 0}" min="0" aria-label="Gols de ${escapeHtml(timeEmCampoA.nome)}">
-                </div>
-                <span class="placar-x">×</span>
-                <div class="time-placar">
-                    <p class="time-nome">${escapeHtml(timeEmCampoB.nome)}</p>
-                    <input type="number" id="racha-gols-b" value="${placarRacha.b || 0}" min="0" aria-label="Gols de ${escapeHtml(timeEmCampoB.nome)}">
-                </div>
-            </div>
-
+            ${htmlPlacar(timeEmCampoA, timeEmCampoB, placarRacha.a, placarRacha.b, ['racha-gols-a', 'racha-gols-b'])}
             <div id="box-desempate-racha" class="penaltis-box hidden">
-                <p class="rotulo">Empate · quem continua em campo?</p>
+                <p>Empate: quem continua em campo?</p>
                 <div class="dois-botoes">
-                    <button type="button" id="btn-empate-sai-a" class="btn btn-secondary">${escapeHtml(timeEmCampoA.nome)}</button>
-                    <button type="button" id="btn-empate-sai-b" class="btn btn-secondary">${escapeHtml(timeEmCampoB.nome)}</button>
+                    <button type="button" id="btn-empate-sai-a" class="btn btn-cal">${escapeHtml(timeEmCampoA.nome)}</button>
+                    <button type="button" id="btn-empate-sai-b" class="btn btn-cal">${escapeHtml(timeEmCampoB.nome)}</button>
                 </div>
             </div>
-
-            <div class="gol-linha">
-                <select id="select-artilheiro-racha" aria-label="Quem fez o gol"></select>
-                <button type="button" id="btn-add-gol-racha" class="btn btn-secondary">${window.UI ? UI.icone('ball', 'i-sm') : ''}Gol</button>
-            </div>
-
-            <button type="button" id="btn-finalizar-racha" class="btn btn-primary">Encerrar partida e chamar o próximo</button>
-
-            <div class="fila">
-                <p class="rotulo">Próximos na fila</p>
-                <ol>${filaHtml}</ol>
-            </div>
+            <button type="button" id="btn-finalizar-racha" class="btn btn-cal">Encerrar e chamar o próximo</button>
+            <div class="fila"><p>${filaTimes.length ? 'Próximos' : 'Ninguém esperando'}</p>
+                <ol>${filaTimes.map(t => `<li>${camisaTime(t)}${escapeHtml(t.nome)}</li>`).join('')}</ol></div>
         `;
-
-        const selectArt = document.getElementById('select-artilheiro-racha');
-        if (selectArt) {
-            const todosJ = timeEmCampoA.jogadores.concat(timeEmCampoB.jogadores);
-            selectArt.innerHTML = todosJ.map(j => `<option value="${escapeHtml(j.nome)}">${escapeHtml(j.nome)}</option>`).join('');
-        }
-
-        const btnAddGolRacha = document.getElementById('btn-add-gol-racha');
-        if (btnAddGolRacha) {
-            btnAddGolRacha.addEventListener('click', () => {
-                if (!selectArt) return;
-                const nomeArt = selectArt.value;
-                const chave = Logica.chaveSegura(nomeArt);
-                artilharia[chave] = (artilharia[chave] || 0) + 1;
-                salvarCampeonatoAtivo();
-                renderizarArtilharia();
-            });
-        }
 
         const inputA = document.getElementById('racha-gols-a');
         const inputB = document.getElementById('racha-gols-b');
         const boxDesempate = document.getElementById('box-desempate-racha');
-
+        let pediuEncerrar = false;
         const checarEmpateRacha = () => {
-            if (parseInt(inputA.value) === parseInt(inputB.value)) {
-                boxDesempate.classList.remove('hidden');
-            } else {
-                boxDesempate.classList.add('hidden');
-                tipoDesempateRacha = null;
-            }
+            const a = parseInt(inputA.value, 10) || 0, b = parseInt(inputB.value, 10) || 0;
+            boxDesempate.classList.toggle('hidden', !(a === b && (a > 0 || pediuEncerrar)));
+            if (a !== b) tipoDesempateRacha = null;
         };
-
-        if (inputA && inputB) {
-            inputA.addEventListener('input', checarEmpateRacha);
-            inputB.addEventListener('input', checarEmpateRacha);
-            const guardarRacha = () => {
-                placarRacha = { a: parseInt(inputA.value) || 0, b: parseInt(inputB.value) || 0 };
-                salvarCampeonatoAtivo();
-            };
-            montarStepperPlacar(inputA, guardarRacha);
-            montarStepperPlacar(inputB, guardarRacha);
-            if (placarRacha.a || placarRacha.b) checarEmpateRacha();
-        }
+        inputA.addEventListener('input', checarEmpateRacha);
+        inputB.addEventListener('input', checarEmpateRacha);
+        ligarGols(placarRacha, () => ({ a: timeEmCampoA, b: timeEmCampoB }), { a: inputA, b: inputB }, () => {
+            placarRacha.a = parseInt(inputA.value, 10) || 0;
+            placarRacha.b = parseInt(inputB.value, 10) || 0;
+            salvarCampeonatoAtivo();
+        });
+        checarEmpateRacha();
 
         document.getElementById('btn-empate-sai-a')?.addEventListener('click', () => {
             tipoDesempateRacha = 'A';
@@ -2615,6 +2729,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     perdedor = timeEmCampoA;
                 } else {
                     if (!tipoDesempateRacha) {
+                        pediuEncerrar = true; checarEmpateRacha();
                         toast('Empate: escolha quem continua em campo.', 'erro');
                         return;
                     }
@@ -2637,7 +2752,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     timeB: timeEmCampoB,
                     golsA: gA,
                     golsB: gB,
-                    vencedor: vencedor.nome
+                    vencedor: vencedor.nome,
+                    autores: comoLista(placarRacha.autores)
                 });
 
                 // Atualiza a fila
@@ -2678,7 +2794,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="jogo-a ${p.golsA > p.golsB || (p.golsA === p.golsB && p.penaltisA > p.penaltisB) ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                     <span class="jogo-meio"><span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>${pen}</span>
                     <span class="jogo-b ${p.golsB > p.golsA || (p.golsA === p.golsB && p.penaltisB > p.penaltisA) ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>
-                    <button type="button" class="btn-corrigir" data-corrigir="${p.idPartida}" aria-label="Corrigir placar">${window.UI ? UI.icone('edit', 'i-sm') : 'Editar'}</button>
+                    <button type="button" class="btn-corrigir" data-corrigir="${p.idPartida}" aria-label="Corrigir placar">${window.UI ? UI.icone('edit', 'i-sm') : 'Editar'}</button>${htmlAutores(p)}
                 </div>`;
         }).join('');
     }
@@ -2697,7 +2813,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="jogo-rod">J${p.idPartida}</span>
                 <span class="jogo-a ${p.vencedor === p.timeA.nome ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                 <span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>
-                <span class="jogo-b ${p.vencedor === p.timeB.nome ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>
+                <span class="jogo-b ${p.vencedor === p.timeB.nome ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>${htmlAutores(p)}
             </div>`).join('');
     }
 
@@ -2711,9 +2827,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const timeDe = n => timesSorteados.find(t => t.jogadores.some(j => j.nome === n));
         container.innerHTML = lista.map(([nome, gols], i) => {
-            const n = String(nome).replace(/\u2024/g, '.');
-            return `<div class="art-linha"><span class="art-pos">${i + 1}</span>${avatarHtml(n)}<span class="art-nome">${escapeHtml(n)}</span><strong class="art-gols">${gols}</strong></div>`;
+            const n = String(nome).replace(/\u2024/g, '.'), t = timeDe(n);
+            return `<div class="art-linha"><span class="art-pos">${i + 1}</span>${avatarHtml(n, t ? { cor: corDoTime(t) } : null)}<span class="art-nome">${escapeHtml(n)}</span><strong class="art-gols">${gols}</strong></div>`;
         }).join('');
     }
 
@@ -2729,6 +2846,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const confirmou = await mostrarConfirmacao('O campeonato vai para o histórico, com a tabela, os jogos e a artilharia.', 'Encerrar campeonato?', { ok: 'Encerrar' });
             if (!confirmou) return;
             if (window.UI) UI.fecharSheet('sheet-jogo-opcoes');
+            // até salvar, o campeonato continua "em andamento" no banco: fechar o app durante o anúncio não perde nada
+            btnFinalizarCamp.disabled = true;
+            let saida = '';
+            try { saida = await Anuncio.mostrar('campeonato'); } catch (e) { /* segue sem anúncio */ }
+            btnFinalizarCamp.disabled = false;
+            if (timesSorteados.length === 0) return;   // encerrado em outro aparelho enquanto o vídeo passava
 
             const dataAtual = new Date().toLocaleDateString('pt-BR', {
                 day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -2753,7 +2876,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     gols: jogos.reduce((s, p) => s + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0)
                 });
             }
-            if (window.Futebol3D) {
+            if (window.Futebol3D && saida !== 'pro') {
                 try {
                     const r = Logica.resumoCampeonato(edicaoHistorico);
                     const c = r && r.classificacao && r.classificacao[0];
@@ -2765,6 +2888,7 @@ document.addEventListener('DOMContentLoaded', () => {
             limparCampeonatoAtivo();
 
             // Reseta variáveis locais
+            sorteioAtual = [];
             timesSorteados = [];
             partidas = [];
             partidasRachaHistorico = [];
@@ -2784,6 +2908,7 @@ document.addEventListener('DOMContentLoaded', () => {
             abrirDetalheHistorico(edicaoHistorico.id);
 
             toast('Campeonato salvo no histórico');
+            if (saida === 'pro') Monetizacao.abrirModal('No Pro você joga e salva sem anúncio.');
         });
     }
 
@@ -2801,10 +2926,6 @@ document.addEventListener('DOMContentLoaded', () => {
         m.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-fechar-dinamico]')) m.remove(); });
         document.body.appendChild(m);
         return m;
-    }
-    function fecharDrawer() {
-        const d = document.getElementById('side-drawer');
-        if (d && d.classList.contains('open')) toggleDrawer();
     }
     // Telas que não têm botão no menu de baixo (detalhe do histórico, caixa do suporte)
     function irParaTelaExtra(id, titulo) { irParaAba(id, false, titulo); }
@@ -2831,23 +2952,29 @@ document.addEventListener('DOMContentLoaded', () => {
         if ($('mais-email')) $('mais-email').textContent = emailUsuario || '';
         if ($('mais-versao')) $('mais-versao').textContent = typeof VERSAO_ATUAL_APP !== 'undefined' ? VERSAO_ATUAL_APP : '';
         const st = window.Monetizacao ? window.Monetizacao.status() : null;
-        if ($('mais-plano')) $('mais-plano').textContent = !st ? '' : st.origem === 'plano' ? 'Pro' + (st.ate ? ' até ' + new Date(st.ate).toLocaleDateString('pt-BR') : '')
-            : st.origem === 'teste' ? `Teste grátis · ${st.diasTeste} dia${st.diasTeste > 1 ? 's' : ''}` : 'Plano grátis';
+        if ($('mais-apelido')) $('mais-apelido').textContent = (perfil && perfil.apelido) || 'Definir apelido';
+        const selo = $('mais-plano');
+        if (selo) {
+            const pago = st && st.origem === 'plano', teste = st && st.origem === 'teste';
+            selo.textContent = pago ? 'Pro' : teste ? 'Pro em teste' : 'Plano grátis';
+            selo.className = 'selo' + (pago || teste ? ' ouro' : '');
+            const falta = pago && st.ate ? Logica.diasPara(st.ate) : null;
+            if ($('mais-plano-sub')) $('mais-plano-sub').textContent = pago
+                ? (st.ate ? `Pro até ${new Date(st.ate).toLocaleDateString('pt-BR')} · ${falta <= 0 ? 'vence hoje' : falta === 1 ? 'falta 1 dia' : `faltam ${falta} dias`}` : 'Pro sem prazo')
+                : teste ? `Teste grátis · ${st.diasTeste === 1 ? 'falta 1 dia' : `faltam ${st.diasTeste} dias`}` : 'Pix na lista, caixa, escudo e cor';
+        }
     }
     (function ligarNavegacao() {
         const $ = id => document.getElementById(id);
-        $('btn-menu')?.addEventListener('click', () => toggleDrawer());
-        $('btn-fechar-menu')?.addEventListener('click', () => toggleDrawer());
-        $('drawer-overlay')?.addEventListener('click', () => toggleDrawer());
         $('btn-voltar')?.addEventListener('click', () => {
             const alvo = $(abaAtual);
             const pai = alvo && alvo.dataset ? alvo.dataset.pai : '';
             if (history.state && history.state.aba && history.length > 1) history.back();
-            else irParaAba(pai || 'tab-mais');
+            else irParaAba(pai || 'tab-inicio');
         });
         $('tab-mais')?.addEventListener('click', (e) => {
             const ir = e.target.closest('[data-ir]');
-            if (ir) { irParaAba(ir.dataset.ir); if (ir.dataset.ir === 'tab-caixa') carregarCaixa(); if (ir.dataset.ir === 'tab-metricas') carregarMetricas(); if (ir.dataset.ir === 'tab-admin') abrirPainelAdmin(); return; }
+            if (ir) { irParaAba(ir.dataset.ir); return; }
             const b = e.target.closest('[data-mais]');
             if (!b) return;
             const a = b.dataset.mais;
@@ -2874,7 +3001,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const ativo = String(r.id) === String(rachaAtivo);
             const info = ativo ? { j: jogadores.length, h: historico.length } : (resumoRachas[r.id] || { j: 0, h: 0 });
             return `<button type="button" class="racha-item${ativo ? ' on' : ''}" data-racha="${escapeHtml(String(r.id))}">
-                <span class="racha-ic">${window.UI ? UI.icone("ball") : ""}</span>
+                ${window.UI ? UI.camisa(UI.iniciais(r.nome), { classe: 'racha-ic' }) : ''}
                 <span class="racha-txt"><b>${escapeHtml(r.nome)}</b><small>${info.j} jogadores · ${info.h} campeonatos</small></span>
                 ${ativo ? '<span class="racha-tag">Ativo</span>' : ''}
             </button>`;
@@ -2882,18 +3009,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function trocarRacha(id) {
         id = String(id);
-        if (id === String(rachaAtivo) || !dadosCarregados) { fecharDrawer(); return; }
+        if (id === String(rachaAtivo) || !dadosCarregados) { irParaAba('tab-inicio'); return; }
         gravar('rachaAtivo', id, true);      // lembra o racha escolhido para a próxima vez
         rachaAtivo = id; rachaEscolhida = true;
         limparEstadoLocal(true);
-        fecharDrawer();
-        irParaAba('tab-jogadores', true);
+        irParaAba('tab-inicio');
         carregarDadosDoFirebase();
         toast('Racha: ' + nomeRachaAtivo());
     }
     function abrirNovoRacha() {
         if (!dadosCarregados) return;
-        fecharDrawer();
         const m = abrirModalHtml(`<h2>Novo perfil de racha</h2>
             <input type="text" id="in-novo-racha" maxlength="30" placeholder="Ex.: Pelada de Sexta">
             <p class="subtext" style="margin-top:8px;">Os jogadores do racha atual (${jogadores.length}) serão copiados, desativados, para o novo perfil.</p>
@@ -2919,11 +3044,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ---------- SUPORTE ----------
     function atualizarBotaoAdmin() {
-        const b = document.getElementById('btn-caixa-suporte');
-        if (b) b.classList.toggle('hidden', !souAdmin);
-        const m = document.getElementById('btn-metricas');
-        if (m) m.classList.toggle('hidden', !souAdmin);
-        ['mais-caixa-suporte', 'mais-metricas', 'mais-admin'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !souAdmin); });
+        // a administração fica em admin/ (só aparece para a conta do administrador)
+        const el = document.getElementById('mais-admin'); if (el) el.classList.toggle('hidden', !souAdmin);
     }
     async function verificarAdmin() {
         souAdmin = false;
@@ -2959,8 +3081,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { /* regras antigas ainda publicadas: tenta de novo na próxima vez */ }
     }
     function abrirSuporte() {
-        fecharDrawer();
-        const m = abrirModalHtml(`<h2>💬 Falar com o suporte</h2>
+        const m = abrirModalHtml(`<h2>Falar com o suporte</h2>
             <textarea id="tx-suporte" rows="4" maxlength="800" placeholder="Conte o problema ou a sugestão..."></textarea>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="env-suporte">Enviar mensagem</button><button type="button" class="btn btn-secondary" id="cancela-suporte">Cancelar</button></div>`);
         m.querySelector('#cancela-suporte').onclick = () => m.remove();
@@ -2974,342 +3095,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .catch((e) => toast('Não foi possível enviar (' + ((e && e.code) || 'erro') + ')', 'erro'));
         };
     }
-    async function carregarCaixa() {
-        const box = document.getElementById('lista-caixa');
-        if (!box) return;
-        box.innerHTML = '<p class="subtext">Carregando...</p>';
-        try {
-            const s = await window.firebaseFns.get(window.firebaseFns.ref(window.firebaseDb, 'suporte'));
-            const obj = s.exists() ? (s.val() || {}) : {};
-            const lista = Object.entries(obj).map(([id, m]) => Object.assign({ id }, m)).sort((a, b) => (b.em || 0) - (a.em || 0));
-            box.innerHTML = lista.length ? lista.map(m => `<div class="msg-suporte">
-                <b>${escapeHtml(m.de || '')}</b> ${m.ok ? '<span class="tag-ok">resolvido</span>' : '<span class="tag-novo">novo</span>'}
-                <div class="msg-texto">${escapeHtml(m.texto || '')}</div>
-                <small>${escapeHtml(m.email || '')} · ${escapeHtml(m.racha || '')} · ${new Date(m.em || 0).toLocaleString('pt-BR')}<br>ID: <span class="num" style="user-select:all">${escapeHtml(m.uid || '')}</span></small>
-                ${m.ok ? '' : `<button type="button" class="btn btn-secondary" data-resolver="${escapeHtml(m.id)}" style="margin-top:8px;">Marcar como resolvido</button>`}
-            </div>`).join('') : '<p class="subtext">Nenhuma mensagem.</p>';
-        } catch (e) {
-            box.innerHTML = '<p class="subtext">Não foi possível ler as mensagens. Confira as regras do Firebase em docs/COMO-CONFIGURAR-MONETIZACAO.md.</p>';
-        }
-    }
-    function abrirCaixa() {
-        if (!souAdmin) return;
-        fecharDrawer();
-        irParaTelaExtra('tab-caixa', 'Caixa do suporte');
-        carregarCaixa();
-    }
 
-    // ---------- MÉTRICAS (só admin) ----------
-    // nome do evento -> texto da tela (a ordem aqui é a ordem do funil)
-    const NOMES_METRICAS = [
-        ['abertura', 'Aberturas do app'],
-        ['cadastro', 'Novos cadastros'],
-        ['sorteio', 'Sorteios feitos'],
-        ['imagem_times', 'Imagens dos times enviadas'],
-        ['lista_copiada', 'Listas copiadas'],
-        ['campeonato_iniciado', 'Campeonatos iniciados'],
-        ['campeonato_finalizado', 'Campeonatos finalizados'],
-        ['resumo_imagem', 'Resumos do racha enviados (imagem)'],
-        ['resumo_texto', 'Resumos do racha copiados (texto)'],
-        ['visual_salvo', 'Rachas personalizados'],
-        ['presenca_criada', 'Listas de presença criadas'],
-        ['presenca_enviada', 'Listas enviadas no grupo'],
-        ['presenca_visita', 'Visitas à lista de presença'],
-        ['presenca_resposta', 'Respostas na lista (vou/não vou)'],
-        ['presenca_convidado_add', 'Convidados adicionados ao elenco'],
-        ['presenca_paguei', 'Jogadores que avisaram "já paguei"'],
-        ['presenca_pago', 'Pagamentos confirmados pelo organizador'],
-        ['presenca_pix_copiado', 'Pix copiados na lista (copia e cola)'],
-        ['presenca_removido', 'Tirados da lista pelo organizador'],
-        ['presenca_cta', 'Cliques em "Criar meu racha" (lista)'],
-        ['ao_vivo_ligado', 'Placares ao vivo ligados'],
-        ['ao_vivo_visita', 'Visitas ao placar ao vivo'],
-        ['ao_vivo_cta', 'Cliques em "Criar meu racha" (ao vivo)'],
-        ['limite_jogadores', 'Bateram no limite de jogadores'],
-        ['pro_aberto', 'Abriram a tela do Pro'],
-        ['pro_assinar', 'Clicaram em Assinar'],
-        ['pro_pix_copiado', 'Copiaram a chave Pix'],
-        ['pro_comprovante', 'Enviaram comprovante'],
-        ['abriu_offline', 'Abriram sem internet'],
-        ['teste_iniciado', 'Começaram o teste grátis'],
-        ['pro_assinar_anual', 'Clicaram em assinar (anual)'],
-        ['pro_assinar_mensal', 'Clicaram em assinar (mensal)'],
-        ['caixa_aberto', 'Abriram o caixa (Pro)'],
-        ['caixa_lancamento', 'Lançamentos no caixa'],
-        ['caixa_cobranca', 'Cobranças enviadas pelo caixa'],
-        ['caixa_diarias_lista', 'Diárias puxadas da lista']
-    ];
-    async function carregarMetricas() {
-        const box = document.getElementById('conteudo-metricas');
-        if (!box) return;
-        box.innerHTML = '<p class="subtext">Carregando...</p>';
-        const f = window.firebaseFns, db = window.firebaseDb;
-        const dias = Logica.ultimosDias(7);
-        try {
-            const ler = caminho => f.get(f.ref(db, caminho)).then(s => (s.exists() ? s.val() : null));
-            const [eventos, ativos] = await Promise.all([
-                Promise.all(dias.map(d => ler('metricas/' + d))),
-                Promise.all(dias.map(d => ler('metricas_ativos/' + d)))
-            ]);
-            const porDia = {}, ativosPorDia = {};
-            dias.forEach((d, i) => { porDia[d] = eventos[i] || {}; ativosPorDia[d] = ativos[i] || {}; });
-            const r = Logica.resumirMetricas(porDia, ativosPorDia, dias);
-            const conhecidos = new Set(NOMES_METRICAS.map(n => n[0]));
-            const linhas = NOMES_METRICAS.concat(Object.keys(r.semana).filter(k => !conhecidos.has(k)).map(k => [k, k]));
-            const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '–';
-            box.innerHTML = `
-                <div class="metricas-destaques">
-                    <div><strong>${r.ativosHoje}</strong><small>usuários hoje</small></div>
-                    <div><strong>${r.ativosSemana}</strong><small>usuários em 7 dias</small></div>
-                    <div><strong>${pct(r.semana.pro_assinar || 0, r.semana.pro_aberto || 0)}</strong><small>abriu Pro → assinar</small></div>
-                </div>
-                <div class="table-responsive"><table class="tabela-classificacao tabela-metricas">
-                    <thead><tr><th>Evento</th><th>Hoje</th><th>7 dias</th></tr></thead>
-                    <tbody>${linhas.map(([k, nome]) => `<tr><td>${escapeHtml(nome)}</td><td>${r.hoje[k] || 0}</td><td>${r.semana[k] || 0}</td></tr>`).join('')}</tbody>
-                </table></div>
-                <button type="button" class="btn btn-secondary" id="btn-atualizar-metricas" style="margin-top:12px;">↻ Atualizar</button>`;
-            const bt = document.getElementById('btn-atualizar-metricas');
-            if (bt) bt.onclick = carregarMetricas;
-        } catch (e) {
-            box.innerHTML = '<p class="subtext">Não foi possível ler as métricas. Publique as regras de "metricas" (docs/COMO-CONFIGURAR-MONETIZACAO.md).</p>';
-        }
-    }
-    function abrirMetricas() {
-        if (!souAdmin) return;
-        fecharDrawer();
-        irParaTelaExtra('tab-metricas', 'Métricas');
-        carregarMetricas();
-    }
-
-    // ---------- PAINEL DO ADMINISTRADOR (só o e-mail de admin/email; antes configuracoes/admin_email) ----------
-    // Ajusta configuracoes/monetizacao e configuracoes/divulgacao e libera o Pro (planos/<uid>) pelo app,
-    // sem precisar do site do Firebase. As regras só deixam o administrador gravar esses caminhos.
-    const DIA_MS = 24 * 60 * 60 * 1000;
-    async function abrirPainelAdmin() {
-        if (!souAdmin) return;
-        const $ = id => document.getElementById(id);
-        const f = window.firebaseFns, db = window.firebaseDb;
-        if ($('adm-meu-uid')) $('adm-meu-uid').textContent = currentUserUid || '';
-        try {
-            const s = await f.get(f.ref(db, 'configuracoes'));
-            const c = (s.exists() ? s.val() : {}) || {};
-            const m = c.monetizacao || {}, dv = c.divulgacao || {};
-            $('adm-ativo').checked = m.ativo !== false;
-            const virgula = v => Number(v).toFixed(2).replace('.', ',');
-            $('adm-mensal').value = virgula(m.preco_mensal != null ? m.preco_mensal : 9.9);
-            $('adm-anual').value = virgula(m.preco_anual != null ? m.preco_anual : 79.9);
-            if ($('adm-trimestral')) $('adm-trimestral').value = virgula(m.preco_trimestral != null ? m.preco_trimestral : 26.9);
-            $('adm-teste').value = m.dias_teste != null ? m.dias_teste : 7;
-            $('adm-lim-jog').value = m.limite_jogadores_gratis != null ? m.limite_jogadores_gratis : 25;
-            $('adm-lim-hist').value = m.limite_historico_gratis != null ? m.limite_historico_gratis : 3;
-            $('adm-pix').value = m.chave_pix || '';
-            $('adm-pix-nome').value = m.nome_pix || '';
-            $('adm-zap').value = m.whatsapp_suporte || '';
-            $('adm-checkout').value = m.link_checkout || '';
-            if ($('adm-checkout-api')) $('adm-checkout-api').value = m.checkout_api || '';
-            $('adm-url').value = dv.url_publica || basePublica();
-            if ($('adm-proteger')) $('adm-proteger').classList.toggle('hidden', !c.admin_email);
-            $('adm-link').value = dv.link || '';
-            const lg = c.legal || {};
-            [['adm-legal-nome', 'responsavel'], ['adm-legal-doc', 'documento'], ['adm-legal-end', 'endereco'], ['adm-legal-email', 'email']].forEach(([id, k]) => { if ($(id)) $(id).value = lg[k] || ''; });
-        } catch (e) { toast('Não foi possível ler as configurações.', 'erro'); }
-        carregarArenasAdmin();
-    }
-    (function ligarPainelAdmin() {
-        const $ = id => document.getElementById(id);
-        const form = $('form-admin');
-        if (!form) return;
-        const num = (id, padrao) => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : padrao; };
-        const url = id => { const v = String($(id).value || '').trim(); return /^https?:\/\//i.test(v) ? v : ''; };
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!souAdmin) return;
-            const f = window.firebaseFns, db = window.firebaseDb;
-            const mon = {
-                ativo: $('adm-ativo').checked,
-                preco_mensal: num('adm-mensal', 9.9), preco_anual: num('adm-anual', 79.9),
-                preco_trimestral: $('adm-trimestral') ? num('adm-trimestral', 26.9) : undefined,
-                dias_teste: Math.round(num('adm-teste', 7)),
-                limite_jogadores_gratis: Math.max(1, Math.round(num('adm-lim-jog', 25))),
-                limite_historico_gratis: Math.round(num('adm-lim-hist', 3)),
-                chave_pix: String($('adm-pix').value || '').trim(),
-                nome_pix: String($('adm-pix-nome').value || '').trim(),
-                whatsapp_suporte: (d => d.length === 10 || d.length === 11 ? '55' + d : d)(String($('adm-zap').value || '').replace(/\D/g, '')),   // completa o 55 do Brasil
-                link_checkout: url('adm-checkout'),
-                checkout_api: $('adm-checkout-api') ? url('adm-checkout-api') : undefined
-            };
-            const div = { url_publica: url('adm-url'), link: url('adm-link') };
-            const txt = id => ($(id) ? String($(id).value || '').trim().slice(0, 200) : undefined);
-            const legal = { responsavel: txt('adm-legal-nome'), documento: txt('adm-legal-doc'), endereco: txt('adm-legal-end'), email: txt('adm-legal-email') };
-            const btn = $('adm-salvar'); btn.disabled = true;
-            try {
-                // campo a campo: não apaga o que não está na tela (patrocinador, checkout_api...)
-                await Promise.all([
-                    ...Object.entries(mon).filter(([, v]) => v !== undefined).map(([k, v]) => f.set(f.ref(db, 'configuracoes/monetizacao/' + k), v)),
-                    ...Object.entries(div).map(([k, v]) => f.set(f.ref(db, 'configuracoes/divulgacao/' + k), v || null)),
-                    ...Object.entries(legal).filter(([, v]) => v !== undefined).map(([k, v]) => f.set(f.ref(db, 'configuracoes/legal/' + k), v || null))
-                ]);
-                if (div.url_publica) urlPublicaConfig = div.url_publica;
-                toast('Configurações salvas. Valem na próxima vez que o app abrir.');
-            } catch (er) {
-                const cod = String((er && (er.code || er.message)) || 'erro');
-                mostrarAlerta(/permission/i.test(cod) ? 'O Firebase não deixou salvar. Publique as regras novas (database.rules.json) e confira se o seu e-mail de administrador está em letras minúsculas.' : 'Não foi possível salvar. Confira a internet. (' + cod + ')', 'Configurações');
-            } finally { btn.disabled = false; }
-        });
-        // tira o e-mail do administrador de configuracoes (público) e guarda em admin/email (só ele lê)
-        $('adm-proteger-btn')?.addEventListener('click', async () => {
-            const f = window.firebaseFns, db = window.firebaseDb, email = String(emailUsuario || '').trim().toLowerCase();
-            if (!email) return;
-            try {
-                await f.set(f.ref(db, 'admin/email'), email);
-                await f.set(f.ref(db, 'configuracoes/admin_email'), null);
-                $('adm-proteger').classList.add('hidden');
-                toast('Pronto: seu e-mail não fica mais público.');
-            } catch (er) {
-                mostrarAlerta('O Firebase não deixou. Publique primeiro as regras novas (database.rules.json) e tente de novo.', 'Esconder e-mail');
-            }
-        });
-        const uidValido = () => { const u = String($('adm-uid').value || '').trim(); return /^[A-Za-z0-9_-]{6,128}$/.test(u) ? u : ''; };
-        $('adm-ver')?.addEventListener('click', async () => {
-            const uid = uidValido(), alvo = $('adm-plano-atual');
-            if (!uid) { toast('Cole o ID do usuário.', 'erro'); return; }
-            try {
-                const s = await window.firebaseFns.get(window.firebaseFns.ref(window.firebaseDb, 'planos/' + uid));
-                const p = s.exists() ? s.val() : null;
-                alvo.textContent = !p || !p.ativo ? 'Esse usuário está no plano grátis.'
-                    : 'Pro ' + (p.ate ? (p.ate > Date.now() ? 'até ' : 'vencido em ') + new Date(p.ate).toLocaleDateString('pt-BR') : 'sem prazo') + (p.origem ? ' · ' + p.origem : '');
-            } catch (e) { alvo.textContent = 'Não foi possível consultar.'; }
-        });
-        $('adm-liberar')?.addEventListener('click', async () => {
-            const uid = uidValido();
-            if (!uid) { toast('Cole o ID do usuário.', 'erro'); return; }
-            const plano = $('adm-plano').value;
-            const f = window.firebaseFns, ref = f.ref(window.firebaseDb, 'planos/' + uid);
-            let atual = null;
-            try { const s = await f.get(ref); atual = s.exists() ? s.val() : null; } catch (e) { /* segue */ }
-            // renovação soma ao que ainda falta, igual ao pagamento automático
-            const base = Math.max(Date.now(), atual && atual.ativo && atual.ate ? Number(atual.ate) : 0);
-            const dados = { ativo: true, plano, origem: 'manual' };
-            if (plano !== 'vitalicio') dados.ate = base + ({ anual: 366, trimestral: 92 }[plano] || 31) * DIA_MS;
-            const ok = await mostrarConfirmacao(`O usuário ${uid.slice(0, 8)}… fica Pro ${dados.ate ? 'até ' + new Date(dados.ate).toLocaleDateString('pt-BR') : 'sem prazo'}.`, 'Liberar o Pro?', { ok: 'Liberar' });
-            if (!ok) return;
-            try {
-                await f.set(ref, dados);
-                $('adm-plano-atual').textContent = 'Liberado: Pro ' + (dados.ate ? 'até ' + new Date(dados.ate).toLocaleDateString('pt-BR') : 'sem prazo') + '.';
-                toast('Pro liberado. Aparece na hora para a pessoa.');
-                // painel de métricas: assinatura confirmada (o valor é o preço do plano salvo aqui no painel)
-                if (window.Painel) {
-                    const valor = plano === 'mensal' ? num('adm-mensal', 9.9) : plano === 'trimestral' ? num('adm-trimestral', 26.9) : num('adm-anual', 79.9);
-                    const renovou = !!(atual && atual.ativo && (!atual.ate || Number(atual.ate) > Date.now()));
-                    Painel.ev('assinatura', { plano, valor, status: renovou ? 'renovada' : 'ativa', origem: 'manual',
-                        expira_em: dados.ate ? new Date(dados.ate).toISOString() : undefined }, { usuario: uid });
-                }
-            } catch (er) {
-                mostrarAlerta('O Firebase não deixou liberar. Publique as regras novas (database.rules.json).', 'Liberar o Pro');
-            }
-        });
-    })();
-
-
-    // ---------- APROVAÇÃO DAS ARENAS (Cabeção Arenas) ----------
-    // arenas_aprovadas/<id> só o administrador grava (regras). Ao aprovar, já põe a arena na vitrine;
-    // ao tirar a aprovação, tira da vitrine e ela para de receber pedidos pelo link.
-    const admArenas = { lista: {}, aprovadas: {}, filtro: 'esperando' };
-    function carregarAgendaArenas() {
-        if (window.Agenda) return Promise.resolve(window.Agenda);
-        return new Promise((ok, falha) => {
-            const s = document.createElement('script');
-            s.src = 'arenas/js/agenda.js'; s.onload = () => ok(window.Agenda); s.onerror = falha;
-            document.head.appendChild(s);
-        });
-    }
-    async function carregarArenasAdmin() {
-        const $ = id => document.getElementById(id), alvo = $('adm-arenas-lista');
-        if (!alvo || !souAdmin) return;
-        const f = window.firebaseFns, db = window.firebaseDb;
-        try {
-            const [a, ap] = await Promise.all([f.get(f.ref(db, 'arenas')), f.get(f.ref(db, 'arenas_aprovadas'))]);
-            admArenas.lista = (a.exists() ? a.val() : {}) || {};
-            admArenas.aprovadas = (ap.exists() ? ap.val() : {}) || {};
-            desenharArenasAdmin();
-        } catch (e) {
-            alvo.innerHTML = '<p class="dica">Não consegui ler as arenas. Publique as regras novas do database.rules.json.</p>';
-        }
-    }
-    function desenharArenasAdmin() {
-        const $ = id => document.getElementById(id), alvo = $('adm-arenas-lista');
-        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const todas = Object.entries(admArenas.lista).map(([id, a]) => ({ id, a: a || {}, ok: !!admArenas.aprovadas[id] }))
-            .sort((x, y) => (Number(y.a.criadoEm) || 0) - (Number(x.a.criadoEm) || 0));
-        const esperando = todas.filter(x => !x.ok).length;
-        const badge = $('adm-arenas-badge');
-        if (badge) { badge.textContent = esperando + ' esperando'; badge.classList.toggle('hidden', !esperando); }
-        const vis = todas.filter(x => admArenas.filtro === 'todas' || (admArenas.filtro === 'aprovadas' ? x.ok : !x.ok));
-        if (!vis.length) {
-            alvo.innerHTML = `<p class="dica">${admArenas.filtro === 'esperando' ? 'Nenhuma arena esperando aprovação.' : 'Nenhuma arena aqui.'}</p>`;
-            return;
-        }
-        alvo.innerHTML = vis.map(({ id, a, ok }) => {
-            const quadras = Object.values(a.quadras || {}).filter(q => q && q.ativa !== false).length;
-            const zap = String(a.whats || '').replace(/\D/g, '');
-            return `<div class="adm-arena ${ok ? 'ok' : ''}">
-                <div class="adm-arena-txt">
-                    <b>${esc(a.nome || id)}</b>
-                    <small>${esc(a.cidade || 'Sem cidade')} · ${quadras} quadra${quadras === 1 ? '' : 's'}${a.criadoEm ? ' · criada em ' + new Date(a.criadoEm).toLocaleDateString('pt-BR') : ''}</small>
-                    <small>${ok ? '✅ Aprovada' + (admArenas.aprovadas[id].em ? ' em ' + new Date(admArenas.aprovadas[id].em).toLocaleDateString('pt-BR') : '') : '⏳ Esperando aprovação'}${zap ? ` · <a href="https://wa.me/55${zap.replace(/^55(?=\d{10,11}$)/, '')}" target="_blank" rel="noopener">WhatsApp</a>` : ''} · <a href="arenas/reservar.html?a=${encodeURIComponent(id)}" target="_blank" rel="noopener">Página</a></small>
-                </div>
-                <button type="button" class="btn ${ok ? 'btn-secondary' : 'btn-primary'} btn-sm" data-arena="${esc(id)}" data-acao="${ok ? 'tirar' : 'aprovar'}">${ok ? 'Tirar' : 'Aprovar'}</button>
-            </div>`;
-        }).join('');
-    }
-    (function ligarArenasAdmin() {
-        const $ = id => document.getElementById(id), card = $('adm-arenas');
-        if (!card) return;
-        card.addEventListener('click', async (e) => {
-            const fl = e.target.closest('[data-filtro]');
-            if (fl) {
-                admArenas.filtro = fl.dataset.filtro;
-                card.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('on', b === fl));
-                return desenharArenasAdmin();
-            }
-            const b = e.target.closest('[data-acao]');
-            if (!b || !souAdmin) return;
-            const id = b.dataset.arena, a = admArenas.lista[id] || {}, f = window.firebaseFns, db = window.firebaseDb;
-            if (b.dataset.acao === 'aprovar') {
-                b.disabled = true;
-                try {
-                    await f.set(f.ref(db, 'arenas_aprovadas/' + id), { em: Date.now() });
-                    // já coloca na vitrine (o painel do dono atualiza depois sozinho)
-                    try {
-                        const Ag = await carregarAgendaArenas();
-                        const v = Ag && Ag.resumoVitrine(a);
-                        if (v) await f.set(f.ref(db, 'arenas_vitrine/' + id), { ...v, atualizado: Date.now() });
-                    } catch (x) { /* o painel do dono coloca na próxima vez que abrir */ }
-                    admArenas.aprovadas[id] = { em: Date.now() };
-                    toast('Arena aprovada. Já aparece na vitrine.');
-                    const zap = String(a.whats || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-                    if (zap && await mostrarConfirmacao('Quer avisar a arena no WhatsApp que ela foi aprovada?', 'Avisar a arena', { ok: 'Avisar' })) {
-                        const txt = `Olá! A ${a.nome || 'sua arena'} foi aprovada no Cabeção Arenas. Ela já aparece na vitrine e pode receber pedidos de reserva pelo link. Bom jogo! ⚽`;
-                        window.open('https://wa.me/55' + zap + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-                    }
-                } catch (er) {
-                    mostrarAlerta('O Firebase não deixou aprovar. Publique as regras novas (database.rules.json).', 'Aprovar arena');
-                } finally { b.disabled = false; desenharArenasAdmin(); }
-            } else {
-                const ok = await mostrarConfirmacao(`A ${a.nome || 'arena'} sai da vitrine e para de receber pedidos pelo link. A agenda do dono continua funcionando.`, 'Tirar a aprovação?', { ok: 'Tirar' });
-                if (!ok) return;
-                try {
-                    await f.set(f.ref(db, 'arenas_aprovadas/' + id), null);
-                    await f.set(f.ref(db, 'arenas_vitrine/' + id), null);
-                    delete admArenas.aprovadas[id];
-                    toast('Aprovação retirada.');
-                } catch (er) {
-                    mostrarAlerta('O Firebase não deixou. Publique as regras novas (database.rules.json).', 'Tirar aprovação');
-                }
-                desenharArenasAdmin();
-            }
-        });
-    })();
     // ---------- CAIXA DO RACHA (Pro): mensalistas, diárias, gastos e saldo ----------
     // Fica em usuarios/<uid>/[rachas/<id>/]caixa (formato em Logica.resumoCaixa).
     let caixa = {};
@@ -3343,17 +3129,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const pro = !window.Monetizacao || window.Monetizacao.isPro();
         if (!pro) {
             const st = window.Monetizacao ? window.Monetizacao.status() : {};
-            box.innerHTML = `<div class="card caixa-bloqueado">
-                <div class="caixa-cadeado">${ic('wallet')}</div>
-                <h2 style="justify-content:center;">Caixa do racha</h2>
-                <p class="subtext" style="text-align:center;">Chega de caderninho e de "quem não pagou?" no grupo.</p>
+            box.innerHTML = `<div class="caixa-topo gramado bloqueado">
+                    <small>Caixa do racha</small><h2>Quem pagou, quem deve e quanto sobrou</h2>
+                    <p>Chega de caderninho e de "quem não pagou?" no grupo.</p>
+                </div><div class="card">
                 <ul class="pro-beneficios">
                     <li>${ic('calendar', 'i-sm')}<span><strong>Mensalistas</strong>: quem pagou e quem está devendo no mês</span></li>
                     <li>${ic('share', 'i-sm')}<span><strong>Cobrança pronta</strong> no WhatsApp, para um ou para o grupo</span></li>
                     <li>${ic('users', 'i-sm')}<span><strong>Diárias</strong> puxadas da lista de presença com um toque</span></li>
                     <li>${ic('wallet', 'i-sm')}<span>Gastos com quadra e bola, e o <strong>saldo do caixa</strong></span></li>
                 </ul>
-                <button class="btn btn-primary" data-cx="pro">${st.testeUsado ? 'Liberar com o Pro' : 'Testar 7 dias grátis'}</button>
+                <button type="button" class="btn btn-ouro" data-cx="pro" style="width:100%;margin-top:18px">${st.testeUsado ? 'Liberar com o Pro' : 'Testar 7 dias grátis'}</button>
             </div>`;
             return;
         }
@@ -3380,42 +3166,41 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const pct = r.mensalistas.length ? Math.round(r.pagaram / r.mensalistas.length * 100) : 0;
         box.innerHTML = `
-            <div class="card caixa-topo">
+            <div class="caixa-topo gramado">
                 <div class="mes-nav">
                     <button type="button" data-cx="mes-ant" aria-label="Mês anterior">${ic('back')}</button>
                     <b>${nomeM.charAt(0).toUpperCase() + nomeM.slice(1)}</b>
                     <button type="button" data-cx="mes-prox" aria-label="Próximo mês">${ic('chevron')}</button>
                 </div>
-                <div class="caixa-saldo"><small>Saldo do caixa</small><strong class="${r.saldo < 0 ? 'neg' : ''}">${R(r.saldo)}</strong></div>
-                <div class="caixa-tiles">
-                    <div><span>Entrou no mês</span><b class="pos">${R(r.entradasMes)}</b></div>
-                    <div><span>Saiu no mês</span><b class="neg">${R(r.saidasMes)}</b></div>
-                    <div><span>A receber</span><b>${R(r.aReceber)}</b></div>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-success" data-cx="entrada">${ic('plus', 'i-sm')}Entrada</button>
-                    <button type="button" class="btn btn-secondary" data-cx="saida">${ic('minus', 'i-sm')}Saída</button>
+                <div class="caixa-saldo"><small>Saldo do caixa</small><strong>${R(r.saldo)}</strong></div>
+                <dl class="caixa-tiles">
+                    <div><dt>Entrou no mês</dt><dd>${R(r.entradasMes)}</dd></div>
+                    <div><dt>Saiu no mês</dt><dd>${R(r.saidasMes)}</dd></div>
+                    <div><dt>A receber</dt><dd>${R(r.aReceber)}</dd></div>
+                </dl>
+                <div class="dois-botoes">
+                    <button type="button" class="btn btn-ouro" data-cx="entrada">${ic('plus', 'i-sm')}Entrada</button>
+                    <button type="button" class="btn btn-cal" data-cx="saida">${ic('minus', 'i-sm')}Saída</button>
                 </div>
             </div>
 
-            <div class="card">
-                <h2>Mensalistas</h2>
-                <p class="subtext" style="margin-bottom:8px;">${cfg.mensalidade ? `${R(cfg.mensalidade)} por mês · vence dia ${cfg.vencimento || 10}` : 'Defina o valor da mensalidade.'}
-                    <button type="button" class="btn-texto" data-cx="config">Valores</button></p>
+            <div class="caixa-grade"><div class="card">
+                <div class="ini-cab"><div><h2>Mensalistas</h2><p class="subtext">${cfg.mensalidade ? `${R(cfg.mensalidade)} por mês, vence dia ${cfg.vencimento || 10}` : 'Defina o valor da mensalidade.'}</p></div>
+                    <button type="button" class="btn-texto" data-cx="config">Valores</button></div>
                 ${r.mensalistas.length ? `
                     <div class="cx-progresso"><span><b>${r.pagaram}</b> de ${r.mensalistas.length} pagaram</span><span>${R(r.previsto - r.aReceber)} de ${R(r.previsto)}</span></div>
                     <div class="barra-cx"><div style="width:${pct}%"></div></div>
                     ${r.mensalistas.map(linhaMensalista).join('')}
-                    ${r.devedores.length ? `<button type="button" class="btn btn-primary" data-cx="cobrar-grupo" style="margin-top:12px;">${ic('share', 'i-sm')}Lembrar o grupo (${r.devedores.length} pendente${r.devedores.length === 1 ? '' : 's'})</button>` : `<p class="cx-tudo-pago">${ic('check', 'i-sm')} Todo mundo pagou este mês</p>`}
+                    ${r.devedores.length ? `<button type="button" class="btn btn-primary" data-cx="cobrar-grupo" style="width:100%;margin-top:14px">${ic('share', 'i-sm')}Lembrar o grupo (${r.devedores.length} pendente${r.devedores.length === 1 ? '' : 's'})</button>` : `<p class="cx-tudo-pago">${ic('check', 'i-sm')} Todo mundo pagou este mês</p>`}
                 ` : '<p class="subtext">Escolha quem paga por mês. O app mostra quem pagou, quem deve e monta a cobrança.</p>'}
-                <button type="button" class="btn btn-secondary" data-cx="mensalistas" style="margin-top:8px;">Escolher mensalistas</button>
+                <button type="button" class="btn btn-secondary" data-cx="mensalistas" style="width:100%;margin-top:8px">Escolher mensalistas</button>
             </div>
 
             <div class="card">
                 <h2>Lançamentos</h2>
-                ${presencaCodigo ? `<button type="button" class="btn btn-secondary" data-cx="puxar-lista" style="margin-bottom:10px;">Puxar diárias pagas da lista</button>` : ''}
+                ${presencaCodigo ? `<button type="button" class="btn btn-secondary" data-cx="puxar-lista" style="width:100%;margin:4px 0 10px">Puxar diárias pagas da lista</button>` : ''}
                 ${r.lancamentos.length ? r.lancamentos.map(linhaLanc).join('') : `<p class="subtext">Nenhum lançamento em ${nomeM}.</p>`}
-            </div>`;
+            </div></div>`;
     }
     function abrirLancamento(tipo) {
         const r = Logica.resumoCaixa(caixa, jogadores, caixaMes);
@@ -3462,7 +3247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function abrirValoresCaixa() {
         const cfg = Object.assign({ mensalidade: '', diaria: '', vencimento: 10 }, caixa.config || {});
-        const m = abrirModalHtml(`<h2>⚙️ Valores do caixa</h2>
+        const m = abrirModalHtml(`<h2>Valores do caixa</h2>
             <div class="form-group-row"><label for="cx-mens">Mensalidade (R$)</label><input type="text" id="cx-mens" min="0" inputmode="decimal" value="${cfg.mensalidade || ''}" placeholder="50"></div>
             <div class="form-group-row"><label for="cx-dia">Diária (R$)</label><input type="text" id="cx-dia" min="0" inputmode="decimal" value="${cfg.diaria || ''}" placeholder="15"></div>
             <div class="form-group-row"><label for="cx-venc">Vence todo dia</label><input type="number" id="cx-venc" min="1" max="31" value="${cfg.vencimento || 10}"></div>
@@ -3475,13 +3260,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
     function abrirMensalistas() {
-        if (!jogadores.length) { mostrarAlerta('Cadastre os jogadores primeiro (aba Jogadores).', '👥 MENSALISTAS'); return; }
+        if (!jogadores.length) { mostrarAlerta('Cadastre os jogadores primeiro (aba Elenco).', '👥 MENSALISTAS'); return; }
         const marcados = Object.assign({}, caixa.mensalistas || {});
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const lista = jogadores.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-        const m = abrirModalHtml(`<h2>👥 Quem é mensalista?</h2>
+        const m = abrirModalHtml(`<h2>Quem é mensalista?</h2>
             <p class="subtext">Mensalista paga por mês. Quem não está marcado paga diária.</p>
-            <div class="cx-escolha">${lista.map(j => `<label class="item-presenca"><input type="checkbox" class="chk-presenca" data-mens="${escapeHtml(String(j.id))}" ${marcados[String(j.id)] ? 'checked' : ''}>
-                <span class="lbl-presenca">${avatarHtml(j.nome)}<span class="nm">${escapeHtml(j.nome)}</span><span class="switch"></span></span></label>`).join('')}</div>
+            <div class="figurinhas">${lista.map(j => `<div class="figurinha"><input type="checkbox" class="chk-presenca" id="cm-${escapeHtml(String(j.id))}" data-mens="${escapeHtml(String(j.id))}" ${marcados[String(j.id)] ? 'checked' : ''}>
+                <label for="cm-${escapeHtml(String(j.id))}">${avatarHtml(j.nome)}<b>${escapeHtml(j.nome)}</b><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label></div>`).join('')}</div>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="cx-ok">Salvar</button><button type="button" class="btn btn-secondary" id="cx-cancelar">Cancelar</button></div>`);
         m.querySelector('#cx-cancelar').onclick = () => m.remove();
         m.querySelector('#cx-ok').onclick = () => {
@@ -3499,7 +3285,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const mens = caixa.mensalistas || {};
         const jaLancados = new Set(Object.values(caixa.lancamentos || {}).map(l => l && l.origem).filter(Boolean));
         const valor = Number(presencaDados.pix && presencaDados.pix.valor) || Number(caixa.config && caixa.config.diaria) || 0;
-        if (!valor) { toast('Defina o valor da diária em ⚙️ Valores (ou o valor do Pix na lista).', 'erro'); abrirValoresCaixa(); return; }
+        if (!valor) { toast('Defina o valor da diária em Valores (ou o valor do Pix na lista).', 'erro'); abrirValoresCaixa(); return; }
         let n = 0;
         r.confirmados.filter(c => c.pago && !mens[c.id]).forEach(c => {
             const origem = 'lista:' + presencaCodigo + ':' + c.id;
@@ -3568,6 +3354,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // quem fez os gols da partida: "Caio 2, Duda" de cada lado (só partidas com autor marcado)
+    function htmlAutores(p) {
+        const lado = l => {
+            const c = {};
+            comoLista(p.autores).filter(x => x.lado === l && x.nome).forEach(x => { c[x.nome] = (c[x.nome] || 0) + 1; });
+            return Object.entries(c).map(([n, q]) => escapeHtml(n) + (q > 1 ? ' ' + q : '')).join(', ');
+        };
+        const a = lado('a'), b = lado('b');
+        return a || b ? `<span class="jogo-autores"><span>${a}</span><span>${b}</span></span>` : '';
+    }
+
     // ---------- HISTÓRICO: tela do campeonato ----------
     function abrirDetalheHistorico(id) {
         const h = historico.find(x => String(x.id) === String(id));
@@ -3585,19 +3382,22 @@ document.addEventListener('DOMContentLoaded', () => {
             return `<div class="jogo-linha"><span class="jogo-rod">${rot}</span>
                 <span class="jogo-a ${venceA ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                 <span class="jogo-meio"><span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>${pen}</span>
-                <span class="jogo-b ${venceB ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span><span></span></div>`;
+                <span class="jogo-b ${venceB ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>${htmlAutores(p)}</div>`;
         };
         const el = document.getElementById('conteudo-hist-detalhe');
         if (!el) return;
         const campeao = cl[0] ? cl[0].nome : '—';
+        const timeCampeao = comoLista(h.times).find(t => t && t.nome === campeao);
+        const elencoCampeao = timeCampeao ? comoLista(timeCampeao.jogadores).map(j => j.nome).join(', ') : '';
         const totalGols = jogos.reduce((a, p) => a + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0);
         el.innerHTML = `
-            <div class="card campeao-card">
-                <span class="campeao-ic">${ic('trophy')}</span>
-                <div class="campeao-txt"><span class="rotulo">Campeão</span><b>${escapeHtml(campeao)}</b>
-                    <span class="tela-sub">${escapeHtml(h.data || '')} · ${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'} · ${jogos.length} jogos · ${totalGols} gols</span></div>
+            <div class="campeao gramado">
+                ${window.UI ? UI.camisa('1', { cor: { cor: 'var(--ouro)', letra: 'var(--sobre-ouro)' } }) : ''}
+                <p>Campeão</p><h2>${escapeHtml(campeao)}</h2>
+                ${elencoCampeao ? `<p class="campeao-elenco">${escapeHtml(elencoCampeao)}</p>` : ''}
+                <dl><div><dt>Jogos</dt><dd>${jogos.length}</dd></div><div><dt>Gols</dt><dd>${totalGols}</dd></div><div><dt>Média</dt><dd>${jogos.length ? (totalGols / jogos.length).toFixed(1).replace('.', ',') : '0'}</dd></div></dl>
             </div>
-            <div class="dois-botoes" style="margin-top:0;">
+            <div class="dois-botoes">
                 <button type="button" class="btn btn-primary" id="btn-resumo-imagem">${ic('image', 'i-sm')}Enviar resumo</button>
                 <button type="button" class="btn btn-secondary" id="btn-resumo-texto">${ic('copy', 'i-sm')}Copiar texto</button>
             </div>
@@ -3626,13 +3426,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const p = partidas.find(x => x.idPartida === idPartida);
         if (!p) return;
         let a = p.golsA || 0, b = p.golsB || 0, pa = p.penaltisA || 0, pb = p.penaltisB || 0;
-        const m = abrirModalHtml('');
-        const box = m.querySelector('.modal-content');
-        const stp = (k, v) => `<div class="corrige-stp"><button type="button" class="step-btn" data-sp="${k}:-1">−</button><strong>${v}</strong><button type="button" class="step-btn step-mais" data-sp="${k}:1">+</button></div>`;
+        const m = abrirModalHtml('<div class="corrige"></div>');
+        const box = m.querySelector('.corrige');
+        const stp = (k, v) => `<div class="corrige-stp"><button type="button" class="step-btn" data-sp="${k}:-1" aria-label="Menos">${UI.icone('minus')}</button><strong class="placar-num">${v}</strong><button type="button" class="step-btn" data-sp="${k}:1" aria-label="Mais">${UI.icone('plus')}</button></div>`;
         const desenhar = () => {
-            box.innerHTML = `<h2>Corrigir placar</h2>
+            box.innerHTML = `<div class="sheet-cab"><h2>Corrigir placar</h2></div>
                 <div class="corrige-linha"><div class="corrige-time"><span>${escapeHtml(p.timeA.nome)}</span>${stp('a', a)}</div><div class="corrige-time"><span>${escapeHtml(p.timeB.nome)}</span>${stp('b', b)}</div></div>
-                ${a === b ? `<p class="subtext" style="text-align:center;">Empate · pênaltis</p><div class="corrige-linha"><div class="corrige-time">${stp('pa', pa)}</div><div class="corrige-time">${stp('pb', pb)}</div></div>` : ''}
+                ${a === b ? `<p class="dica-painel corrige-pen">Empate: placar dos pênaltis</p><div class="corrige-linha"><div class="corrige-time">${stp('pa', pa)}</div><div class="corrige-time">${stp('pb', pb)}</div></div>` : ''}
                 <div class="modal-actions"><button type="button" class="btn btn-primary" id="ok-corrige">Salvar placar</button><button type="button" class="btn btn-secondary" id="cancela-corrige">Cancelar</button></div>`;
         };
         desenhar();
@@ -3667,16 +3467,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const pz = document.getElementById('btn-personalizar'); if (pz) pz.addEventListener('click', abrirPersonalizar);
         const lg = document.querySelector('.app-header .app-logo'); if (lg && lg.addEventListener) lg.addEventListener('click', abrirPersonalizar);
         const su = document.getElementById('btn-suporte'); if (su) su.addEventListener('click', abrirSuporte);
-        const cx = document.getElementById('btn-caixa-suporte'); if (cx) cx.addEventListener('click', abrirCaixa);
-        const mt = document.getElementById('btn-metricas'); if (mt) mt.addEventListener('click', abrirMetricas);
-        const lc = document.getElementById('lista-caixa');
-        if (lc) lc.addEventListener('click', async (e) => {
-            const b = e.target.closest('[data-resolver]');
-            if (!b) return;
-            try { await window.firebaseFns.set(window.firebaseFns.ref(window.firebaseDb, 'suporte/' + b.dataset.resolver + '/ok'), true); toast('Marcado como resolvido'); }
-            catch (er) { toast('Não foi possível atualizar', 'erro'); }
-            carregarCaixa();
-        });
     })();
 
     // ---------- RANKING (soma da artilharia de todos os campeonatos finalizados) ----------
@@ -3684,13 +3474,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = document.getElementById('lista-ranking');
         if (!box) return;
         const sub = document.getElementById('ranking-sub');
-        if (sub) sub.textContent = 'Gols somados de todos os campeonatos · ' + ((visualRacha && visualRacha.nome) || nomeRachaAtivo());
-        const soma = {};
-        historico.forEach(h => Object.entries(h.artilharia || {}).forEach(([n, g]) => {
-            const nome = String(n).replace(/\u2024/g, '.');
-            soma[nome] = (soma[nome] || 0) + (Number(g) || 0);
-        }));
-        const lista = Object.entries(soma).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        if (sub) sub.textContent = 'Gols somados de todos os campeonatos deste racha.';
+        const lista = artilhariaGeral();
         if (!lista.length) {
             box.innerHTML = `<div class="vazio">${window.UI ? UI.icone('podium') : ''}<h3>Ranking vazio</h3><p>Os gols entram aqui quando você encerra um campeonato.</p></div>`;
             return;
@@ -3756,6 +3541,13 @@ document.addEventListener('DOMContentLoaded', () => {
             svg.classList.toggle('hidden', tem);
         }
         if (btn) btn.textContent = (perfil && perfil.apelido) || 'Definir apelido';
+        const foto = (perfil && perfil.foto) || '';
+        const mini = document.getElementById('conta-foto');
+        if (mini) { if (foto) mini.src = foto; mini.classList.toggle('hidden', !foto); }
+        const mf = document.getElementById('mais-foto');
+        if (mf && mf.style) { mf.style.backgroundImage = /^data:image\//.test(foto) ? `url(${foto})` : ''; mf.classList.toggle('tem', !!foto); }
+        atualizarTelaMais();
+        atualizarInicio();
         if (window.Painel) Painel.nome((perfil && perfil.apelido) || '');
     }
     function salvarPerfil() { gravar('perfil', perfil, true); renderizarPerfil(); }
@@ -3807,12 +3599,13 @@ document.addEventListener('DOMContentLoaded', () => {
         container.onclick = (e) => {
             const btn = e.target.closest('button[data-acao="excluir-hist"]');
             if (btn) { window.excluirHistorico(btn.dataset.id); return; }
+            if (e.target.closest('[data-acao="ver-pro"]')) { if (window.Monetizacao) window.Monetizacao.abrirModal('Seja Pro para ver o histórico completo.'); return; }
             const card = e.target.closest('[data-acao="abrir-hist"]');
             if (card) abrirDetalheHistorico(card.dataset.id);
         };
 
         if (historico.length === 0) {
-            container.innerHTML = '<p class="subtext">Nenhum campeonato finalizado até o momento.</p>';
+            container.innerHTML = `<div class="vazio">${window.UI ? UI.icone('trophy') : ''}<h3>Nenhum campeão ainda</h3><p>Quando você encerra um campeonato, ele fica guardado aqui com a tabela, os jogos e a artilharia.</p></div>`;
             return;
         }
 
@@ -3824,21 +3617,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const classLista = Logica.ordenarClassificacao(Object.values(h.classificacao || {}));
             const campeao = classLista.length > 0 ? classLista[0].nome : 'N/A';
 
-            return `
-                <div class="card card-hist" data-acao="abrir-hist" data-id="${h.id}">
-                    <div class="hist-topo">
-                        <span class="hist-ic">${window.UI ? UI.icone('trophy') : ''}</span>
-                        <div class="hist-txt"><small>${escapeHtml(String(h.data || ''))} · ${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'}</small><b>${escapeHtml(campeao)}</b><span>Campeão</span></div>
-                        <button class="btn-icone perigo" data-acao="excluir-hist" data-id="${h.id}" aria-label="Excluir campeonato" title="Excluir">${window.UI ? UI.icone('trash', 'i-sm') : 'Excluir'}</button>
-                    </div>
-                    <p class="hist-abrir">Ver tabela, confrontos e artilharia ›</p>
-                </div>
-            `;
+            const [dia, mes] = String(h.data || '').split(/[\/ ,]/);
+            const MESES = ['', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            const jogos = comoLista(h.partidas);
+            return `<div class="hist" data-acao="abrir-hist" data-id="${escapeHtml(String(h.id))}">
+                    <time><b>${escapeHtml(dia || '')}</b>${MESES[Number(mes)] || ''}</time>
+                    <button type="button" class="hist-txt" data-acao="abrir-hist" data-id="${escapeHtml(String(h.id))}"><small>Campeão</small><b>${escapeHtml(campeao)}</b><span>${h.modo === 'todos-contra-todos' ? 'Tabela' : 'Racha livre'} · ${jogos.length} jogo${jogos.length === 1 ? '' : 's'}</span></button>
+                    <button type="button" class="btn-icone" data-acao="excluir-hist" data-id="${escapeHtml(String(h.id))}" aria-label="Excluir campeonato">${window.UI ? UI.icone('trash', 'i-sm') : 'Excluir'}</button>
+                </div>`;
         }).join('') + (ocultos > 0 ? `
-            <div class="card card-bloqueado" onclick="window.Monetizacao && window.Monetizacao.abrirModal('Você tem ${ocultos} campeonato(s) antigo(s) guardados. Seja Pro para ver todo o histórico!')">
-                <h3>Mais ${ocultos} campeonato${ocultos > 1 ? 's' : ''} guardado${ocultos > 1 ? 's' : ''}</h3>
-                <p class="subtext" style="margin:6px 0 0;">Seus dados estão salvos. Toque para liberar com o Plano Pro.</p>
-            </div>` : '');
+            <button type="button" class="ini-plano" data-acao="ver-pro">${window.UI ? UI.icone('lock') : ''}<span class="li-txt"><b>Mais ${ocultos} campeonato${ocultos > 1 ? 's' : ''} guardado${ocultos > 1 ? 's' : ''}</b><span>Seus dados estão salvos. Libere com o Pro.</span></span><em>Ver</em></button>` : '');
     }
 
     // ---------- SUA CONTA E SEUS DADOS (LGPD art. 18: acesso, portabilidade e eliminação) ----------
@@ -3935,7 +3723,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })();
 
     // Quando o plano do usuário carregar/mudar, redesenha o que depende dele
-    window.aoMudarPlano = function() { renderizarHistorico(); if (abaAtual === 'tab-financeiro') renderizarCaixa(); };
+    window.aoMudarPlano = function() { atualizarTelaMais(); atualizarInicio(); renderizarHistorico(); if (abaAtual === 'tab-financeiro') renderizarCaixa(); };
 
     window.excluirHistorico = async function(id) {
         const confirmou = await mostrarConfirmacao('Deseja excluir este registro do histórico?', '🗑️ EXCLUIR HISTÓRICO');

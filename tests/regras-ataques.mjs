@@ -157,9 +157,9 @@ await t('placar ao vivo: só o dono do código muda', async () => {
     await assertFails(set(ref(db(null), 'ao_vivo/QWERTYUI/placar'), 9));
 });
 await t('métricas: só soma 1 (não dá para zerar nem inflar de vez)', async () => {
-    await assertSucceeds(set(ref(db(null), 'metricas/2027-01-01/visita'), 1));
-    await assertFails(set(ref(db(null), 'metricas/2027-01-01/visita'), 1000));
-    await assertFails(set(ref(db(null), 'metricas/2027-01-01/visita'), null));
+    await assertSucceeds(set(ref(db(null), 'metricas/2027-01-01/abertura'), 1));
+    await assertFails(set(ref(db(null), 'metricas/2027-01-01/abertura'), 1000));
+    await assertFails(set(ref(db(null), 'metricas/2027-01-01/abertura'), null));
 });
 await t('conta do cliente: só o dono lê e escreve; anônimo não cria conta; nada de campo estranho', async () => {
     const pd = { arena: 'gol', nomeArena: 'Gol', data: '2027-01-01', hora: '19:00', quadra: 'Q1', valor: 120, em: 1 };
@@ -262,6 +262,80 @@ await t('contas de arena: só o admin cria arena e acesso; dono comum não cria 
     await assertSucceeds(set(ref(db('novoDono', { email: 'n@x.com' }), 'arenas/arena-nova/cidade'), 'Russas/CE'));   // o dono edita a própria arena
     await assertFails(set(ref(db('novoDono', { email: 'n@x.com' }), 'arenas/arena-nova/dono'), 'hacker'));
     await assertFails(set(ref(db('hacker', { email: 'h@x.com' }), 'arenas/arena-nova/cidade'), 'X'));
+});
+
+await t('resposta do pedido: só o dono da arena responde, só "sim" ou "nao", e quem pediu pode cancelar', async () => {
+    await semRegras((d) => set(ref(d, 'arenas_pedidos/gol/ped1'), { data: '2027-01-03', quadra: 'q1', hora: '19:00', nome: 'Zé', fone: '88999999999', em: 1, uid: 'cliA' }));
+    await assertFails(set(ref(db('hacker'), 'arenas_respostas/gol/ped1'), 'sim'));
+    await assertFails(set(ref(db('cliA'), 'arenas_respostas/gol/ped1'), 'sim'));                  // cliente não confirma a própria reserva
+    await assertFails(set(ref(db('donoArena'), 'arenas_respostas/gol/ped1'), '<b>sim</b>'));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas_respostas/gol/ped1'), 'sim'));
+    await assertSucceeds(get(ref(db('cliA'), 'arenas_respostas/gol/ped1')));
+    await assertFails(get(ref(db('cliA'), 'arenas_respostas/gol')));                               // não dá para listar as respostas da arena
+    await assertFails(set(ref(db('hacker'), 'arenas_pedidos/gol/ped1'), null));
+    await assertFails(set(ref(db('cliA'), 'arenas_pedidos/gol/ped1/hora'), '20:00'));              // não muda depois de mandar
+    await assertSucceeds(set(ref(db('cliA'), 'arenas_pedidos/gol/ped1'), null));
+});
+
+await t('assinantes: só o admin lista; cada pessoa só lê o próprio plano', async () => {
+    await assertSucceeds(get(ref(db('admReal', { email: ADM }), 'planos')));
+    await assertFails(get(ref(db('u1'), 'planos')));
+    await assertFails(get(ref(db(null), 'planos')));
+    await assertSucceeds(get(ref(db('u9'), 'planos/u9')));
+    await assertFails(get(ref(db('u1'), 'planos/u9')));
+});
+
+await t('entulho: contador inventado, data absurda, suporte gigante e link com código estranho são recusados', async () => {
+    await assertSucceeds(set(ref(db(null), 'metricas/2027-01-03/sorteio'), 1));
+    await assertFails(set(ref(db(null), 'metricas/2027-01-03/lixo_do_robo'), 1));
+    await assertFails(set(ref(db(null), 'metricas/9999-99-99/sorteio'), 1));
+    await assertFails(set(ref(db(null), 'metricas/2027-01-03/sorteio'), 500));
+    await assertFails(set(ref(db('u1'), 'metricas_ativos/texto-livre/u1'), true));
+    const msg = { de: 'Zé', email: 'ze@x.com', racha: 'Quinta', texto: 'Oi', em: 1, ok: false, uid: 'u1' };
+    await assertSucceeds(set(ref(db('u1'), 'suporte/m1'), msg));
+    await assertFails(set(ref(db('u1'), 'suporte/m2'), { ...msg, de: 'x'.repeat(5000) }));
+    await assertFails(set(ref(db('u1'), 'suporte/m3'), { ...msg, anexo: { a: 'x' } }));
+    await assertSucceeds(set(ref(db('admReal', { email: ADM }), 'suporte/m1/ok'), true));
+    const vivo = { dono: 'u1', atualizadoEm: 1, encerrado: false, modo: 'racha-livre', times: [{ nome: 'Time 1', jogadores: ['Zé'] }], jogos: [], visual: { nome: 'Quinta', cor: 'verde', escudo: '' } };
+    await assertSucceeds(set(ref(db('u1'), 'ao_vivo/PLACAR23'), vivo));
+    await assertFails(set(ref(db('u1'), 'ao_vivo/' + 'x'.repeat(60)), vivo));
+    await assertFails(set(ref(db('u1'), 'ao_vivo/PLACAR24'), { ...vivo, visual: { escudo: 'javascript:alert(1)' } }));
+    const lista = { dono: 'u1', titulo: 'Racha de Quinta', aberta: true, criadoEm: 1, limite: 18, jogadores: [{ id: 'j1', nome: 'Zé' }], visual: { nome: 'Quinta', cor: 'verde' }, quando: 'Quinta, 20h', pagamento: 'R$ 10', prazo: 0, pix: { tipo: 'telefone', chave: '+5588999990000', nome: 'Zé' } };
+    await assertSucceeds(set(ref(db('u1'), 'presenca/LISTA234'), lista));
+    await assertSucceeds(set(ref(db('u1'), 'presenca/LISTA234/quando'), 'Sexta, 20h'));
+    await assertSucceeds(set(ref(db('anonY', { firebase: { sign_in_provider: 'anonymous' } }), 'presenca/LISTA234/respostas/j1'), { status: 'vou', em: 1, uid: 'anonY', aceite: 1 }));
+    await assertFails(set(ref(db('anonY', { firebase: { sign_in_provider: 'anonymous' } }), 'presenca/LISTA234/respostas/j1'), { status: 'vou', em: 1, uid: 'anonY', aceite: '<b>' }));
+    await assertFails(set(ref(db('u2'), 'presenca/LISTA234/quando'), 'invadido'));
+    await assertFails(set(ref(db('u1'), 'presenca/LISTA235'), { ...lista, dono: 'outro' }));
+    await assertFails(set(ref(db('u1'), 'presenca/LISTA236'), { ...lista, titulo: 'x'.repeat(9000) }));
+    await assertSucceeds(set(ref(db('u1'), 'presenca/LISTA234'), null));
+});
+
+await t('quadra e vitrine: preço é número, etiqueta não vira página', async () => {
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/quadras/q2'), { nome: 'Quadra 2', tipo: 'Society', preco: 100, precoNoite: 120, horaNoite: '18:00', ativa: true }));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/quadras/q3'), { nome: 'Q3', preco: '<img src=x onerror=alert(1)>' }));
+    await assertFails(set(ref(db('donoArena'), 'arenas/gol/quadras/q3'), { nome: 'x'.repeat(5000), preco: 10 }));
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas/gol/pagamento'), { antes: true, nahora: true, pix: true }));
+    const v = { nome: 'Gol', cidade: 'Russas/CE', endereco: 'Rua A', tipos: ['Society'], quadras: 2, precoMin: 100, foto: true, atualizado: 1 };
+    await assertSucceeds(set(ref(db('donoArena'), 'arenas_vitrine/gol'), v));
+    await assertFails(set(ref(db('donoArena'), 'arenas_vitrine/gol'), { ...v, extra: { a: 1 } }));
+    await assertFails(set(ref(db('hacker'), 'arenas_vitrine/gol'), v));
+});
+
+await t('quem vende: CPF e endereço só para quem tem conta, e só o administrador muda', async () => {
+    await semRegras((d) => set(ref(d, 'admin/uid'), 'admReal'));
+    const adm = db('admReal', { email: ADM }), cliente = db('u1', { email: 'u1@x.com' }), anonimo = db('anonZ', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertSucceeds(set(ref(adm, 'vendedor/cpf'), '123.456.789-09'));
+    await assertSucceeds(set(ref(adm, 'vendedor/endereco'), 'Rua A, 10, Cidade/CE'));
+    await assertSucceeds(get(ref(cliente, 'vendedor')));
+    await assertFails(get(ref(db(null), 'vendedor')));
+    await assertFails(get(ref(anonimo, 'vendedor/cpf')));
+    await assertFails(set(ref(cliente, 'vendedor/cpf'), '111.444.777-35'));
+    await assertFails(set(ref(adm, 'vendedor/cpf'), '<img src=x>'));
+    await assertFails(set(ref(adm, 'vendedor/outro'), 'x'));
+    await assertFails(set(ref(adm, 'configuracoes/legal/documento'), '123.456.789-09'));   // CPF nunca na parte pública
+    await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), '11.222.333/0001-81'));
+    await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), null));
 });
 
 console.log(`\n${ok} passaram, ${falhou} falharam`);

@@ -1,121 +1,89 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-moldura="nao">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://studio-7737408264-35a36.firebaseapp.com https://accounts.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Painel da arena — Cabeção Arenas</title>
-    <meta name="robots" content="noindex">
+    <title>Painel da arena, Cabeção Arenas</title>
     <meta name="description" content="Agenda de quadras no celular: reservas, mensalistas, pedidos pelo link e caixa da arena.">
-    <meta name="theme-color" content="#0f1214">
+    <meta name="theme-color" content="#06301f">
+    <meta name="robots" content="noindex">
     <link rel="icon" type="image/png" href="img/icone-192.png">
     <link rel="apple-touch-icon" href="img/icone-192.png">
-    <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=a231642e99">
+    <link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/cabecao.css?v=35609555ff">
+    <link rel="stylesheet" href="entrada.css?v=35609555ff">
+    <link rel="stylesheet" href="painel.css?v=35609555ff">
+    <script src="../js/tema.js?v=35609555ff"></script>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5l2.2-7.2A2 2 0 0 1 8.1 5h7.8a2 2 0 0 1 1.9 1.3l2.2 7.2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20"/></symbol>
-    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3.5l3 3-3 3M4 11V9.5a3 3 0 0 1 3-3h13M7 20.5l-3-3 3-3M20 13v1.5a3 3 0 0 1-3 3H4"/></symbol>
-    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10.5h18M16 15h2M6.5 6l8.5-2.5L16.5 6"/></symbol>
-    <symbol id="i-campo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/><path d="M3 9.5h2.5v5H3M21 9.5h-2.5v5H21"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M5.5 12v6.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V12"/></symbol>
-    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
-    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
-    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4.5 19.5l1.1-3.6A7.8 7.8 0 1 1 8.4 18.6z"/><path d="M9.3 8.6c.2-.4.5-.4.8-.4h.5c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .5-.1.7l-.5.6c.6 1.1 1.5 2 2.7 2.6l.6-.5c.2-.2.5-.2.7-.1l1.4.6c.3.1.4.3.4.5v.5c0 .3 0 .6-.4.8-.6.4-1.5.6-2.6.2-2.3-.9-4.2-2.8-5-5.1-.4-1-.2-1.9.2-2.5z"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
-    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-grade" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15M15 4.5v15"/></symbol>
-    <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 9.5l1.5-5h13L20 9.5M4 9.5h16M4 9.5v10h16v-10M9 19.5v-5h6v5"/></symbol>
-    <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5.5l1.2-2h4.6l1.2 2"/></symbol>
-    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l4-4-4-4M14 12H4"/></symbol>
-</svg>
+<body class="pag-painel">
+<div id="carregando" class="espera gramado"><div class="spinner" aria-label="Carregando"></div></div>
 
-<div id="fundo-3d" class="fundo-3d hidden" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao-rapida.mp4?v=a231642e99" type="video/mp4"></video></div>
-<div id="carregando" class="carregando" aria-label="Carregando"></div>
-
-<!-- LOGIN -->
-<section id="tela-login" class="entrada-tela hidden">
-    <img src="img/simbolo.webp" alt="" class="logo">
-    <h1 class="marca">Cabeção <span>Arenas</span></h1>
-    <p class="slogan">Área de quem gerencia a arena: agenda, reservas, mensalistas e caixa.<br>Entre com o e-mail e a senha que a administração enviou.</p>
-    <form id="form-login" class="card card-login" novalidate>
-        <div class="card-login-topo"><h2>Bem-vindo <b>de volta</b></h2><p>Entre com o acesso que a administração enviou.</p></div>
-        <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" placeholder="seu@email.com" autocomplete="username" inputmode="email" autocapitalize="none"></div>
-        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" placeholder="Sua senha" autocomplete="current-password"></div>
-        <div class="cl-linha"><span></span><button type="button" class="link-btn" id="lg-esqueci">Esqueci minha senha</button></div>
-        <div id="lg-erro" class="erro hidden" role="alert"></div>
-        <button type="submit" class="btn btn-verde cl-entrar" id="lg-ok">Entrar</button>
-        <p class="cl-rodape">Ainda não tem acesso? Peça pelo WhatsApp na <a href="index.html">vitrine de arenas</a>.</p>
-    </form>
-    <p class="rodape-legal"><a href="index.html">Vitrine de arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+<!-- ENTRAR (só quem a administração criou) -->
+<section id="tela-login" class="entrada hidden">
+    <div class="ent-palco" aria-hidden="true"></div>
+    <header class="ent-topo">
+        <a href="index.html"><img src="img/simbolo.webp" alt="Cabeção Arenas" width="92" height="98"></a>
+        <h1>Cabeção <span>Arenas</span></h1>
+        <p>Área de quem gerencia a arena.</p>
+    </header>
+    <div class="ent-card">
+        <form id="form-login" novalidate>
+            <p class="ent-sub">Entre com o acesso que a administração enviou.</p>
+            <label class="ent-campo"><span class="so-leitor">E-mail</span><svg class="i"><use href="#i-mail"/></svg><input type="email" id="lg-email" placeholder="Seu e-mail" autocomplete="username" inputmode="email" autocapitalize="none"></label>
+            <label class="ent-campo"><span class="so-leitor">Senha</span><svg class="i"><use href="#i-lock"/></svg><input type="password" id="lg-senha" placeholder="Sua senha" autocomplete="current-password"></label>
+            <button type="button" class="btn-texto" id="lg-esqueci">Esqueci minha senha</button>
+            <div id="lg-erro" class="aviso-faixa perigo hidden" role="alert"></div>
+            <button type="submit" class="btn btn-primary" id="lg-ok">Entrar</button>
+        </form>
+        <p class="ent-rodape">Ainda não tem acesso? <a href="apresentacao.html">Cadastre sua arena</a><br><a href="index.html">Ver as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+    </div>
 </section>
 
-<!-- PRIMEIRA VEZ: CADASTRAR A ARENA -->
-<section id="tela-criar" class="entrada-tela hidden">
-    <img src="img/simbolo.webp" alt="" class="logo">
-    <h1 class="marca">Sem <span>arena</span></h1>
-    <p class="slogan">Esta conta ainda não está ligada a nenhuma arena.<br>Fale com a administração do Cabeção Arenas.</p>
-    <div class="card"><div class="btns" style="margin-top:0;"><button type="button" class="btn btn-cinza" id="cr-sair">Sair da conta</button></div></div>
+<!-- CONTA SEM ARENA -->
+<section id="tela-criar" class="espera gramado hidden">
+    <img src="img/simbolo.webp" alt="" width="92" height="98">
+    <h1>Esta conta não tem arena</h1>
+    <p>Fale com a administração do Cabeção Arenas para ligar a sua arena a este e-mail.</p>
+    <button type="button" class="btn btn-cal" id="cr-sair">Sair da conta</button>
 </section>
 
 <!-- PAINEL -->
-<div id="app" class="layout hidden">
-    <aside class="lateral" aria-label="Menu da arena">
-        <div class="lateral-topo">
-            <img id="lat-logo" class="topo-logo" src="img/icone-192.png" alt="">
-            <div class="topo-txt"><h1 id="lat-nome">Arena</h1><p>Cabeção Arenas</p></div>
+<div id="app" class="painel hidden">
+    <nav class="menu" aria-label="Menu da arena">
+        <div class="menu-marca"><img id="lat-logo" src="img/simbolo.webp" alt=""><span id="lat-nome">Arena</span></div>
+        <div class="menu-itens">
+            <button type="button" data-aba="agenda" class="on"><svg class="i"><use href="#i-calendar"/></svg><span>Agenda</span></button>
+            <button type="button" data-aba="pedidos"><svg class="i"><use href="#i-inbox"/></svg><span>Pedidos</span><b class="menu-n hidden" id="badge-pedidos">0</b></button>
+            <button type="button" data-aba="mensalistas"><svg class="i"><use href="#i-repeat"/></svg><span>Mensalistas</span></button>
+            <button type="button" data-aba="caixa"><svg class="i"><use href="#i-wallet"/></svg><span>Caixa</span></button>
+            <button type="button" data-aba="arena"><svg class="i"><use href="#i-pitch"/></svg><span>Arena</span></button>
         </div>
-        <nav class="lateral-nav">
-            <button type="button" data-aba="agenda" class="on"><svg class="i"><use href="#i-cal"/></svg>Agenda</button>
-            <button type="button" data-aba="pedidos"><svg class="i"><use href="#i-inbox"/></svg>Pedidos<span class="badge-lat hidden" id="badge-lat">0</span></button>
-            <button type="button" data-aba="mensalistas"><svg class="i"><use href="#i-repeat"/></svg>Mensalistas</button>
-            <button type="button" data-aba="caixa"><svg class="i"><use href="#i-wallet"/></svg>Caixa</button>
-            <button type="button" data-aba="arena"><svg class="i"><use href="#i-campo"/></svg>Arena e quadras</button>
-        </nav>
-        <div class="lateral-pe">
-            <button type="button" class="btn btn-cinza" id="lat-link"><svg class="i"><use href="#i-share"/></svg>Link de reservas</button>
-            <a class="lateral-loja" href="index.html" target="_blank" rel="noopener"><svg class="i i-sm"><use href="#i-loja"/></svg>Ver a vitrine de arenas</a>
-        </div>
-    </aside>
-    <div class="principal">
-        <header class="topo">
-            <img id="topo-logo" class="topo-logo so-celular" src="img/icone-192.png" alt="">
-            <div class="topo-txt"><h1 id="topo-nome">Arena</h1><p id="topo-sub">Cabeção Arenas</p></div>
-            <button type="button" class="icon-btn" id="btn-link" aria-label="Compartilhar o link de reservas"><svg class="i"><use href="#i-share"/></svg></button>
-        </header>
-        <div class="tela aviso-wrap"><div id="aviso-aprov" class="aviso-aprov hidden" role="status">
-            <svg class="i"><use href="#i-lock"/></svg>
-            <div><b>Sua arena está esperando aprovação</b><p>Você já pode usar a agenda, os mensalistas e o caixa. Assim que o Cabeção Arenas aprovar, ela aparece na vitrine e começa a receber pedidos pelo link.</p></div>
-        </div></div>
-        <main class="tela" id="conteudo"></main>
-    </div>
-    <nav class="nav" aria-label="Menu">
-        <div class="nav-in">
-            <button type="button" data-aba="agenda" class="on"><svg class="i"><use href="#i-cal"/></svg>Agenda</button>
-            <button type="button" data-aba="pedidos"><svg class="i"><use href="#i-inbox"/></svg>Pedidos<span class="badge hidden" id="badge-pedidos">0</span></button>
-            <button type="button" data-aba="mensalistas"><svg class="i"><use href="#i-repeat"/></svg>Mensalistas</button>
-            <button type="button" data-aba="caixa"><svg class="i"><use href="#i-wallet"/></svg>Caixa</button>
-            <button type="button" data-aba="arena"><svg class="i"><use href="#i-campo"/></svg>Arena</button>
+        <div class="menu-pe">
+            <button type="button" id="lat-link"><svg class="i"><use href="#i-share"/></svg><span>Divulgar o link</span></button>
+            <a href="index.html" target="_blank" rel="noopener"><svg class="i"><use href="#i-loja"/></svg><span>Ver a vitrine</span></a>
         </div>
     </nav>
+    <div class="principal">
+        <header class="topo gramado liso">
+            <img id="topo-logo" src="img/simbolo.webp" alt="">
+            <div class="topo-txt"><h1 id="topo-nome">Agenda</h1><p id="topo-sub"></p></div>
+            <button type="button" class="icon-btn" id="btn-link" aria-label="Divulgar o link de reservas"><svg class="i"><use href="#i-share"/></svg></button>
+        </header>
+        <div id="aviso-aprov" class="aviso-faixa ouro hidden" role="status"><b>Sua arena está esperando aprovação.</b> Você já pode usar a agenda, os mensalistas e o caixa. Quando for aprovada, ela aparece na vitrine e recebe pedidos pelo link.</div>
+        <main id="conteudo"></main>
+    </div>
 </div>
 
-<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-fundo" data-fechar></div><div class="sheet-painel" id="sheet-painel"></div></div>
-<div id="toast" class="toast hidden" role="status"></div>
-
-<script src="../js/logica.js?v=a231642e99"></script>
-<script src="js/agenda.js?v=a231642e99"></script>
-<script type="module" src="js/fb.js?v=a231642e99"></script>
-<link rel="modulepreload" href="../js/vendor/three.module.min.js">
-<script type="module" src="js/efeitos.js?v=a231642e99"></script>
-<script src="js/senha.js?v=a231642e99"></script>
-<script src="js/painel-arena.js?v=a231642e99"></script>
+<script src="../js/logica.js?v=35609555ff"></script>
+<script src="../js/ui.js?v=35609555ff"></script>
+<script src="js/base.js?v=35609555ff"></script>
+<script src="js/agenda.js?v=35609555ff"></script>
+<script type="module" src="js/fb.js?v=35609555ff"></script>
+<script type="module" src="js/efeitos.js?v=35609555ff"></script>
+<script src="js/senha.js?v=35609555ff"></script>
+<script src="js/painel-config.js?v=35609555ff"></script>
+<script src="js/painel-arena.js?v=35609555ff"></script>
 </body>
 </html>

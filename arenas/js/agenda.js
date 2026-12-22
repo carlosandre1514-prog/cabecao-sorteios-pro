@@ -267,12 +267,28 @@
             `Data: ${dataBR(p.data, true)} às ${p.hora}\nQuadra: ${nomeQuadra(arena, p.quadra)}\nNome: ${p.nome}` +
             (p.valor ? `\nValor: ${reais(p.valor)}` : '') + `\nPode confirmar?`;
     }
+    // Pagamento: sempre direto entre a arena e o cliente (o Cabeção não cobra, não recebe e não guarda dinheiro).
+    // pagamento.nahora = paga na arena; pagamento.antes = a arena manda a chave Pix DELA no WhatsApp ao confirmar.
+    function comoPaga(arena) {
+        const p = (arena && arena.pagamento) || {};
+        if (p.antes && p.nahora) return 'Você paga na hora ou pelo Pix que a arena manda no WhatsApp.';
+        if (p.antes) return 'A arena confirma e manda o Pix dela pelo WhatsApp.';
+        if (p.nahora) return 'Você paga na hora, direto na arena.';
+        return 'O pagamento é combinado direto com a arena.';
+    }
+    function textoPagamento(arena) {
+        const p = arena.pagamento || {}, x = arena.pix || {}, chave = x.chave ? `${x.chave}${x.nome ? ' (' + x.nome + ')' : ''}` : '';
+        if (p.antes && !p.nahora && chave) return `\nPara garantir o horário, mande o Pix para a arena: ${chave}\nDepois envie o comprovante por aqui.`;
+        if (p.nahora && !p.antes) return '\nPagamento: na hora, direto na arena.';
+        if (p.nahora && chave) return `\nPagamento: na hora ou por Pix: ${chave}`;
+        return chave ? `\nPix: ${chave}` : '';
+    }
     // a arena confirma para o cliente
     function textoConfirmacao(arena, r, data) {
         let t = `Olá, ${String(r.nome || '').split(' ')[0]}! Sua reserva no ${arena.nome} está *confirmada*.\n` +
             `Data: ${dataBR(data, true)} às ${r.hora}\nQuadra: ${nomeQuadra(arena, r.quadra)}`;
         if (r.valor) t += `\nValor: ${reais(r.valor)}${r.status === 'paga' ? ' (pago, obrigado!)' : ''}`;
-        if (r.status !== 'paga' && arena.pix && arena.pix.chave) t += `\nPix: ${arena.pix.chave}${arena.pix.nome ? ' (' + arena.pix.nome + ')' : ''}`;
+        if (r.status !== 'paga') t += textoPagamento(arena);
         if (arena.endereco) t += `\nLocal: ${arena.endereco}`;
         return t + '\nBom jogo!';
     }
@@ -334,13 +350,25 @@
         return { livres, total };
     }
 
+    // horas livres de um dia, juntando todas as quadras: [{ hora, quadra, preco }] (uma por hora, a mais barata)
+    function horasLivres({ arena, data, ocupacao, fixasPub, agora }) {
+        const porHora = new Map();
+        livresPublico({ arena, data, ocupacao, fixasPub, agora }).forEach(q => q.slots.forEach(s => {
+            if (!s.livre || s.passou) return;
+            const antes = porHora.get(s.hora);
+            if (!antes || s.preco < antes.preco) porHora.set(s.hora, { hora: s.hora, quadra: q.quadraId, preco: s.preco });
+        }));
+        const func = ((arena || {}).funcionamento || {})[diaSemana(data)];
+        return [...porHora.values()].sort((a, b) => minutoNoDia(a.hora, func) - minutoNoDia(b.hora, func));
+    }
+
     function idNovo() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
     return {
         DIAS, DIAS_LONGOS, STATUS, minutos, hhmm, diaSemana, somarDias, agoraLocal, dataBR,
         FUNCIONAMENTO_PADRAO, horariosDoDia, minutoNoDia, chaveSlot, precoHorario, fixaValeNoDia, quadrasAtivas,
         FREQS, ORDINAIS, descreverFixa, vezesPorMes, proximasDatas, fixasConflitam, semanaDoMes, ehUltimaDoMes,
-        montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido,
-        formatarFone, resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
+        montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido, comoPaga,
+        formatarFone, resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, horasLivres, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
     };
 });

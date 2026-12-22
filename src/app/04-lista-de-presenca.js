@@ -77,6 +77,7 @@
         if (mudou) { salvarJogadores(); renderizarPresenca(); }
     }
     function renderizarCardPresenca() {
+        atualizarInicio();
         const off = document.getElementById('presenca-off');
         const on = document.getElementById('presenca-on');
         if (!off || !on) return;
@@ -114,7 +115,7 @@
         if (conv) {
             const linhaPessoa = (c, i, suplente) => `<div class="pessoa-lista ${c.atrasado ? 'atrasado' : ''}">
                 <span class="pos">${i + 1}</span>
-                <span class="nome">${c.goleiro && window.UI ? UI.icone('glove', 'i-sm') + ' ' : ''}${escapeHtml(c.nome)}${c.convidado ? ' <small class="tag-conv">convidado</small>' : ''}${c.promovido && !suplente ? ' <small class="tag-conv">colocado por você</small>' : ''}</span>
+                <span class="nome">${c.goleiro && window.UI ? UI.icone('glove', 'i-sm') + ' ' : ''}${escapeHtml(c.nome)}${c.convidado ? ' <small class="tag-conv">novo</small>' : ''}${c.promovido && !suplente ? ' <small class="tag-conv">colocado por você</small>' : ''}</span>
                 ${suplente ? `<button type="button" class="btn-pag subir" data-subir="${escapeHtml(c.id)}">Subir</button>` : `<button type="button" class="btn-pag ${c.pago ? 'pago' : c.aConfirmar ? 'aconfirmar' : ''}" data-pago="${escapeHtml(c.id)}">${c.pago ? 'Pago' : c.aConfirmar ? 'Confirmar' : c.atrasado ? 'Não pagou' : 'A pagar'}</button>`}
                 <button type="button" class="btn-tirar" data-tirar="${escapeHtml(c.id)}" aria-label="Tirar da lista">${window.UI ? UI.icone('x', 'i-sm') : '✕'}</button>
             </div>`;
@@ -125,7 +126,7 @@
                 </details>
                 ${r.espera.length ? `<details class="presenca-gestao" open><summary>Suplentes <span>${r.espera.length}</span></summary><p class="dica">Quando alguém sai, você escolhe quem entra. Ou toque em Subir para colocar na lista.</p>
                     ${r.espera.map((c, i) => linhaPessoa(c, i, true)).join('')}</details>` : ''}
-                ${pedidos.length ? `<div class="presenca-pedidos"><p class="rotulo">Convidados (fora do elenco)</p>
+                ${pedidos.length ? `<div class="presenca-pedidos"><p class="rotulo">Novos no racha</p><p class="dica">Ponha no elenco para entrarem no sorteio.</p>
                     ${pedidos.map(c => `<div class="item-jogador"><span>${c.goleiro && window.UI ? UI.icone('glove', 'i-sm') + ' ' : ''}${escapeHtml(c.nome)}</span><button type="button" class="btn btn-secondary btn-mini" data-add-conv="${escapeHtml(c.id)}">Pôr no elenco</button></div>`).join('')}</div>` : ''}`;
         }
         const bf = document.getElementById('btn-presenca-fechar');
@@ -154,14 +155,14 @@
             return;
         }
         if (!editar && !jogadores.length) {
-            mostrarAlerta('Cadastre os jogadores do racha primeiro (aba Jogadores). Quem não estiver no elenco pode entrar pelo link como convidado.', '📲 LISTA DE PRESENÇA');
+            mostrarAlerta('Cadastre os jogadores do racha primeiro (aba Elenco). Quem não estiver no elenco pode entrar pelo link como convidado.', '📲 LISTA DE PRESENÇA');
             return;
         }
         const d = editar ? (presencaDados || {}) : {};
         const times0 = d.times || parseInt(document.getElementById('qtd-times')?.value, 10) || 4;
         const pix0 = (d.pix && d.pix.chave) ? d.pix : (pixPadrao || {});   // última chave usada neste racha
         const linha0 = d.porTime || parseInt(document.getElementById('qtd-por-time')?.value, 10) || 4;
-        const m = abrirModalHtml(`<h2>${editar ? '⚙️ Ajustar lista' : '📲 Nova lista de presença'}</h2>
+        const m = abrirModalHtml(`<h2>${editar ? 'Ajustar lista' : 'Nova lista de presença'}</h2>
             <div class="form-group-row"><label for="pr-times">Quantidade de times</label><input type="number" id="pr-times" min="2" max="8" value="${times0}"></div>
             <div class="form-group-row"><label for="pr-linha">Jogadores de linha por time</label><input type="number" id="pr-linha" min="1" max="12" value="${linha0}"></div>
             <p class="subtext" id="pr-conta" style="margin:2px 0 10px;"></p>
@@ -372,7 +373,7 @@
             await f.set(refPresenca('respostas/' + idConv), null);
         } catch (e) { console.error('Lista de presença:', e); }
         if (window.Metricas) Metricas.evento('presenca_convidado_add');
-        toast(`${resp.nome} entrou no elenco com 3 estrelas. Ajuste na aba Jogadores.`);
+        toast(`${resp.nome} entrou no elenco com 3 estrelas. Ajuste na aba Elenco.`);
     }
     function configurarPresenca() {
         const $ = id => document.getElementById(id);
@@ -536,7 +537,7 @@
                 timeEmCampoB = c.timeEmCampoB ? Logica.normalizarTime(c.timeEmCampoB) : null;
                 filaTimes = comoLista(c.filaTimes).map(Logica.normalizarTime);
                 partidasRachaHistorico = comoLista(c.partidasRachaHistorico).map(normPartida);
-                placarRacha = { a: Number(c.placarRacha && c.placarRacha.a) || 0, b: Number(c.placarRacha && c.placarRacha.b) || 0 };
+                placarRacha = { a: Number(c.placarRacha && c.placarRacha.a) || 0, b: Number(c.placarRacha && c.placarRacha.b) || 0, autores: comoLista(c.placarRacha && c.placarRacha.autores) };
             }
 
             aoVivoCodigo = (base.aoVivo && base.aoVivo.codigo) || null;
@@ -558,5 +559,6 @@
             renderizarElenco();
             renderizarHistorico();
             if (timesSorteados.length > 0) renderizarCampeonato();
+            atualizarInicio();
     }
 

@@ -5,7 +5,7 @@
 // =====================================================================
 
 // >>> Mude este número a cada novo APK que você lançar <<<
-const VERSAO_ATUAL_APP = "1.1.1";
+const VERSAO_ATUAL_APP = "2.0.0";
 
 const CHAVE_BLOQUEIO_CACHE = 'cabecao_bloqueio_remoto';
 
@@ -48,21 +48,22 @@ function bloquearTelaApp(titulo, mensagem, link) {
     const seguro = /^https?:\/\//i.test(String(link || ''));
     const wrap = document.createElement('div');
     wrap.id = 'tela-bloqueio-remoto';
-    wrap.style.cssText = 'position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#0a0a0a; color:#fff; text-align:center; padding:20px; font-family:sans-serif; gap:14px;';
+    wrap.className = 'tela-bloqueio gramado';
+    wrap.setAttribute('role', 'alertdialog');
+    const logo = document.createElement('img');
+    logo.src = 'img/marca.svg'; logo.alt = '';
     const h = document.createElement('h2');
-    h.style.cssText = 'color:#FF1744; margin:0;';
     h.textContent = titulo;
     const p = document.createElement('p');
-    p.style.cssText = 'color:#D0D8D0; font-size:0.95rem; max-width:320px; line-height:1.5; margin:0;';
     p.textContent = mensagem;
-    wrap.append(h, p);
+    wrap.append(logo, h, p);
     if (seguro) {
         const a = document.createElement('a');
         a.href = link;
         a.target = '_blank';
         a.rel = 'noopener';
+        a.className = 'btn btn-ouro';
         a.textContent = 'Baixar a nova versão';
-        a.style.cssText = 'background:linear-gradient(135deg,#7fe04a,#14b551); color:#000; font-weight:800; padding:12px 22px; border-radius:8px; text-decoration:none; text-transform:uppercase;';
         wrap.appendChild(a);
     }
     document.body.appendChild(wrap);

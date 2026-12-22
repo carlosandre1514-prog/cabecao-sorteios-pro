@@ -202,6 +202,28 @@ t('mensagens de WhatsApp: confirmação com Pix, pedido do cliente e link', () =
     assert.strictEqual(A.reais(1234.5), 'R$ 1.234,50');
 });
 
+t('pagamento é sempre direto com a arena: na hora, Pix antes ou os dois', () => {
+    const r = { quadra: 'q1', hora: '19:00', nome: 'Ana', valor: 140, status: 'confirmada' };
+    const com = (pagamento, pix = arena.pix) => A.textoConfirmacao({ ...arena, pagamento, pix }, r, '2026-12-18');
+    assert.ok(com({ nahora: true }).includes('na hora, direto na arena') && !com({ nahora: true }).includes('88999990000'), 'na hora: não manda a chave');
+    assert.ok(/mande o Pix para a arena: 88999990000 \(Zé\)/.test(com({ antes: true })) && com({ antes: true }).includes('comprovante'));
+    assert.ok(com({ antes: true, nahora: true }).includes('na hora ou por Pix: 88999990000'));
+    assert.ok(!com({ antes: true }, null).includes('Pix'), 'sem chave cadastrada: não promete Pix');
+    assert.ok(A.comoPaga({ pagamento: { nahora: true } }).includes('na hora'));
+    assert.ok(A.comoPaga({}).includes('direto com a arena'));
+});
+
+t('horas livres da vitrine: junta as quadras, fica com a mais barata e tira o que passou', () => {
+    const base = { arena, fixasPub: {}, agora: AGORA };
+    const hoje = A.horasLivres({ ...base, data: '2026-12-17', ocupacao: {} });
+    assert.ok(hoje.length && hoje.every((h) => h.hora > '15:30'), 'só o que ainda vem');
+    const as19 = hoje.find((h) => h.hora === '19:00');
+    assert.deepStrictEqual(as19, { hora: '19:00', quadra: 'q2', preco: 80 }, 'quadra 2 é mais barata');
+    const oc = { [A.chaveSlot('q2', '19:00')]: 1 };
+    assert.strictEqual(A.horasLivres({ ...base, data: '2026-12-17', ocupacao: oc }).find((h) => h.hora === '19:00').quadra, 'q1', 'ocupou a 2: oferece a 1');
+    assert.deepStrictEqual(A.horasLivres({ ...base, data: '2026-12-20', ocupacao: {} }), [], 'domingo fechado');
+});
+
 t('horário fixo que se repete: semanal, quinzenal, 1ª/última do mês e dia do mês', () => {
     // dezembro/2026: sextas 4, 11, 18, 25; janeiro/2027: sextas 1, 8, 15, 22, 29
     const quinze = { quadra: 'q1', dia: 5, hora: '20:00', freq: 'quinzenal', inicio: '2026-12-04' };

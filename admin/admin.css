@@ -1,49 +1,40 @@
-/* Administração: poucas regras além do visual do Cabeção Arenas */
-.adm-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 4px; }
-@media (min-width: 900px) { .adm-grade { grid-template-columns: repeat(4, 1fr); } }
-.adm-num { padding: 14px; border-radius: 16px; border: 1px solid var(--giz); }
-.adm-num small { display: block; color: var(--texto-3); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.adm-num b { display: block; margin-top: 4px; font-size: 1.7rem; letter-spacing: -.03em; }
-.adm-num b.ouro { color: var(--ouro); }
-.adm-item { padding: 14px; margin-bottom: 10px; }
-.adm-item h3 { margin: 0; font-size: 1.02rem; letter-spacing: -.02em; }
-.adm-item p { margin: 3px 0 0; color: var(--texto-2); font-size: .88rem; word-break: break-word; }
-.adm-item .dica { margin-top: 6px; }
-.adm-item .btns { margin-top: 12px; }
-.adm-item.pend { border-left: 3px solid var(--ouro); }
-.adm-item.feito { opacity: .6; }
-.adm-pre { white-space: pre-wrap; font-size: .9rem; color: var(--texto); background: rgba(255,255,255,.04); border-radius: 10px; padding: 10px; margin-top: 8px; }
-.adm-sel { display: inline-flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; font-weight: 650; }
-.adm-sel input { width: 22px; height: 22px; accent-color: #17b857; }
-.adm-linha { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.adm-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: rgba(255,255,255,.08); color: var(--texto-2); }
-.adm-tag.ok { background: rgba(23,184,87,.18); color: #6ee59a; }
-.adm-tag.esp { background: rgba(250,190,20,.18); color: var(--ouro); }
-.adm-grade .adm-num { margin: 0; }
-#conteudo { padding-top: 14px; }
+/* admin.css — o que só a Administração tem (a estrutura vem de arenas/painel.css) */
+.adm-login { --foto: var(--foto-entrada); --foto-lugar: 50% 60%; --veu: var(--veu-leve); min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; }
+.adm-login .ent-card { display: grid; gap: 10px; max-width: 400px; padding: 28px 24px 24px; border-radius: var(--r-4); box-shadow: var(--sombra-3); }
+.adm-login img { margin: 0 auto; } .adm-login h1 { margin-bottom: 10px; text-align: center; font-size: 26px; font-weight: 820; font-stretch: 110%; }
+.adm-chips { margin: 0 calc(var(--lado) * -1) 14px; }
+.adm-res { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .adm-res > * { margin: 0 !important; } .adm-res h2 { font-size: 18px; } .adm-fazer h2 { margin: 0 2px 10px; }
+.adm-graf .adm-chips { margin: 12px -18px 14px; padding-inline: 18px; }
+.adm-lido { font-size: 15px; color: var(--tinta-2); min-height: 34px; } .adm-lido b { font-size: 26px; font-weight: 800; font-stretch: 84%; color: var(--tinta); }
+.adm-graf .barras { position: relative; margin-top: 0; padding-left: 34px; background: linear-gradient(var(--linha) 1px, transparent 1px) 0 0 / 100% 50%; } .adm-graf .barras span { background: var(--marca); min-height: 2px; }
+.adm-eixo { position: relative; z-index: 1; height: 0; font-size: 12px; color: var(--tinta-3); font-variant-numeric: tabular-nums; } .adm-eixo span { position: absolute; left: 0; top: 2px; } .adm-eixo span:last-child { top: 72px; }
+.adm-graf .barras-eixo { padding-left: 34px; }
+.adm-equiv { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--linha); } .adm-equiv b { color: var(--tinta); }
+.adm-todos summary { display: flex; align-items: center; justify-content: space-between; min-height: 30px; cursor: pointer; list-style: none; } .adm-todos summary::-webkit-details-marker { display: none; } .adm-todos summary .i { rotate: 90deg; transition: rotate .2s; color: var(--tinta-3); } .adm-todos[open] summary .i { rotate: -90deg; }
+.adm-tab { overflow-x: auto; margin-top: 10px; } .adm-tab table { width: 100%; border-collapse: collapse; font-size: 15px; } .adm-tab th { font-size: 13px; font-weight: 650; color: var(--tinta-2); text-align: right; padding: 6px 0 6px 12px; white-space: nowrap; } .adm-tab td { padding: 10px 0 10px 12px; border-top: 1px solid var(--linha); text-align: right; font-variant-numeric: tabular-nums; } .adm-tab :is(td, th):first-child { padding-left: 0; text-align: left; }
+.adm-dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; } .adm-dl dt { font-size: 13px; line-height: 1.3; color: var(--tinta-2); } .adm-dl dd { margin: 0; font-size: 24px; font-weight: 800; font-stretch: 84%; } .adm-dl div { display: flex; flex-direction: column; justify-content: space-between; }
+.adm-lib { margin: 0 0 16px; } .adm-id { font-size: 15px; user-select: all; }
+.adm-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
+.adm-barra { display: grid; } .adm-barra .btn { margin-bottom: 14px; } .adm-arenas img { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: var(--papel-2); } .adm-arenas .lista-item + .lista-item::before { left: 78px; } .adm-arenas .btn { position: relative; } .adm-arenas .li-sub { font-size: 14px; }
+.adm-end { margin: -6px 0 16px; }
+.adm-pre { margin: 14px 0 0; padding: 14px; border-radius: var(--r-2); background: var(--papel-2); font: inherit; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.adm-msg { white-space: pre-wrap; } .adm-de { margin-top: 8px; overflow-wrap: anywhere; } .adm-resp { display: flex; gap: 8px; margin-top: 14px; } .adm-resp .btn { flex: 1; padding-inline: 10px; }
+.adm-liga { margin: 14px 0; padding-block: 12px; } .adm-liga .liga { margin: 0; align-items: flex-start; }
+.adm-anuncios { display: grid; gap: 14px; margin-top: 16px; } .adm-anuncios .card { margin: 0; padding: 12px; }
+.adm-midia { border-radius: var(--r-2); overflow: hidden; background: var(--papel-3); } .adm-midia :is(img, video) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; } .adm-midia.banner img { aspect-ratio: 4; } .adm-anuncios .fora .adm-midia { opacity: .45; } .adm-dica { margin: 14px 2px; }
+.adm-an-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6px 4px; } .adm-an-pe > div { min-width: 0; display: grid; justify-items: start; gap: 4px; } .adm-an-pe small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta-2); }
+.adm-banner { aspect-ratio: 4; } .adm-an .vazio { padding-block: 34px; } .adm-an .card:has(.vazio) { margin-top: 14px; }
+.adm-prot { display: grid; gap: 10px; font-size: 15px; } .adm-prot li { display: flex; gap: 10px; } .adm-prot .i { color: var(--marca); }
+@media (min-width: 960px) {
+    .adm-chips { margin-inline: 0; padding-inline: 0; } .adm-graf .adm-chips { margin: 12px 0 14px; padding-inline: 0; flex-wrap: wrap; }
+    .adm-res { grid-template: auto auto auto / minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 18px; } .adm-graf { grid-column: 1; grid-row: 1 / span 2; } .adm-res > .card { padding: 22px; } .adm-graf .adm-chips { padding: 0; } .adm-todos { grid-column: 1 / -1; }
+    .adm-graf .barras { height: 220px; } .adm-eixo span:last-child { top: 112px; }
+    .adm-barra { display: flex; align-items: center; justify-content: space-between; } .adm-arenas { max-width: none; }
+    .adm-an { max-width: 860px; } .adm-anuncios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .adm-an .cf-cheio { width: auto; } .adm-an .seg { max-width: 460px; }
+    .adm-login .ent-card { padding: 36px 34px 30px; }
+}
 
-.logo[src$="simbolo.webp"] { width: 84px; height: auto; border-radius: 0; box-shadow: none; filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
-.adm-linha .senha-caixa { flex: 1; min-width: 0; }
-
-/* login da administração: minimalista */
-.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.adm-min { max-width: 340px; padding: 28px 22px 22px; }
-.adm-min .card-login-topo { margin-bottom: 20px; }
-.adm-sobre { display: block; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #17b857; font-weight: 650; }
-.adm-min h2 { margin: 6px 0 0; font-size: 30px !important; font-weight: 700; letter-spacing: -.03em; }
-.adm-min .campo { margin-top: 12px; }
-.adm-min .campo input { height: 50px; font-size: 15px; }
-.adm-entrar { margin-top: 18px !important; height: 54px !important; border-radius: 14px !important; font-size: 15px !important; letter-spacing: .06em; text-transform: uppercase; font-weight: 800 !important;
-    background: linear-gradient(100deg, #12a84a 0%, #2fd05a 55%, #9be33f 100%) !important; color: #03140a !important;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset, 0 12px 30px rgba(23,184,87,.45), 0 0 44px rgba(23,184,87,.25); transition: transform .15s, box-shadow .2s; }
-.adm-entrar:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,.3) inset, 0 16px 36px rgba(23,184,87,.55), 0 0 56px rgba(23,184,87,.35); }
-.adm-entrar:active { transform: scale(.98); }
-.adm-entrar::after { content: '\2192'; margin-left: 12px; display: inline-block; transition: transform .2s; }
-.adm-entrar:hover::after { transform: translateX(4px); }
-
-/* painel da administração: mais enxuto */
-.adm-num { padding: 11px 13px; border-radius: 14px; background: rgba(255,255,255,.03); }
-.adm-num small { font-size: .66rem; letter-spacing: .1em; }
-.adm-num b { font-size: 1.45rem; font-weight: 700; margin-top: 2px; }
-.topo-txt p { display: none; }
-.adm-item .btn-verde, .adm-item .btn.btn-verde { background: linear-gradient(100deg, #12a84a, #2fd05a); color: #03140a; box-shadow: 0 6px 18px rgba(23,184,87,.3); }
+/* CPF de quem vende: aparece em bolinhas até tocar em Mostrar */
+.escondido { -webkit-text-security: disc; }
+#g-ver { margin: 10px 0 4px; }
+.adm-em-pe { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .adm-em-pe .adm-midia video { aspect-ratio: 9 / 16; }

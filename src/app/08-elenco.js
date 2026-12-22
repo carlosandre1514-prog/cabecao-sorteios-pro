@@ -125,15 +125,17 @@
             return;
         }
 
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<button type="button" class="lista-item" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
-                ${avatarHtml(j.nome)}
-                <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span>
-                    <span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'}</span></span>
-                <span class="li-fim"><span class="nivel">${ic('star', 'i-cheio')}${nivel}</span>${ic('chevron', 'i-sm')}</span>
+        const linha = j => {
+            const n = Number(j.estrelas || 3.0);
+            return `<button type="button" class="jog" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
+                ${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}
+                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="estrelas" style="--n:${n}" aria-hidden="true"></span></span>
+                <span class="nivel" aria-label="${n.toFixed(1).replace('.', ',')} estrelas">${n.toFixed(1).replace('.', ',')}</span>
             </button>`;
-        }).join('') + '</div>';
+        };
+        // goleiros primeiro, depois a linha: é assim que se monta um time
+        const grupo = (titulo, lista) => (lista.length ? `<h3 class="grupo">${titulo} <span>${lista.length}</span></h3><div class="elenco">${lista.map(linha).join('')}</div>` : '');
+        container.innerHTML = '<p class="elenco-dica">Toque no jogador para mudar as estrelas dele.</p>' + grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
     }
     function limparFiltrosElenco() {
         buscaElenco = ''; posicaoElenco = 'todos';
@@ -188,7 +190,7 @@
             jogadores = jogadores.filter(x => x.id != id);
             salvarJogadores();
             renderizarElenco();
-            toast(`${j ? j.nome : 'Jogador'} excluído`);
+            toast(`${j ? j.nome : 'Jogador'} saiu do elenco`);
         }
         return confirmou;
     };

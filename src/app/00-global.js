@@ -20,17 +20,7 @@ let partidasRachaHistorico = [];
 let placarRacha = { a: 0, b: 0 }; // placar da partida em andamento (modo racha)
 let tipoDesempateRacha = null;
 
-// --- FUNÇÕES DE CONTROLE DO MENU LATERAL (DRAWER) ---
-function toggleDrawer() {
-    const drawer = document.getElementById('side-drawer');
-    const overlay = document.getElementById('drawer-overlay');
-    if (drawer && overlay) {
-        drawer.classList.toggle('open');
-        overlay.classList.toggle('hidden');
-    }
-}
-
-// Aviso rápido no topo (não trava a tela). tipo: 'ok' | 'erro'
+// Aviso rápido perto do menu (não trava a tela). tipo: 'ok' | 'erro'
 function toast(mensagem, tipo = 'ok') {
     const box = document.getElementById('toasts');
     if (!box) return;
@@ -44,7 +34,7 @@ function toast(mensagem, tipo = 'ok') {
 
 // versão dos Termos de uso e da Política de Privacidade: mudou o texto de forma importante?
 // troque aqui e todo mundo aceita de novo no próximo acesso
-const VERSAO_TERMOS = '2026-11-19';
+const VERSAO_TERMOS = '2026-12-22';
 window.VERSAO_TERMOS = VERSAO_TERMOS;
 
 function esconderSplash() {
@@ -71,8 +61,6 @@ async function fazerLogout() {
     try {
         if (window.firebaseAuth && window.firebaseFns) {
             await window.firebaseFns.signOut(window.firebaseAuth);
-            const d = document.getElementById('side-drawer');
-            if (d && d.classList.contains('open')) toggleDrawer();
         } else {
             console.warn("Módulo de autenticação do Firebase não encontrado.");
         }

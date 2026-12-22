@@ -203,29 +203,6 @@
         if (focar) campo.focus();
     }
 
-    // estádio 3D atrás do login: liga quando a tela aparece, desliga quando some (bateria)
-    function ligarEstadio() {
-        const tela = $('auth-screen'), fundo = $('auth-fundo');
-        if (!tela || !fundo) return;
-        let cena = null, ligando = false;
-        const conferir = async () => {
-            const visivel = !tela.classList.contains('hidden');
-            if (visivel && !cena && !ligando && window.Futebol3D) {
-                ligando = true;
-                try { cena = await window.Futebol3D.estadio(fundo); } catch (e) { cena = null; }
-                ligando = false;
-                // sem cena 3D (primeira abertura, economia de dados ou 2G): o CSS desenha
-                // o campo com linhas, para o cartão não ficar sobre um vazio preto
-                tela.classList.toggle('sem-3d', !cena);
-                if (cena) tela.classList.add('com-3d');
-                if (tela.classList.contains('hidden') && cena) { cena.parar(); cena = null; tela.classList.remove('com-3d'); }
-            } else if (!visivel && cena) { cena.parar(); cena = null; tela.classList.remove('com-3d'); }
-        };
-        if (typeof MutationObserver === 'function') new MutationObserver(conferir).observe(tela, { attributes: true, attributeFilter: ['class'] });
-        window.addEventListener('futebol3d-pronto', conferir);
-        conferir();
-    }
-
     function iniciar() {
         const form = $('auth-form');
         if (!form) return;
@@ -236,7 +213,6 @@
         $('auth-password')?.addEventListener('input', forcaSenha);
         ['auth-email', 'auth-password'].forEach(id => $(id)?.addEventListener('input', () => { const c = $(id).closest && $(id).closest('.campo-auth'); if (c) c.classList.remove('erro'); }));
         $('auth-email')?.addEventListener('blur', () => { const v = $('auth-email').value.trim(); if (v && !emailValido(v)) marcarErro('auth-email', false); });
-        ligarEstadio();
         // No APK (WebView) o Google não deixa entrar com a conta Google: esconde o botão e explica
         if (/CabecaoApp\//.test(navigator.userAgent || '')) {
             const g = $('btn-google-auth'), div = document.querySelector('.auth-divisor');

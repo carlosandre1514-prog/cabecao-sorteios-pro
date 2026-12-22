@@ -15,7 +15,7 @@
 
         if (jogadores.length === 0) {
             container.innerHTML = `<div class="vazio">${ic('users')}<h3>Cadastre o elenco primeiro</h3>
-                <p>O sorteio usa os jogadores do elenco e o nível de cada um.</p>
+                <p>O sorteio usa os jogadores do elenco e as estrelas de cada um.</p>
                 <button type="button" class="btn btn-primary" data-ir-elenco>Ir para o elenco</button></div>`;
             container.onclick = (e) => { if (e.target.closest('[data-ir-elenco]')) irParaAba('tab-jogadores'); };
             return;
@@ -33,13 +33,12 @@
             container.innerHTML = `<div class="vazio">${ic('search')}<h3>Ninguém aqui</h3><p>Nenhum jogador com esses filtros.</p></div>`;
             return;
         }
-        container.innerHTML = '<div class="lista">' + visiveis.map(j => {
-            const nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
-            return `<div class="item-presenca">
-                <input type="checkbox" class="chk-presenca" id="p-${escapeHtml(String(j.id))}" data-id="${escapeHtml(String(j.id))}" ${j.presente ? 'checked' : ''}>
-                <label for="p-${escapeHtml(String(j.id))}" class="lbl-presenca">${avatarHtml(j.nome)}
-                    <span class="li-txt"><span class="li-titulo">${escapeHtml(j.nome)}</span><span class="li-sub">${j.isGoleiro ? ic('glove', 'i-sm') + 'Goleiro' : 'Linha'} · <span class="nivel-txt">${ic('star', 'i-cheio')}${nivel}</span></span></span>
-                    <span class="switch" aria-hidden="true"></span></label>
+        // cada pessoa é uma "figurinha": toque para vestir (veio) ou tirar (não veio) a camisa
+        container.innerHTML = '<div class="figurinhas">' + visiveis.map(j => {
+            const id = escapeHtml(String(j.id)), nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
+            return `<div class="figurinha">
+                <input type="checkbox" class="chk-presenca" id="p-${id}" data-id="${id}" ${j.presente ? 'checked' : ''}>
+                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro ' : ''}${ic('star', 'i-cheio')}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
             </div>`;
         }).join('') + '</div>';
         container.onchange = (e) => {
@@ -101,54 +100,6 @@
     })();
 
 
-    // Anúncio em vídeo antes do sorteio (vídeos e liga/desliga vêm do painel de administração)
-    const AnuncioSorteio = (() => {
-        const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com';
-        let lista = null, carregando = null;
-        // Sem fetch (navegador antigo, WebView estranho ou ambiente de teste) o app não quebra:
-        // simplesmente fica sem anúncio. Antes, um ambiente sem fetch matava o script inteiro.
-        const carregar = () => carregando || (carregando = Promise.resolve().then(() => {
-            if (typeof fetch !== 'function') { lista = []; return; }
-            return Promise.all([
-                fetch(BANCO + '/anuncios_sorteio_ativo.json').then(r => r.json()),
-                fetch(BANCO + '/anuncios_sorteio.json').then(r => r.json())
-            ]).then(([ativo, v]) => {
-                lista = ativo === true && v ? Object.values(v).filter(x => x && /^https:\/\//.test(x.url || '')).sort((a, b) => (a.criado || 0) - (b.criado || 0)) : [];
-            }).catch(() => { lista = []; });
-        }));
-        carregar();   // já deixa pronto; assim o sorteio não espera a internet
-        const proximo = () => {
-            let i = 0;
-            try { i = parseInt(localStorage.getItem('cab_ad_i') || '0', 10) || 0; } catch (e) { /* ok */ }
-            const ad = lista[i % lista.length];
-            try { localStorage.setItem('cab_ad_i', String((i + 1) % lista.length)); } catch (e) { /* ok */ }
-            return ad;
-        };
-        const mostrar = () => new Promise((resolve) => {
-            if (!lista || !lista.length) return resolve();
-            const ad = proximo();
-            const box = document.createElement('div');
-            box.className = 'anuncio-sorteio';
-            box.setAttribute('role', 'dialog');
-            box.innerHTML = '<video playsinline autoplay></video><span class="as-tag">Anúncio</span><button type="button" class="as-pular hidden"></button>';
-            const v = box.querySelector('video'), b = box.querySelector('.as-pular');
-            let fim = false, seg = 5;
-            const fechar = () => { if (fim) return; fim = true; clearInterval(t); clearTimeout(tl); try { v.pause(); } catch (e) { /* ok */ } box.remove(); resolve(); };
-            const t = setInterval(() => {
-                seg--;
-                b.classList.remove('hidden');
-                if (seg > 0) { b.textContent = 'Pular em ' + seg; b.disabled = true; } else { b.textContent = 'Pular anúncio ▸'; b.disabled = false; clearInterval(t); }
-            }, 1000);
-            b.textContent = ''; b.onclick = fechar;
-            v.onended = fechar; v.onerror = fechar;
-            const tl = setTimeout(() => { if (!v.currentTime) fechar(); }, 8000);   // não carregou: segue sem anúncio
-            v.src = ad.url;
-            document.body.appendChild(box);
-            v.play().catch(() => { v.muted = true; v.play().catch(fechar); });
-        });
-        return { mostrar };
-    })();
-
     const btnSortear = document.getElementById('btn-sortear');
     if (btnSortear) {
         btnSortear.addEventListener('click', async () => {
@@ -166,8 +117,10 @@
             }
 
             btnSortear.disabled = true;
-            try { await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
+            let saida = '';
+            try { saida = await Anuncio.mostrar('sorteio'); } catch (e) { /* segue sem anúncio */ }
             btnSortear.disabled = false;
+            if (saida === 'pro') { Monetizacao.abrirModal('No Pro você sorteia na hora, sem anúncio.'); return; }
 
             contadorSorteios++;
             if (window.Metricas) Metricas.evento('sorteio', false, { times: qtdTimes, por_time: porTime, jogadores: presentes.length });
@@ -184,39 +137,41 @@
         });
     }
 
-    // Resultado do sorteio (painel): um card por time, nível médio e goleiro em destaque
-    const CORES_TIMES = ['#14b551', '#f6b90c', '#4f8fe0', '#ef6b6b', '#a66be0', '#e08a3c', '#3cc4c4', '#c9cfd3'];
+    // Resultado do sorteio (painel): cada time no seu campinho, com a cor do colete e o nível médio
+    // distribui n jogadores de linha em fileiras, da defesa para o ataque
+    const FILEIRAS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 1, 2], 6: [2, 2, 2], 7: [3, 2, 2], 8: [3, 3, 2], 9: [3, 3, 3], 10: [4, 3, 3] };
+    function fileirasDe(n) {
+        if (FILEIRAS[n]) return FILEIRAS[n];
+        const r = []; let falta = n; while (falta > 0) { r.push(Math.min(4, falta)); falta -= 4; } return r;
+    }
+    function campinho(t, cor) {
+        const gol = t.jogadores.filter(j => j.isGoleiro), linha = t.jogadores.filter(j => !j.isGoleiro);
+        const peca = (j, op) => `<li>${UI.camisa(UI.iniciais(j.nome), op)}<span>${escapeHtml(j.nome)}</span></li>`;
+        let i = 0;
+        const filas = fileirasDe(linha.length).map(n => linha.slice(i, i += n));
+        return `<div class="campinho gramado">${filas.reverse().map(f => `<ul>${f.map(j => peca(j, { cor })).join('')}</ul>`).join('')}
+            <ul class="cp-gol">${gol.length ? gol.map(j => peca(j, { goleiro: true })).join('') : '<li class="cp-sem">Sem goleiro fixo</li>'}</ul></div>`;
+    }
     function exibirTimesSorteados() {
         const container = document.getElementById('times-sorteados-container');
         if (!container) return;
         container.innerHTML = '';
-        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const fmt = v => (Number(v) || 0).toFixed(1).replace('.', ',');
         const medias = sorteioAtual.map(t => t.jogadores.length ? t.somaEstrelas / t.jogadores.length : 0);
         const dif = medias.length ? Math.max(...medias) - Math.min(...medias) : 0;
         const sub = document.getElementById('resultado-sub');
-        if (sub) sub.textContent = `${sorteioAtual.length} times · diferença de nível ${fmt(dif)}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
+        if (sub) sub.textContent = `${dif < 0.05 ? 'Times iguais nas estrelas' : `Só ${fmt(dif)} estrela de diferença`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
 
         sorteioAtual.forEach((t, i) => {
-            const card = document.createElement('div');
+            const cor = window.UI ? UI.CORES_TIMES[i % UI.CORES_TIMES.length] : { nome: '', cor: '', letra: '' };
+            const card = document.createElement('article');
             card.className = 'time-card';
-            if (card.style && card.style.setProperty) card.style.setProperty('--cor', CORES_TIMES[i % CORES_TIMES.length]);   // cor da camisa no cartão
-            const linhas = t.jogadores.map(j => `<li>
-                    <span class="tc-pos">${j.isGoleiro ? ic('glove', 'i-sm') : ''}</span>
-                    <span class="tc-nome">${escapeHtml(j.nome)}</span>
-                    <span class="tc-nivel">${fmt(j.estrelas || 3)}</span>
-                </li>`).join('');
-            card.innerHTML = `
-                <div class="tc-cab">
-                    <span class="tc-cor" style="background:${CORES_TIMES[i % CORES_TIMES.length]}"></span>
-                    <b>${escapeHtml(t.nome)}</b>
-                    <span class="nivel">${ic('star', 'i-cheio')}${fmt(medias[i])}</span>
-                </div>
-                <ul>${linhas}</ul>
-                ${t.temGoleiro ? '' : '<p class="tc-aviso">Sem goleiro fixo</p>'}`;
+            if (card.style && card.style.setProperty) card.style.setProperty('--ordem', i);
+            card.innerHTML = `<header>${window.UI ? UI.camisa('', { cor }) : ''}<div><b>${escapeHtml(t.nome)}</b><small>${cor.nome}</small></div>
+                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span class="estrelas" style="--n:${medias[i].toFixed(2)}" aria-hidden="true"></span></div></header>
+                ${window.UI ? campinho(t, cor) : `<ul>${t.jogadores.map(j => `<li>${escapeHtml(j.nome)}</li>`).join('')}</ul>`}`;
             container.appendChild(card);
         });
         const res = document.getElementById('resultado-sorteio');
         if (window.UI) UI.abrirSheet('resultado-sorteio'); else if (res) res.classList.remove('hidden');
     }
-

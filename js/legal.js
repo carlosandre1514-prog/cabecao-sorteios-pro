@@ -5,7 +5,7 @@
     // padrão (o que for salvo no painel de administração passa por cima)
     const PADRAO = { responsavel: 'Carlos André – Morada Nova/CE', email: 'contato.cabecao.sorteios@gmail.com', documento: '', endereco: '' };
     const campos = document.querySelectorAll('[data-legal]');
-    // CNPJ e endereço são opcionais enquanto o app é vendido como pessoa física: em branco, a linha some
+    // documento e endereço em branco: a linha some
     const pendente = (el) => {
         const op = el.closest('[data-legal-opcional]');
         if (op) { op.hidden = true; return; }
@@ -15,6 +15,9 @@
         .then((r) => (r.ok ? r.json() : null))
         .then((l) => {
             l = Object.assign({}, PADRAO, l || {});
+            // só CNPJ aparece aqui; CPF e endereço ficam na tela de compra do app, para quem está logado
+            if (String(l.documento || '').replace(/\D/g, '').length !== 14) l.documento = '';
+            document.querySelectorAll('[data-legal-compra]').forEach((el) => { el.hidden = l.na_compra !== true; });
             campos.forEach((el) => {
                 const v = String(l[el.dataset.legal] || '').trim();
                 if (!v) return pendente(el);

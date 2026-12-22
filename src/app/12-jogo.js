@@ -128,7 +128,7 @@
         listaClass.forEach(c => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${escapeHtml(c.nome)}</td>
+                <td><span class="td-time">${camisaTime(c)}${escapeHtml(c.nome)}</span></td>
                 <td class="pts">${c.p}</td>
                 <td>${c.j}</td>
                 <td>${c.v}</td>
@@ -141,28 +141,65 @@
         });
     }
 
-    // Placar "− 0 +": troca o <input> por botões de menos/mais. O input continua existindo
-    // (mesmo id) e dispara 'input' a cada toque, então o resto do código não muda.
-    function montarStepperPlacar(input, aoMudar) {
-        if (!input) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'stepper-placar';
-        const menos = document.createElement('button');
-        menos.type = 'button'; menos.className = 'step-btn'; menos.innerHTML = window.UI ? UI.icone('minus') : '−';
-        menos.setAttribute('aria-label', 'Tirar um gol');
-        const mais = document.createElement('button');
-        mais.type = 'button'; mais.className = 'step-btn step-mais'; mais.innerHTML = window.UI ? UI.icone('plus') : '+';
-        mais.setAttribute('aria-label', 'Adicionar um gol');
-        input.parentNode.insertBefore(wrap, input);
-        wrap.append(menos, input, mais);
-        input.readOnly = true; input.inputMode = 'none';
-        const mudar = d => {
-            input.value = Math.max(0, (parseInt(input.value) || 0) + d);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            if (aoMudar) aoMudar(parseInt(input.value) || 0);
+    // ---------- GOLS: um toque em "Gol", um toque em quem fez ----------
+    // Os autores ficam na própria partida ({ lado: 'a'|'b', nome }), aparecem embaixo do time no
+    // placar e somam na artilharia. Tirar um gol desfaz também o gol do último autor daquele lado.
+    function mudarArtilharia(nome, d) {
+        const chave = Logica.chaveSegura(nome), v = (artilharia[chave] || 0) + d;
+        if (v > 0) artilharia[chave] = v; else delete artilharia[chave];
+    }
+    // partida = { golsA, golsB, autores } (tabela) ou o placar do racha livre
+    function ligarGols(partida, times, inputs, aoMudar) {
+        partida.autores = comoLista(partida.autores);
+        const box = document.getElementById('painel-partida-atual');
+        const desenharAutores = () => ['a', 'b'].forEach(l => {
+            const el = document.getElementById('autores-' + l);
+            if (!el) return;
+            const conta = {};
+            partida.autores.filter(x => x.lado === l && x.nome).forEach(x => { conta[x.nome] = (conta[x.nome] || 0) + 1; });
+            el.textContent = Object.entries(conta).map(([n, q]) => n + (q > 1 ? ' ' + q : '')).join(', ');
+        });
+        const mudar = (lado, d, autor) => {
+            const el = inputs[lado], antes = parseInt(el.value, 10) || 0, novo = Math.max(0, antes + d);
+            if (novo === antes) return;
+            el.value = novo;
+            if (d > 0) { partida.autores.push({ lado, nome: autor || '' }); if (autor) mudarArtilharia(autor, 1); }
+            else {
+                const i = partida.autores.map(x => x.lado).lastIndexOf(lado);
+                if (i >= 0) { const [x] = partida.autores.splice(i, 1); if (x.nome) mudarArtilharia(x.nome, -1); }
+            }
+            el.classList.remove('bateu'); void el.offsetWidth; el.classList.add('bateu');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            desenharAutores();
+            aoMudar();
+            renderizarArtilharia();
         };
-        menos.addEventListener('click', () => mudar(-1));
-        mais.addEventListener('click', () => mudar(1));
+        box.querySelectorAll('[data-gol]').forEach(b => b.addEventListener('click', () => escolherArtilheiro(times()[b.dataset.gol], (nome) => { mudar(b.dataset.gol, 1, nome); toast(nome ? `Gol de ${nome}` : 'Gol!'); })));
+        box.querySelectorAll('[data-tirar-gol]').forEach(b => b.addEventListener('click', () => mudar(b.dataset.tirarGol, -1)));
+        desenharAutores();
+    }
+    function escolherArtilheiro(time, aoEscolher) {
+        const cor = corDoTime(time);
+        const m = abrirModalHtml(`<h2>Quem fez o gol?</h2>
+            <p class="dica-painel">${escapeHtml(time.nome)}</p>
+            <div class="figurinhas marcadores">${time.jogadores.map((j, i) => `<button type="button" class="figurinha" data-autor="${i}">${UI.camisa(UI.iniciais(j.nome), j.isGoleiro ? { goleiro: true } : { cor })}<b>${escapeHtml(j.nome)}</b></button>`).join('')}</div>
+            <button type="button" class="btn btn-secondary" data-autor="-1" style="width:100%;margin-top:14px">Gol contra ou não sei quem foi</button>`);
+        m.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-autor]');
+            if (!b) return;
+            const j = time.jogadores[Number(b.dataset.autor)];
+            m.remove();
+            aoEscolher(j ? j.nome : '');
+        });
+    }
+    // os dois times e os números grandes no meio; serve para os dois modos de disputa
+    function htmlPlacar(ta, tb, ga, gb, ids, trocar) {
+        const lado = (l, t) => `<div class="time-placar">${camisaTime(t, 'cm-' + l)}${trocar ? trocar(l) : `<p class="time-nome">${escapeHtml(t.nome)}</p>`}<p class="autores" id="autores-${l}"></p></div>`;
+        const botoes = (l, t) => `<div class="gol-botoes"><button type="button" class="gol-menos" data-tirar-gol="${l}" aria-label="Tirar um gol de ${escapeHtml(t.nome)}">${UI.icone('minus')}</button><button type="button" class="gol-mais" data-gol="${l}" aria-label="Gol de ${escapeHtml(t.nome)}">${UI.icone('ball')}Gol</button></div>`;
+        return `<div class="placar-box">${lado('a', ta)}
+                <div class="placar-num"><input type="number" id="${ids[0]}" value="${ga || 0}" min="0" readonly tabindex="-1" aria-label="Gols do time da esquerda"><span class="placar-x">×</span><input type="number" id="${ids[1]}" value="${gb || 0}" min="0" readonly tabindex="-1" aria-label="Gols do time da direita"></div>
+                ${lado('b', tb)}</div>
+            <div class="gol-linha">${botoes('a', ta)}${botoes('b', tb)}</div>`;
     }
 
     // --- MODO 1: TODOS CONTRA TODOS ---
@@ -202,32 +239,20 @@
             partidas = partidas.concat(novos);
             partidaAtualIndex = partidas.findIndex(x => !x.finalizada);
             salvarCampeonatoAtivo();
-            toast(`${novos[0].turno}º turno começou`);
+            toast(`Começou o ${novos[0].turno}º turno`);
             renderizarCampeonato();
             return;
         }
 
         const p = partidas[partidaAtualIndex];
 
-        const opcoesTimesA = timesSorteados.map(t => `<option value="${t.id}" ${t.id === p.timeA.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
-        const opcoesTimesB = timesSorteados.map(t => `<option value="${t.id}" ${t.id === p.timeB.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
+        const opcoes = (sel) => timesSorteados.map(t => `<option value="${t.id}" ${t.id === sel.id ? 'selected' : ''}>${escapeHtml(t.nome)}</option>`).join('');
 
         container.innerHTML = `
             <p class="partida-info">Rodada ${p.rodada}${p.turno > 1 ? ` · ${p.turno}º turno` : ''}</p>
-            <div class="placar-box">
-                <div class="time-placar">
-                    <select id="select-mudar-time-a" aria-label="Time da esquerda">${opcoesTimesA}</select>
-                    <input type="number" id="gols-a" value="${p.golsA || 0}" min="0" aria-label="Gols do time da esquerda">
-                </div>
-                <span class="placar-x">×</span>
-                <div class="time-placar">
-                    <select id="select-mudar-time-b" aria-label="Time da direita">${opcoesTimesB}</select>
-                    <input type="number" id="gols-b" value="${p.golsB || 0}" min="0" aria-label="Gols do time da direita">
-                </div>
-            </div>
-
+            ${htmlPlacar(p.timeA, p.timeB, p.golsA, p.golsB, ['gols-a', 'gols-b'], l => `<select id="select-mudar-time-${l}" aria-label="Time da ${l === 'a' ? 'esquerda' : 'direita'}">${opcoes(l === 'a' ? p.timeA : p.timeB)}</select>`)}
             <div id="box-penaltis" class="penaltis-box hidden">
-                <p class="rotulo">Empate · pênaltis</p>
+                <p>Empate: quem ganhou nos pênaltis?</p>
                 <div class="penaltis-linha">
                     <label id="lbl-pen-a" for="pen-a">${escapeHtml(p.timeA.nome)}</label>
                     <input type="number" id="pen-a" value="0" min="0" inputmode="numeric">
@@ -236,95 +261,32 @@
                     <label id="lbl-pen-b" for="pen-b">${escapeHtml(p.timeB.nome)}</label>
                 </div>
             </div>
-
-            <div class="gol-linha">
-                <select id="select-artilheiro" aria-label="Quem fez o gol"></select>
-                <button type="button" id="btn-add-gol" class="btn btn-secondary">${window.UI ? UI.icone('ball', 'i-sm') : ''}Gol</button>
-            </div>
-
-            <button type="button" id="btn-finalizar-partida" class="btn btn-primary">Encerrar partida</button>
+            <button type="button" id="btn-finalizar-partida" class="btn btn-cal">Encerrar partida</button>
         `;
 
-        const atualizarListaArtilheiros = () => {
-            const selectArt = document.getElementById('select-artilheiro');
-            if (!selectArt) return;
-            const todosJogadores = p.timeA.jogadores.concat(p.timeB.jogadores);
-            selectArt.innerHTML = todosJogadores.map(j => `<option value="${escapeHtml(j.nome)}">${escapeHtml(j.nome)}</option>`).join('');
-            
-            const lblPenA = document.getElementById('lbl-pen-a');
-            const lblPenB = document.getElementById('lbl-pen-b');
-            if (lblPenA) lblPenA.textContent = p.timeA.nome;
-            if (lblPenB) lblPenB.textContent = p.timeB.nome;
-        };
-
-        const selectA = document.getElementById('select-mudar-time-a');
-        const selectB = document.getElementById('select-mudar-time-b');
-
-        if (selectA) {
-            selectA.addEventListener('change', (e) => {
-                const idEscolhido = parseInt(e.target.value);
-                const timeEncontrado = timesSorteados.find(t => t.id === idEscolhido);
-                if (timeEncontrado) {
-                    p.timeA = timeEncontrado;
-                    atualizarListaArtilheiros();
-                    salvarCampeonatoAtivo();
-                }
-            });
-        }
-
-        if (selectB) {
-            selectB.addEventListener('change', (e) => {
-                const idEscolhido = parseInt(e.target.value);
-                const timeEncontrado = timesSorteados.find(t => t.id === idEscolhido);
-                if (timeEncontrado) {
-                    p.timeB = timeEncontrado;
-                    atualizarListaArtilheiros();
-                    salvarCampeonatoAtivo();
-                }
-            });
-        }
-
-        atualizarListaArtilheiros();
+        // trocar os times do confronto: redesenha com as camisas e os nomes certos
+        ['a', 'b'].forEach(l => document.getElementById('select-mudar-time-' + l)?.addEventListener('change', (e) => {
+            const novo = timesSorteados.find(t => t.id === parseInt(e.target.value, 10));
+            if (!novo) return;
+            if (l === 'a') p.timeA = novo; else p.timeB = novo;
+            salvarCampeonatoAtivo();
+            renderizarPartidaAtualTodosContraTodos();
+        }));
 
         const inputA = document.getElementById('gols-a');
         const inputB = document.getElementById('gols-b');
         const boxPenaltis = document.getElementById('box-penaltis');
-
-        const checarEmpate = () => {
-            if (parseInt(inputA.value) === parseInt(inputB.value)) {
-                boxPenaltis.classList.remove('hidden');
-            } else {
-                boxPenaltis.classList.add('hidden');
-            }
-        };
-
-        if (inputA && inputB) {
-            inputA.addEventListener('input', checarEmpate);
-            inputB.addEventListener('input', checarEmpate);
-            // cada gol contado já vai para o estado, é salvo e aparece no link ao vivo
-            const guardar = () => {
-                p.golsA = parseInt(inputA.value) || 0;
-                p.golsB = parseInt(inputB.value) || 0;
-                salvarCampeonatoAtivo();
-            };
-            montarStepperPlacar(inputA, guardar);
-            montarStepperPlacar(inputB, guardar);
-            if (p.golsA || p.golsB) checarEmpate();
-        }
-
-        const btnAddGol = document.getElementById('btn-add-gol');
-        if (btnAddGol) {
-            btnAddGol.addEventListener('click', () => {
-                const selectArtilheiro = document.getElementById('select-artilheiro');
-                if (!selectArtilheiro) return;
-                const nomeArtilheiro = selectArtilheiro.value;
-                const chave = Logica.chaveSegura(nomeArtilheiro);
-                artilharia[chave] = (artilharia[chave] || 0) + 1;
-                salvarCampeonatoAtivo();
-                renderizarArtilharia();
-                toast(`Gol de ${nomeArtilheiro}`);
-            });
-        }
+        const checarEmpate = () => boxPenaltis.classList.toggle('hidden', !(parseInt(inputA.value, 10) === parseInt(inputB.value, 10) && (parseInt(inputA.value, 10) > 0 || pediuEncerrar)));
+        let pediuEncerrar = false;   // 0 × 0 só pede pênaltis quando toca em encerrar
+        inputA.addEventListener('input', checarEmpate);
+        inputB.addEventListener('input', checarEmpate);
+        // cada gol já vai para o estado, é salvo e aparece no link ao vivo
+        ligarGols(p, () => ({ a: p.timeA, b: p.timeB }), { a: inputA, b: inputB }, () => {
+            p.golsA = parseInt(inputA.value, 10) || 0;
+            p.golsB = parseInt(inputB.value, 10) || 0;
+            salvarCampeonatoAtivo();
+        });
+        checarEmpate();
 
         const btnFinPartida = document.getElementById('btn-finalizar-partida');
         if (btnFinPartida) {
@@ -344,7 +306,8 @@
                     pA = elPenA ? (parseInt(elPenA.value) || 0) : 0;
                     pB = elPenB ? (parseInt(elPenB.value) || 0) : 0;
                     if (pA === pB) {
-                        toast('Empate: defina o vencedor nos pênaltis.', 'erro');
+                        pediuEncerrar = true; checarEmpate();
+                        toast('Empate: marque o placar dos pênaltis.', 'erro');
                         return;
                     }
                 }
@@ -375,86 +338,37 @@
             return;
         }
 
-        const filaHtml = filaTimes.length > 0
-            ? filaTimes.map(t => `<li>${escapeHtml(t.nome)}</li>`).join('')
-            : '<li class="fila-vazia">Ninguém esperando</li>';
-
         container.innerHTML = `
-            <div class="placar-box">
-                <div class="time-placar">
-                    <p class="time-nome">${escapeHtml(timeEmCampoA.nome)}</p>
-                    <input type="number" id="racha-gols-a" value="${placarRacha.a || 0}" min="0" aria-label="Gols de ${escapeHtml(timeEmCampoA.nome)}">
-                </div>
-                <span class="placar-x">×</span>
-                <div class="time-placar">
-                    <p class="time-nome">${escapeHtml(timeEmCampoB.nome)}</p>
-                    <input type="number" id="racha-gols-b" value="${placarRacha.b || 0}" min="0" aria-label="Gols de ${escapeHtml(timeEmCampoB.nome)}">
-                </div>
-            </div>
-
+            ${htmlPlacar(timeEmCampoA, timeEmCampoB, placarRacha.a, placarRacha.b, ['racha-gols-a', 'racha-gols-b'])}
             <div id="box-desempate-racha" class="penaltis-box hidden">
-                <p class="rotulo">Empate · quem continua em campo?</p>
+                <p>Empate: quem continua em campo?</p>
                 <div class="dois-botoes">
-                    <button type="button" id="btn-empate-sai-a" class="btn btn-secondary">${escapeHtml(timeEmCampoA.nome)}</button>
-                    <button type="button" id="btn-empate-sai-b" class="btn btn-secondary">${escapeHtml(timeEmCampoB.nome)}</button>
+                    <button type="button" id="btn-empate-sai-a" class="btn btn-cal">${escapeHtml(timeEmCampoA.nome)}</button>
+                    <button type="button" id="btn-empate-sai-b" class="btn btn-cal">${escapeHtml(timeEmCampoB.nome)}</button>
                 </div>
             </div>
-
-            <div class="gol-linha">
-                <select id="select-artilheiro-racha" aria-label="Quem fez o gol"></select>
-                <button type="button" id="btn-add-gol-racha" class="btn btn-secondary">${window.UI ? UI.icone('ball', 'i-sm') : ''}Gol</button>
-            </div>
-
-            <button type="button" id="btn-finalizar-racha" class="btn btn-primary">Encerrar partida e chamar o próximo</button>
-
-            <div class="fila">
-                <p class="rotulo">Próximos na fila</p>
-                <ol>${filaHtml}</ol>
-            </div>
+            <button type="button" id="btn-finalizar-racha" class="btn btn-cal">Encerrar e chamar o próximo</button>
+            <div class="fila"><p>${filaTimes.length ? 'Próximos' : 'Ninguém esperando'}</p>
+                <ol>${filaTimes.map(t => `<li>${camisaTime(t)}${escapeHtml(t.nome)}</li>`).join('')}</ol></div>
         `;
-
-        const selectArt = document.getElementById('select-artilheiro-racha');
-        if (selectArt) {
-            const todosJ = timeEmCampoA.jogadores.concat(timeEmCampoB.jogadores);
-            selectArt.innerHTML = todosJ.map(j => `<option value="${escapeHtml(j.nome)}">${escapeHtml(j.nome)}</option>`).join('');
-        }
-
-        const btnAddGolRacha = document.getElementById('btn-add-gol-racha');
-        if (btnAddGolRacha) {
-            btnAddGolRacha.addEventListener('click', () => {
-                if (!selectArt) return;
-                const nomeArt = selectArt.value;
-                const chave = Logica.chaveSegura(nomeArt);
-                artilharia[chave] = (artilharia[chave] || 0) + 1;
-                salvarCampeonatoAtivo();
-                renderizarArtilharia();
-            });
-        }
 
         const inputA = document.getElementById('racha-gols-a');
         const inputB = document.getElementById('racha-gols-b');
         const boxDesempate = document.getElementById('box-desempate-racha');
-
+        let pediuEncerrar = false;
         const checarEmpateRacha = () => {
-            if (parseInt(inputA.value) === parseInt(inputB.value)) {
-                boxDesempate.classList.remove('hidden');
-            } else {
-                boxDesempate.classList.add('hidden');
-                tipoDesempateRacha = null;
-            }
+            const a = parseInt(inputA.value, 10) || 0, b = parseInt(inputB.value, 10) || 0;
+            boxDesempate.classList.toggle('hidden', !(a === b && (a > 0 || pediuEncerrar)));
+            if (a !== b) tipoDesempateRacha = null;
         };
-
-        if (inputA && inputB) {
-            inputA.addEventListener('input', checarEmpateRacha);
-            inputB.addEventListener('input', checarEmpateRacha);
-            const guardarRacha = () => {
-                placarRacha = { a: parseInt(inputA.value) || 0, b: parseInt(inputB.value) || 0 };
-                salvarCampeonatoAtivo();
-            };
-            montarStepperPlacar(inputA, guardarRacha);
-            montarStepperPlacar(inputB, guardarRacha);
-            if (placarRacha.a || placarRacha.b) checarEmpateRacha();
-        }
+        inputA.addEventListener('input', checarEmpateRacha);
+        inputB.addEventListener('input', checarEmpateRacha);
+        ligarGols(placarRacha, () => ({ a: timeEmCampoA, b: timeEmCampoB }), { a: inputA, b: inputB }, () => {
+            placarRacha.a = parseInt(inputA.value, 10) || 0;
+            placarRacha.b = parseInt(inputB.value, 10) || 0;
+            salvarCampeonatoAtivo();
+        });
+        checarEmpateRacha();
 
         document.getElementById('btn-empate-sai-a')?.addEventListener('click', () => {
             tipoDesempateRacha = 'A';
@@ -485,6 +399,7 @@
                     perdedor = timeEmCampoA;
                 } else {
                     if (!tipoDesempateRacha) {
+                        pediuEncerrar = true; checarEmpateRacha();
                         toast('Empate: escolha quem continua em campo.', 'erro');
                         return;
                     }
@@ -507,7 +422,8 @@
                     timeB: timeEmCampoB,
                     golsA: gA,
                     golsB: gB,
-                    vencedor: vencedor.nome
+                    vencedor: vencedor.nome,
+                    autores: comoLista(placarRacha.autores)
                 });
 
                 // Atualiza a fila
@@ -548,7 +464,7 @@
                     <span class="jogo-a ${p.golsA > p.golsB || (p.golsA === p.golsB && p.penaltisA > p.penaltisB) ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                     <span class="jogo-meio"><span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>${pen}</span>
                     <span class="jogo-b ${p.golsB > p.golsA || (p.golsA === p.golsB && p.penaltisB > p.penaltisA) ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>
-                    <button type="button" class="btn-corrigir" data-corrigir="${p.idPartida}" aria-label="Corrigir placar">${window.UI ? UI.icone('edit', 'i-sm') : 'Editar'}</button>
+                    <button type="button" class="btn-corrigir" data-corrigir="${p.idPartida}" aria-label="Corrigir placar">${window.UI ? UI.icone('edit', 'i-sm') : 'Editar'}</button>${htmlAutores(p)}
                 </div>`;
         }).join('');
     }
@@ -567,7 +483,7 @@
                 <span class="jogo-rod">J${p.idPartida}</span>
                 <span class="jogo-a ${p.vencedor === p.timeA.nome ? 'venceu' : ''}">${escapeHtml(p.timeA.nome)}</span>
                 <span class="jogo-placar">${p.golsA}<i>×</i>${p.golsB}</span>
-                <span class="jogo-b ${p.vencedor === p.timeB.nome ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>
+                <span class="jogo-b ${p.vencedor === p.timeB.nome ? 'venceu' : ''}">${escapeHtml(p.timeB.nome)}</span>${htmlAutores(p)}
             </div>`).join('');
     }
 
@@ -581,9 +497,10 @@
             return;
         }
 
+        const timeDe = n => timesSorteados.find(t => t.jogadores.some(j => j.nome === n));
         container.innerHTML = lista.map(([nome, gols], i) => {
-            const n = String(nome).replace(/\u2024/g, '.');
-            return `<div class="art-linha"><span class="art-pos">${i + 1}</span>${avatarHtml(n)}<span class="art-nome">${escapeHtml(n)}</span><strong class="art-gols">${gols}</strong></div>`;
+            const n = String(nome).replace(/\u2024/g, '.'), t = timeDe(n);
+            return `<div class="art-linha"><span class="art-pos">${i + 1}</span>${avatarHtml(n, t ? { cor: corDoTime(t) } : null)}<span class="art-nome">${escapeHtml(n)}</span><strong class="art-gols">${gols}</strong></div>`;
         }).join('');
     }
 
@@ -599,6 +516,12 @@
             const confirmou = await mostrarConfirmacao('O campeonato vai para o histórico, com a tabela, os jogos e a artilharia.', 'Encerrar campeonato?', { ok: 'Encerrar' });
             if (!confirmou) return;
             if (window.UI) UI.fecharSheet('sheet-jogo-opcoes');
+            // até salvar, o campeonato continua "em andamento" no banco: fechar o app durante o anúncio não perde nada
+            btnFinalizarCamp.disabled = true;
+            let saida = '';
+            try { saida = await Anuncio.mostrar('campeonato'); } catch (e) { /* segue sem anúncio */ }
+            btnFinalizarCamp.disabled = false;
+            if (timesSorteados.length === 0) return;   // encerrado em outro aparelho enquanto o vídeo passava
 
             const dataAtual = new Date().toLocaleDateString('pt-BR', {
                 day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -623,7 +546,7 @@
                     gols: jogos.reduce((s, p) => s + (Number(p.golsA) || 0) + (Number(p.golsB) || 0), 0)
                 });
             }
-            if (window.Futebol3D) {
+            if (window.Futebol3D && saida !== 'pro') {
                 try {
                     const r = Logica.resumoCampeonato(edicaoHistorico);
                     const c = r && r.classificacao && r.classificacao[0];
@@ -635,6 +558,7 @@
             limparCampeonatoAtivo();
 
             // Reseta variáveis locais
+            sorteioAtual = [];
             timesSorteados = [];
             partidas = [];
             partidasRachaHistorico = [];
@@ -654,6 +578,7 @@
             abrirDetalheHistorico(edicaoHistorico.id);
 
             toast('Campeonato salvo no histórico');
+            if (saida === 'pro') Monetizacao.abrirModal('No Pro você joga e salva sem anúncio.');
         });
     }
 

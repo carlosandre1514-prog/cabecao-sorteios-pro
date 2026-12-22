@@ -2,20 +2,23 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com https://cmnxouapbbwhpycnrkgz.supabase.co; frame-src https://*.firebaseio.com https://studio-7737408264-35a36.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Cabeção Sorteios Pro — o app do organizador de racha</title>
-    <meta name="description" content="Lista de presença pelo link, times equilibrados por nível, cronômetro, placar ao vivo e caixa do racha. Grátis para começar.">
-    <meta name="theme-color" content="#0f1214">
+    <title>Cabeção Sorteios Pro: o app de quem organiza racha</title>
+    <meta name="description" content="Lista de presença pelo link, times equilibrados pelas estrelas, cronômetro, placar ao vivo e caixa do racha. Grátis para começar.">
+    <meta name="theme-color" content="#06301f">
     <link rel="icon" type="image/png" href="img/icon-192.png">
     <link rel="apple-touch-icon" href="img/icon-192.png">
     <meta property="og:title" content="Cabeção Sorteios Pro">
-    <meta property="og:description" content="O app do organizador de racha: lista pelo link, times equilibrados, placar ao vivo e caixa.">
+    <meta property="og:description" content="O app de quem organiza racha: lista pelo link, times equilibrados, placar ao vivo e caixa.">
     <meta property="og:image" content="https://carlosandre1514-prog.github.io/cabecao-sorteios-pro/img/icon-512.png">
     <meta property="og:type" content="website">
-    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/conheca.css?v=a231642e99">
+    <script src="js/tema.js?v=35609555ff"></script>
+    <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/cabecao.css?v=35609555ff">
+    <link rel="stylesheet" href="css/conheca.css?v=35609555ff">
 </head>
-<body>
+<body class="conheca">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .4l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16.5 4.5H20V8M4 19.5L20 4.5M20 16v3.5h-3.5M14.5 14.5l5.5 5M4 4.5l5.3 5"/></symbol>
@@ -34,129 +37,74 @@
 </svg>
 
 <header class="topo" id="topo">
-    <a class="marca" href="#inicio" aria-label="Cabeção Sorteios Pro, início">
-        <img src="img/icon-192.png" alt="" width="32" height="32">
-        <span>Cabeção <b>Sorteios</b> Pro</span>
-    </a>
-    <a class="btn btn-pequeno" href="index.html" data-cta="topo">Abrir o app</a>
+    <a class="marca" href="#inicio" aria-label="Cabeção Sorteios Pro, início"><img src="img/marca.svg" alt="" width="40" height="39"><span>Cabeção Sorteios Pro</span></a>
+    <nav aria-label="Nesta página"><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
+    <a class="btn btn-cal btn-sm" href="index.html" data-cta="topo">Entrar</a>
 </header>
 
 <main>
-    <!-- ===== Abertura ===== -->
     <section class="hero" id="inicio">
-        <div class="hero-texto">
-            <p class="sobretitulo">Para quem organiza racha</p>
-            <h1>Seu racha organizado do convite ao <em>apito final.</em></h1>
-            <p class="lead">Lista de presença pelo link, times equilibrados por nível, cronômetro, placar ao vivo e o caixa do racha. Tudo num app só.</p>
-            <div class="acoes">
-                <a class="btn btn-primario" href="index.html" data-cta="hero">Criar meu racha grátis</a>
-                <a class="btn btn-fantasma" href="#como-funciona">Ver como funciona</a>
-                <a class="btn btn-fantasma" href="https://github.com/carlosandre1514-prog/cabecao-sorteios-pro/releases/latest/download/cabecao-sorteios-pro.apk" data-cta="apk" rel="noopener">Baixar para Android</a>
+        <div class="largura">
+            <div class="hero-texto">
+                <h1>Seu racha organizado do convite ao apito final</h1>
+                <p class="lead">Lista de presença pelo link, times equilibrados, cronômetro, placar ao vivo e o caixa do racha num app só.</p>
+                <div class="acoes">
+                    <a class="btn btn-ouro" href="index.html" data-cta="hero">Criar meu racha grátis</a>
+                    <a class="btn btn-cal" href="https://github.com/carlosandre1514-prog/cabecao-sorteios-pro/releases/latest/download/cabecao-sorteios-pro.apk" data-cta="apk" rel="noopener">Baixar para Android</a>
+                </div>
+                <p class="nota-apk">Funciona no Android, no iPhone e no computador, direto no navegador. O arquivo para Android não vem da Play Store: o celular pede para permitir a instalação.</p>
             </div>
-            <p class="nota-apk">O app também abre direto no navegador. Se baixar o APK, o Android pede para permitir a instalação de fontes desconhecidas, porque ele não vem da Play Store.</p>
-            <ul class="selos">
-                <li><svg class="i"><use href="#i-check"/></svg>Grátis para começar</li>
-                <li><svg class="i"><use href="#i-check"/></svg>Android, iPhone e computador</li>
-                <li><svg class="i"><use href="#i-check"/></svg>Sem baixar nada</li>
-            </ul>
-        </div>
-        <div class="hero-palco" id="palco-bola" aria-hidden="true">
-            <img class="reserva" src="img/icon-512.png" alt="">
+            <div class="hero-telas" aria-hidden="true">
+                <figure class="celular tras"><img src="img/telas/sorteio.webp" alt="" width="540" height="1169"></figure>
+                <figure class="celular frente"><img src="img/telas/jogo.webp" alt="" width="540" height="1169"></figure>
+            </div>
         </div>
     </section>
 
-    <!-- ===== Como funciona ===== -->
     <section class="secao" id="como-funciona">
-        <header class="secao-cab">
-            <p class="sobretitulo">Como funciona</p>
-            <h2>Do grupo do WhatsApp à tabela final, sem papel e sem planilha.</h2>
-        </header>
-
-        <div class="passos">
-            <article class="passo">
-                <figure class="celular"><img src="img/telas/lista.webp" alt="Página da lista de presença com vagas, goleiros e pagamento" loading="lazy" width="540" height="1169"></figure>
-                <div class="passo-texto">
-                    <span class="passo-num">1</span>
-                    <h3>Mande a lista pelo link</h3>
-                    <p>Cada jogador confirma digitando o próprio nome. A lista se organiza sozinha: vagas na linha, goleiros, suplentes e quem já pagou.</p>
-                    <ul class="miudos">
-                        <li><svg class="i"><use href="#i-check"/></svg>Pix copia e cola na própria lista</li>
-                        <li><svg class="i"><use href="#i-check"/></svg>Prazo de pagamento e suplente que sobe sozinho</li>
-                    </ul>
-                </div>
-            </article>
-
-            <article class="passo">
-                <figure class="celular"><img src="img/telas/jogo.webp" alt="Tela do jogo com cronômetro, placar e artilharia" loading="lazy" width="540" height="1169"></figure>
-                <div class="passo-texto">
-                    <span class="passo-num">2</span>
-                    <h3>Cronômetro, placar e artilharia</h3>
-                    <p>O apito toca no fim do tempo. Marque os gols, encerre a partida e a tabela se atualiza. Todos contra todos ou racha livre, com pênaltis no empate.</p>
-                </div>
-            </article>
-
-            <article class="passo">
-                <figure class="celular"><img src="img/telas/ao-vivo.webp" alt="Placar ao vivo aberto no celular de quem está de fora" loading="lazy" width="540" height="1169"></figure>
-                <div class="passo-texto">
-                    <span class="passo-num">3</span>
-                    <h3>Placar ao vivo para quem está de fora</h3>
-                    <p>Quem está esperando para entrar acompanha o tempo, o placar e a classificação pelo próprio celular, em tempo real.</p>
-                </div>
-            </article>
-
-            <article class="passo">
-                <figure class="celular"><img src="img/telas/caixa.webp" alt="Caixa do racha com saldo, mensalistas e lançamentos" loading="lazy" width="540" height="1169"></figure>
-                <div class="passo-texto">
-                    <span class="passo-num">4</span>
-                    <h3>O caixa do racha em dia</h3>
-                    <p>Mensalistas, diárias, aluguel da quadra e despesas. A cobrança de quem está devendo sai pronta para o WhatsApp.</p>
-                </div>
-            </article>
-        </div>
+        <div class="largura"><h2>Do grupo do WhatsApp à tabela final</h2>
+        <p class="lead">Quatro passos, toda semana, sem papel e sem planilha.</p></div>
+        <ol class="passos" tabindex="0" aria-label="Como funciona, em quatro passos">
+            <li><div class="passo-img"><img src="img/telas/lista.webp" alt="Lista de presença com as vagas preenchidas e as que faltam" loading="lazy" width="540" height="1169"></div>
+                <h3>Mande a lista no grupo</h3><p>Cada pessoa confirma pelo link, com o próprio nome. Vagas, goleiros, suplentes e quem já pagou se organizam sozinhos.</p></li>
+            <li><div class="passo-img"><img src="img/telas/sorteio.webp" alt="Times sorteados em campo, com a cor do colete e as estrelas de cada um" loading="lazy" width="540" height="1169"></div>
+                <h3>Sorteie times parelhos</h3><p>O sorteio equilibra pelas estrelas de cada jogador e separa os goleiros. A imagem dos times sai pronta para o grupo.</p></li>
+            <li><div class="passo-img"><img src="img/telas/jogo.webp" alt="Placar com cronômetro e botão de gol para cada time" loading="lazy" width="540" height="1169"></div>
+                <h3>Marque o gol e quem fez</h3><p>Dois toques: o placar, a tabela e a artilharia se atualizam. Quem está de fora acompanha ao vivo pelo celular.</p></li>
+            <li><div class="passo-img"><img src="img/telas/caixa.webp" alt="Caixa do racha com o saldo e os mensalistas" loading="lazy" width="540" height="1169"></div>
+                <h3>Feche o caixa</h3><p>Mensalistas, diárias, aluguel da quadra e despesas. A cobrança de quem deve sai escrita para o WhatsApp.</p></li>
+        </ol>
     </section>
 
-    <!-- ===== Sorteio em 3D ===== -->
-    <section class="secao secao-sorteio" id="sorteio">
-        <header class="secao-cab">
-            <p class="sobretitulo">Sorteio equilibrado</p>
-            <h2>Times parelhos de verdade, em um toque.</h2>
-            <p class="lead">Cada jogador tem um nível de 1 a 5 estrelas. O sorteio monta os times com a menor diferença possível, separa os goleiros e você sorteia de novo quantas vezes quiser.</p>
-        </header>
+    <section class="secao-sorteio" id="sorteio">
+        <div class="largura"><h2>Ninguém mais reclama do time</h2>
+        <p class="lead">O sorteio monta os times com a menor diferença possível de estrelas. Veja acontecer:</p></div>
         <div class="sorteio-palco" id="palco-sorteio" aria-hidden="true"></div>
         <div class="legenda-times" aria-hidden="true">
-            <span><i style="--c:#14b551"></i>Time 1 <b class="num" data-nivel="0">3,4</b></span>
-            <span><i style="--c:#f6b90c"></i>Time 2 <b class="num" data-nivel="1">3,5</b></span>
-            <span><i style="--c:#5b9be6"></i>Time 3 <b class="num" data-nivel="2">3,4</b></span>
-            <span class="dif">diferença de nível <b class="num" id="dif-nivel">0,1</b></span>
+            <span><i style="--c:#12934f"></i>Time 1 <b class="num" data-nivel="0">3,4</b></span>
+            <span><i style="--c:#ffc42e"></i>Time 2 <b class="num" data-nivel="1">3,5</b></span>
+            <span><i style="--c:#2b6cd4"></i>Time 3 <b class="num" data-nivel="2">3,4</b></span>
+            <span class="dif">Diferença de estrelas <b class="num" id="dif-nivel">0,1</b></span>
         </div>
     </section>
 
-    <!-- ===== Recursos ===== -->
     <section class="secao" id="recursos">
-        <header class="secao-cab">
-            <p class="sobretitulo">E mais</p>
-            <h2>Pensado para a quadra, não para o escritório.</h2>
-        </header>
-        <div class="recursos">
-            <div class="recurso"><svg class="i"><use href="#i-wifi-off"/></svg><h3>Funciona sem internet</h3><p>Sinal ruim na quadra? O app abre e salva tudo, e sincroniza quando a internet voltar.</p></div>
-            <div class="recurso"><svg class="i"><use href="#i-palette"/></svg><h3>A cara do seu racha</h3><p>Nome, escudo e cor do racha na lista, no placar e nas imagens.</p></div>
-            <div class="recurso"><svg class="i"><use href="#i-image"/></svg><h3>Imagem pronta para o grupo</h3><p>Times sorteados e resultado do racha em imagem, direto no WhatsApp.</p></div>
-            <div class="recurso"><svg class="i"><use href="#i-trophy"/></svg><h3>Histórico e ranking</h3><p>Campeões, artilheiros e números de cada racha guardados.</p></div>
-            <div class="recurso"><svg class="i"><use href="#i-users"/></svg><h3>Vários rachas</h3><p>Sexta na arena, domingo no society: cada racha com o seu elenco.</p></div>
-            <div class="recurso"><svg class="i"><use href="#i-clock"/></svg><h3>Apito no fim do tempo</h3><p>O celular apita sozinho quando a partida acaba.</p></div>
+        <div class="largura duas">
+            <div><h2>Feito para usar na beira da quadra</h2>
+            <ul class="recursos">
+                <li><svg class="i"><use href="#i-wifi-off"/></svg><div><h3>Funciona sem internet</h3><p>O app abre e salva tudo; sincroniza quando o sinal voltar.</p></div></li>
+                <li><svg class="i"><use href="#i-whistle"/></svg><div><h3>Apito no fim do tempo</h3><p>O celular apita sozinho quando a partida acaba.</p></div></li>
+                <li><svg class="i"><use href="#i-palette"/></svg><div><h3>A cara do seu racha</h3><p>Nome, escudo e cor na lista, no placar e nas imagens.</p></div></li>
+                <li><svg class="i"><use href="#i-trophy"/></svg><div><h3>Campeões e artilheiros</h3><p>Todo campeonato fica guardado, com ranking geral de gols.</p></div></li>
+                <li><svg class="i"><use href="#i-users"/></svg><div><h3>Vários rachas</h3><p>Sexta na arena, domingo no society, cada um com o seu elenco.</p></div></li>
+            </ul></div>
+            <figure class="resumo-destaque"><img src="img/telas/resumo.webp" alt="Imagem do resultado do racha com campeão, classificação e artilharia" loading="lazy" width="540" height="964"><figcaption>O resultado sai em imagem, pronto para mandar no grupo.</figcaption></figure>
         </div>
-        <figure class="resumo-destaque">
-            <img src="img/telas/resumo.webp" alt="Imagem do resultado do racha com campeão, classificação e artilharia" loading="lazy" width="600" height="1071">
-            <figcaption>O resumo do racha sai pronto para mandar no grupo.</figcaption>
-        </figure>
     </section>
 
-    <!-- ===== Planos ===== -->
     <section class="secao" id="planos">
-        <header class="secao-cab">
-            <p class="sobretitulo">Planos</p>
-            <h2>Comece de graça. Assine só se fizer falta.</h2>
-        </header>
+        <div class="largura"><h2>Comece de graça</h2>
+        <p class="lead">Assine só se fizer falta. O pagamento é uma vez por período, sem renovação automática.</p>
         <div class="planos">
             <div class="plano">
                 <h3>Grátis</h3>
@@ -164,31 +112,28 @@
                 <ul>
                     <li><svg class="i"><use href="#i-check"/></svg>Lista de presença pelo link</li>
                     <li><svg class="i"><use href="#i-check"/></svg>Sorteio equilibrado e cronômetro</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Placar ao vivo</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Até <b class="num" data-cfg="limite_jogadores_gratis">25</b> jogadores no elenco</li>
+                    <li><svg class="i"><use href="#i-check"/></svg>Placar ao vivo e artilharia</li>
+                    <li><svg class="i"><use href="#i-check"/></svg><span>Até <b class="num" data-cfg="limite_jogadores_gratis">25</b> jogadores no elenco</span></li>
                 </ul>
-                <a class="btn btn-fantasma" href="index.html" data-cta="plano-gratis">Começar grátis</a>
+                <a class="btn btn-secondary" href="index.html" data-cta="plano-gratis">Começar grátis</a>
             </div>
-            <div class="plano plano-pro">
-                <h3>Pro <span class="etiqueta"><span class="num" data-cfg="dias_teste">7</span> dias grátis</span></h3>
-                <p class="preco" id="preco-pro"><span class="num" data-preco="anual">R$ 79,90</span><small>/ano</small><span class="ou">ou <span class="num" data-preco="trimestral">R$ 26,90</span> a cada 3 meses, ou <span class="num" data-preco="mensal">R$ 9,90</span>/mês</span></p>
+            <div class="plano plano-pro gramado">
+                <h3>Pro <span class="selo ouro etiqueta"><span class="num" data-cfg="dias_teste">7</span>&nbsp;dias grátis</span></h3>
+                <p class="preco" id="preco-pro"><span class="num" data-preco="anual">R$ 79,90</span> <small>por ano</small></p>
+                <p class="ou">ou <span class="num" data-preco="trimestral">R$ 26,90</span> por trimestre, ou <span class="num" data-preco="mensal">R$ 9,90</span> por mês</p>
                 <ul>
                     <li><svg class="i"><use href="#i-check"/></svg>Tudo do grátis</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Jogadores sem limite</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Caixa do racha e cobrança</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Histórico completo e cor do racha</li>
+                    <li><svg class="i"><use href="#i-check"/></svg>Jogadores sem limite e histórico completo</li>
+                    <li><svg class="i"><use href="#i-check"/></svg>Caixa do racha, Pix com QR Code e cobrança</li>
+                    <li><svg class="i"><use href="#i-check"/></svg>Escudo e cor do racha, sem anúncio</li>
                 </ul>
-                <a class="btn btn-primario" href="index.html" data-cta="plano-pro">Testar o Pro grátis</a>
+                <a class="btn btn-ouro" href="index.html" data-cta="plano-pro">Testar o Pro grátis</a>
             </div>
-        </div>
+        </div></div>
     </section>
 
-    <!-- ===== Dúvidas ===== -->
     <section class="secao" id="duvidas">
-        <header class="secao-cab">
-            <p class="sobretitulo">Dúvidas</p>
-            <h2>Perguntas frequentes</h2>
-        </header>
+        <div class="largura estreita"><h2>Dúvidas</h2>
         <div class="faq">
             <details><summary>Preciso baixar algum app?<svg class="i"><use href="#i-chevron"/></svg></summary>
                 <p>Não precisa. É só abrir o link e criar a conta. Se quiser o ícone na tela do celular, abra o menu do navegador e toque em "Adicionar à tela inicial". No Android também dá para baixar o APK pelo botão "Baixar para Android" no topo da página.</p></details>
@@ -200,34 +145,29 @@
                 <p>Não. Só quem organiza tem conta. Os jogadores confirmam presença e acompanham o placar pelo link, sem cadastro.</p></details>
             <details><summary>Meus dados ficam salvos?<svg class="i"><use href="#i-chevron"/></svg></summary>
                 <p>Sim, na sua conta. Trocou de celular, é só entrar com o mesmo e-mail ou conta Google.</p></details>
-        </div>
+        </div></div>
     </section>
 
-    <!-- ===== Para donos de quadra ===== -->
-    <section class="secao faixa-arenas">
-        <a class="cartao-arenas" href="arenas/apresentacao.html" data-cta="arenas-dono">
-            <img src="arenas/img/simbolo.webp" alt="" width="72" height="72" loading="lazy">
-            <div><p class="sobretitulo">Tem uma quadra ou arena?</p><h3>Conheça o Cabeção Arenas</h3><p>Reservas pelo link, agenda, mensalistas e caixa para quem aluga quadra.</p></div>
-            <svg class="i"><use href="#i-chevron"/></svg>
-        </a>
-    </section>
+    <a class="faixa-arenas" href="arenas/apresentacao.html" data-cta="arenas-dono"><div class="largura">
+        <img src="arenas/img/simbolo.webp" alt="" width="84" height="84" loading="lazy">
+        <div><h2>Tem uma quadra ou arena?</h2><p>Conheça o Cabeção Arenas: reservas pelo link, agenda, mensalistas e caixa para quem aluga quadra.</p></div>
+        <svg class="i"><use href="#i-chevron"/></svg></div></a>
 
-    <!-- ===== Final ===== -->
     <section class="final">
-        <img src="img/icon-192.png" alt="" width="72" height="72">
-        <h2>Sexta tem racha. Já organizou?</h2>
-        <p>Crie a conta em menos de um minuto e mande a lista no grupo hoje.</p>
-        <a class="btn btn-primario" href="index.html" data-cta="final">Criar meu racha grátis</a>
+        <div class="hero-palco" id="palco-bola" aria-hidden="true"><img class="reserva" src="img/marca.svg" alt="" width="180" height="174"></div>
+        <div class="largura"><h2>O próximo racha já pode sair organizado</h2>
+        <p class="lead">Crie a conta e mande a lista no grupo hoje.</p>
+        <a class="btn btn-ouro" href="index.html" data-cta="final">Criar meu racha grátis</a></div>
     </section>
 </main>
 
 <footer class="rodape">
-    <span>Cabeção Sorteios Pro · serviço oferecido somente no Brasil</span>
-    <nav><a href="arenas/index.html">Cabeção Arenas: reservar quadra</a><a href="arenas/apresentacao.html">Para donos de quadra</a><a href="termos-uso.html">Termos de uso</a><a href="politica-privacidade.html">Privacidade</a><a href="index.html">Abrir o app</a></nav>
+    <nav aria-label="Rodapé"><a href="arenas/index.html">Reservar uma quadra</a><a href="arenas/apresentacao.html">Para donos de quadra</a><a href="termos-uso.html">Termos de uso</a><a href="politica-privacidade.html">Privacidade</a></nav>
+    <p>Cabeção Sorteios Pro. Serviço oferecido somente no Brasil.</p>
 </footer>
 
-<script src="js/painel.js?v=a231642e99"></script>
-<script src="js/conheca.js?v=a231642e99"></script>
-<script type="module" src="js/conheca-3d.js?v=a231642e99"></script>
+<script src="js/painel.js?v=35609555ff"></script>
+<script src="js/conheca.js?v=35609555ff"></script>
+<script type="module" src="js/conheca-3d.js?v=35609555ff"></script>
 </body>
 </html>

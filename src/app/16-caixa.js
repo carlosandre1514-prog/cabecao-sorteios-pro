@@ -31,17 +31,17 @@
         const pro = !window.Monetizacao || window.Monetizacao.isPro();
         if (!pro) {
             const st = window.Monetizacao ? window.Monetizacao.status() : {};
-            box.innerHTML = `<div class="card caixa-bloqueado">
-                <div class="caixa-cadeado">${ic('wallet')}</div>
-                <h2 style="justify-content:center;">Caixa do racha</h2>
-                <p class="subtext" style="text-align:center;">Chega de caderninho e de "quem não pagou?" no grupo.</p>
+            box.innerHTML = `<div class="caixa-topo gramado bloqueado">
+                    <small>Caixa do racha</small><h2>Quem pagou, quem deve e quanto sobrou</h2>
+                    <p>Chega de caderninho e de "quem não pagou?" no grupo.</p>
+                </div><div class="card">
                 <ul class="pro-beneficios">
                     <li>${ic('calendar', 'i-sm')}<span><strong>Mensalistas</strong>: quem pagou e quem está devendo no mês</span></li>
                     <li>${ic('share', 'i-sm')}<span><strong>Cobrança pronta</strong> no WhatsApp, para um ou para o grupo</span></li>
                     <li>${ic('users', 'i-sm')}<span><strong>Diárias</strong> puxadas da lista de presença com um toque</span></li>
                     <li>${ic('wallet', 'i-sm')}<span>Gastos com quadra e bola, e o <strong>saldo do caixa</strong></span></li>
                 </ul>
-                <button class="btn btn-primary" data-cx="pro">${st.testeUsado ? 'Liberar com o Pro' : 'Testar 7 dias grátis'}</button>
+                <button type="button" class="btn btn-ouro" data-cx="pro" style="width:100%;margin-top:18px">${st.testeUsado ? 'Liberar com o Pro' : 'Testar 7 dias grátis'}</button>
             </div>`;
             return;
         }
@@ -68,42 +68,41 @@
         };
         const pct = r.mensalistas.length ? Math.round(r.pagaram / r.mensalistas.length * 100) : 0;
         box.innerHTML = `
-            <div class="card caixa-topo">
+            <div class="caixa-topo gramado">
                 <div class="mes-nav">
                     <button type="button" data-cx="mes-ant" aria-label="Mês anterior">${ic('back')}</button>
                     <b>${nomeM.charAt(0).toUpperCase() + nomeM.slice(1)}</b>
                     <button type="button" data-cx="mes-prox" aria-label="Próximo mês">${ic('chevron')}</button>
                 </div>
-                <div class="caixa-saldo"><small>Saldo do caixa</small><strong class="${r.saldo < 0 ? 'neg' : ''}">${R(r.saldo)}</strong></div>
-                <div class="caixa-tiles">
-                    <div><span>Entrou no mês</span><b class="pos">${R(r.entradasMes)}</b></div>
-                    <div><span>Saiu no mês</span><b class="neg">${R(r.saidasMes)}</b></div>
-                    <div><span>A receber</span><b>${R(r.aReceber)}</b></div>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-success" data-cx="entrada">${ic('plus', 'i-sm')}Entrada</button>
-                    <button type="button" class="btn btn-secondary" data-cx="saida">${ic('minus', 'i-sm')}Saída</button>
+                <div class="caixa-saldo"><small>Saldo do caixa</small><strong>${R(r.saldo)}</strong></div>
+                <dl class="caixa-tiles">
+                    <div><dt>Entrou no mês</dt><dd>${R(r.entradasMes)}</dd></div>
+                    <div><dt>Saiu no mês</dt><dd>${R(r.saidasMes)}</dd></div>
+                    <div><dt>A receber</dt><dd>${R(r.aReceber)}</dd></div>
+                </dl>
+                <div class="dois-botoes">
+                    <button type="button" class="btn btn-ouro" data-cx="entrada">${ic('plus', 'i-sm')}Entrada</button>
+                    <button type="button" class="btn btn-cal" data-cx="saida">${ic('minus', 'i-sm')}Saída</button>
                 </div>
             </div>
 
-            <div class="card">
-                <h2>Mensalistas</h2>
-                <p class="subtext" style="margin-bottom:8px;">${cfg.mensalidade ? `${R(cfg.mensalidade)} por mês · vence dia ${cfg.vencimento || 10}` : 'Defina o valor da mensalidade.'}
-                    <button type="button" class="btn-texto" data-cx="config">Valores</button></p>
+            <div class="caixa-grade"><div class="card">
+                <div class="ini-cab"><div><h2>Mensalistas</h2><p class="subtext">${cfg.mensalidade ? `${R(cfg.mensalidade)} por mês, vence dia ${cfg.vencimento || 10}` : 'Defina o valor da mensalidade.'}</p></div>
+                    <button type="button" class="btn-texto" data-cx="config">Valores</button></div>
                 ${r.mensalistas.length ? `
                     <div class="cx-progresso"><span><b>${r.pagaram}</b> de ${r.mensalistas.length} pagaram</span><span>${R(r.previsto - r.aReceber)} de ${R(r.previsto)}</span></div>
                     <div class="barra-cx"><div style="width:${pct}%"></div></div>
                     ${r.mensalistas.map(linhaMensalista).join('')}
-                    ${r.devedores.length ? `<button type="button" class="btn btn-primary" data-cx="cobrar-grupo" style="margin-top:12px;">${ic('share', 'i-sm')}Lembrar o grupo (${r.devedores.length} pendente${r.devedores.length === 1 ? '' : 's'})</button>` : `<p class="cx-tudo-pago">${ic('check', 'i-sm')} Todo mundo pagou este mês</p>`}
+                    ${r.devedores.length ? `<button type="button" class="btn btn-primary" data-cx="cobrar-grupo" style="width:100%;margin-top:14px">${ic('share', 'i-sm')}Lembrar o grupo (${r.devedores.length} pendente${r.devedores.length === 1 ? '' : 's'})</button>` : `<p class="cx-tudo-pago">${ic('check', 'i-sm')} Todo mundo pagou este mês</p>`}
                 ` : '<p class="subtext">Escolha quem paga por mês. O app mostra quem pagou, quem deve e monta a cobrança.</p>'}
-                <button type="button" class="btn btn-secondary" data-cx="mensalistas" style="margin-top:8px;">Escolher mensalistas</button>
+                <button type="button" class="btn btn-secondary" data-cx="mensalistas" style="width:100%;margin-top:8px">Escolher mensalistas</button>
             </div>
 
             <div class="card">
                 <h2>Lançamentos</h2>
-                ${presencaCodigo ? `<button type="button" class="btn btn-secondary" data-cx="puxar-lista" style="margin-bottom:10px;">Puxar diárias pagas da lista</button>` : ''}
+                ${presencaCodigo ? `<button type="button" class="btn btn-secondary" data-cx="puxar-lista" style="width:100%;margin:4px 0 10px">Puxar diárias pagas da lista</button>` : ''}
                 ${r.lancamentos.length ? r.lancamentos.map(linhaLanc).join('') : `<p class="subtext">Nenhum lançamento em ${nomeM}.</p>`}
-            </div>`;
+            </div></div>`;
     }
     function abrirLancamento(tipo) {
         const r = Logica.resumoCaixa(caixa, jogadores, caixaMes);
@@ -150,7 +149,7 @@
     }
     function abrirValoresCaixa() {
         const cfg = Object.assign({ mensalidade: '', diaria: '', vencimento: 10 }, caixa.config || {});
-        const m = abrirModalHtml(`<h2>⚙️ Valores do caixa</h2>
+        const m = abrirModalHtml(`<h2>Valores do caixa</h2>
             <div class="form-group-row"><label for="cx-mens">Mensalidade (R$)</label><input type="text" id="cx-mens" min="0" inputmode="decimal" value="${cfg.mensalidade || ''}" placeholder="50"></div>
             <div class="form-group-row"><label for="cx-dia">Diária (R$)</label><input type="text" id="cx-dia" min="0" inputmode="decimal" value="${cfg.diaria || ''}" placeholder="15"></div>
             <div class="form-group-row"><label for="cx-venc">Vence todo dia</label><input type="number" id="cx-venc" min="1" max="31" value="${cfg.vencimento || 10}"></div>
@@ -163,13 +162,14 @@
         };
     }
     function abrirMensalistas() {
-        if (!jogadores.length) { mostrarAlerta('Cadastre os jogadores primeiro (aba Jogadores).', '👥 MENSALISTAS'); return; }
+        if (!jogadores.length) { mostrarAlerta('Cadastre os jogadores primeiro (aba Elenco).', '👥 MENSALISTAS'); return; }
         const marcados = Object.assign({}, caixa.mensalistas || {});
+        const ic = (n, c) => (window.UI ? UI.icone(n, c) : '');
         const lista = jogadores.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-        const m = abrirModalHtml(`<h2>👥 Quem é mensalista?</h2>
+        const m = abrirModalHtml(`<h2>Quem é mensalista?</h2>
             <p class="subtext">Mensalista paga por mês. Quem não está marcado paga diária.</p>
-            <div class="cx-escolha">${lista.map(j => `<label class="item-presenca"><input type="checkbox" class="chk-presenca" data-mens="${escapeHtml(String(j.id))}" ${marcados[String(j.id)] ? 'checked' : ''}>
-                <span class="lbl-presenca">${avatarHtml(j.nome)}<span class="nm">${escapeHtml(j.nome)}</span><span class="switch"></span></span></label>`).join('')}</div>
+            <div class="figurinhas">${lista.map(j => `<div class="figurinha"><input type="checkbox" class="chk-presenca" id="cm-${escapeHtml(String(j.id))}" data-mens="${escapeHtml(String(j.id))}" ${marcados[String(j.id)] ? 'checked' : ''}>
+                <label for="cm-${escapeHtml(String(j.id))}">${avatarHtml(j.nome)}<b>${escapeHtml(j.nome)}</b><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label></div>`).join('')}</div>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="cx-ok">Salvar</button><button type="button" class="btn btn-secondary" id="cx-cancelar">Cancelar</button></div>`);
         m.querySelector('#cx-cancelar').onclick = () => m.remove();
         m.querySelector('#cx-ok').onclick = () => {
@@ -187,7 +187,7 @@
         const mens = caixa.mensalistas || {};
         const jaLancados = new Set(Object.values(caixa.lancamentos || {}).map(l => l && l.origem).filter(Boolean));
         const valor = Number(presencaDados.pix && presencaDados.pix.valor) || Number(caixa.config && caixa.config.diaria) || 0;
-        if (!valor) { toast('Defina o valor da diária em ⚙️ Valores (ou o valor do Pix na lista).', 'erro'); abrirValoresCaixa(); return; }
+        if (!valor) { toast('Defina o valor da diária em Valores (ou o valor do Pix na lista).', 'erro'); abrirValoresCaixa(); return; }
         let n = 0;
         r.confirmados.filter(c => c.pago && !mens[c.id]).forEach(c => {
             const origem = 'lista:' + presencaCodigo + ':' + c.id;

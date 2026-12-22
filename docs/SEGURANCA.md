@@ -34,7 +34,7 @@ no teu app" (digitar /admin, trocar o ID na URL, mudar o preço, fingir Pix pago
 | Imagem gigante no escudo | **Corrigido** (máx. 15 MB; a imagem é redesenhada antes de salvar) |
 | Páginas das arenas sem política de conteúdo | **Corrigido** (Content-Security-Policy) |
 
-Os ataques estão em `tests/regras-ataques.mjs` (22 testes no emulador do Firebase, todos bloqueados).
+Os ataques estão em `tests/regras-ataques.mjs` (34 testes no emulador do Firebase, todos bloqueados).
 
 ## O que você precisa fazer (pelo celular)
 
@@ -49,8 +49,8 @@ Os ataques estão em `tests/regras-ataques.mjs` (22 testes no emulador do Fireba
 
 ## Coisas que não se aplicam ou que são limites do modelo
 
-- **/admin**: o site não tem página /admin. As telas de admin ficam dentro do app e só aparecem
-  para a sua conta; mesmo que alguém force a tela a aparecer, as regras recusam ler ou gravar.
+- **/admin**: a página existe, mas só mostra o login. Qualquer conta que não seja a sua é desconectada
+  na hora; e mesmo que alguém force a tela a aparecer, as regras do banco recusam ler ou gravar.
 - **Senhas**: quem guarda é o Firebase Authentication (criptografado). O app nunca grava senha.
 - **Tokens**: o login fica no armazenamento do próprio Firebase no navegador; o app não guarda token.
 - **Cupom 100 vezes / comprar -1 item**: o app não tem cupom nem carrinho; o valor é fixo por plano.

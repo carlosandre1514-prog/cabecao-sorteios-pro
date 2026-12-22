@@ -1,7 +1,7 @@
 // =====================================================================
 // conheca-3d.js — cenas 3D da página de apresentação (Three.js)
 //
-//   1) Abertura: bola rolando no gramado (futebol3d.js → bolaNoGramado).
+//   1) Abertura: bola quicando sobre a foto do campo (futebol3d.js → bolaNoGramado).
 //   2) Sorteio: 12 fichas de jogador que se juntam e se separam em 3 times.
 //
 // Cuidados: só desenha quando a cena está na tela e a aba está aberta (bateria);
@@ -62,7 +62,7 @@ function novoRenderer(THREE, el) {
 // ---------------------------------------------------------------
 const JOGADORES = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu', 'Fábio', 'Gui', 'Hugo', 'Ivan', 'João', 'Kaio', 'Léo'];
 const ESTRELAS = [4.5, 3, 3.5, 4, 2.5, 3, 4, 3.5, 3, 4.5, 2.5, 3.5];
-const CORES = ['#14b551', '#f6b90c', '#5b9be6'];
+const CORES = ['#12934f', '#ffc42e', '#2b6cd4'];
 const GIRO_LETRA = Math.PI / 2;
 
 function texturaFicha(THREE, letra, fundo, tinta) {
@@ -70,7 +70,7 @@ function texturaFicha(THREE, letra, fundo, tinta) {
     const g = c.getContext('2d');
     g.fillStyle = fundo; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = tinta; g.font = '700 118px Inter, system-ui, sans-serif';
+    g.fillStyle = tinta; g.font = '700 118px Archivo, system-ui, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letra, 128, 136);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     t.center.set(0.5, 0.5); t.rotation = GIRO_LETRA;
@@ -96,13 +96,13 @@ function cenaSorteio(THREE, el) {
     cena.add(new THREE.HemisphereLight(0xffffff, 0x223322, 1.1));
     const sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(2, 7, 5); cena.add(sol);
 
-    // mesa de gramado escura, com a linha do meio-campo
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = '#16251c'; g.fillRect(0, 0, 512, 256);
-    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 3;
-    g.strokeRect(8, 8, 496, 240); g.beginPath(); g.arc(256, 128, 46, 0, Math.PI * 2); g.stroke();
+    // o campo visto de cima (foto deitada e escurecida)
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const g = c.getContext('2d'); g.fillStyle = '#0c1a10'; g.fillRect(0, 0, 1024, 512);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const foto = new Image();
+    foto.onload = () => { g.save(); g.translate(512, 256); g.rotate(Math.PI / 2); g.drawImage(foto, -341, -512, 682, 1024); g.restore(); g.fillStyle = 'rgba(5,15,9,.34)'; g.fillRect(0, 0, 1024, 512); tex.needsUpdate = true; primeiro(); };
+    foto.src = new URL('../img/fundos/campo.webp', import.meta.url).href;
     const mesa = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshLambertMaterial({ map: tex }));
     mesa.rotation.x = -Math.PI / 2; cena.add(mesa);
 

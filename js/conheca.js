@@ -2,7 +2,7 @@
 // conheca.js — página de apresentação (conheca.html), sem o 3D (fica em conheca-3d.js)
 //   - preços e limites do plano lidos do Firebase (configuracoes/monetizacao, leitura pública);
 //     sem internet ou sem resposta, ficam os valores escritos no HTML
-//   - topo com linha ao rolar, blocos que aparecem ao rolar
+//   - topo com fundo ao rolar
 //   - cliques nos botões vão para o painel de métricas (painel.js)
 // =====================================================================
 (function () {
@@ -35,15 +35,6 @@
     const marcar = () => topo && topo.classList.toggle('rolou', window.scrollY > 8);
     window.addEventListener('scroll', marcar, { passive: true });
     marcar();
-
-    // blocos aparecem ao entrar na tela
-    const alvos = document.querySelectorAll('.passo, .recurso, .plano, .faq details, .resumo-destaque, .secao-cab, .final');
-    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const io = new IntersectionObserver(es => es.forEach(e => {
-            if (e.isIntersecting) { e.target.classList.add('visivel'); io.unobserve(e.target); }
-        }), { rootMargin: '0px 0px -8% 0px' });
-        alvos.forEach(el => { el.classList.add('revelar'); io.observe(el); });
-    }
 
     // métricas: quais botões levam gente para o app
     document.addEventListener('click', e => {

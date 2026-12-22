@@ -52,6 +52,7 @@
     let usuario = null;
     let planoEscolhido = 'anual';
     let eraAssinante = null;       // para avisar "Pro liberado!" quando o pagamento cair (mesmo durante o teste)
+    let planoLido = false;
     let pararEscutas = [];
     // lido já ao carregar o arquivo: o app.js limpa o endereço (?pro=...) quando abre
     const retornoPagamento = (() => { try { return new URLSearchParams(location.search).get('pro'); } catch (e) { return null; } })();
@@ -98,7 +99,7 @@
             if (window.Metricas) Metricas.evento('teste_iniciado');
             fecharModal();
             atualizarTudo();
-            avisar(`🎁 Pronto! Você tem ${config.dias_teste} dias de Pro grátis. Aproveite tudo!`);
+            avisar(`Pronto! Você tem ${config.dias_teste} dias de Pro grátis. Aproveite tudo!`);
         } catch (e) {
             const cod = String((e && (e.code || e.message)) || 'erro');
             avisar(/permission/i.test(cod) ? 'Não deu para ativar o teste (regras do Firebase: "testes").' : 'Sem conexão. Tente de novo.', 'erro');
@@ -112,8 +113,8 @@
         return new Promise((resolver) => {
             const m = document.createElement('div');
             m.className = 'modal pagador-modal';
-            m.style.zIndex = '100001';
-            m.innerHTML = `<form class="dialogo pagador" novalidate>
+            m.style.zIndex = "1300";
+            m.innerHTML = `<form class="modal-content dialogo pagador" novalidate>
                 <h2>Dados para o pagamento</h2>
                 <p>O banco pede o nome e o CPF de quem paga para emitir a cobrança (Pix ou cartão). É só desta vez.</p>
                 <div class="campo"><label for="pg-nome">Nome completo</label><input type="text" id="pg-nome" autocomplete="name" maxlength="80" required></div>
@@ -190,21 +191,24 @@
         const m = document.createElement('div');
         m.id = 'modal-pro';
         m.className = 'modal hidden';
-        m.style.zIndex = '100000';
+        const li = (icone, texto) => `<li><svg class="i"><use href="#i-${icone}"/></svg><span>${texto}</span></li>`;
         m.innerHTML = `
-            <div class="modal-content card pro-modal">
-                <button class="pro-close icon-btn" id="pro-fechar" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
-                <div class="pro-badge-topo">PRO</div>
-                <h2 id="pro-titulo" style="justify-content:center;">Cabeção Sorteios Pro</h2>
-                <p id="pro-motivo" class="subtext" style="text-align:center;"></p>
+            <div class="modal-content pro-modal" role="dialog" aria-modal="true" aria-labelledby="pro-titulo">
+                <div class="pro-topo gramado">
+                    <button type="button" class="pro-close icon-btn" id="pro-fechar" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
+                    <img src="img/marca.svg" alt="" width="64" height="62">
+                    <h2 id="pro-titulo">Cabeção <em>Pro</em></h2>
+                    <p id="pro-motivo"></p>
+                </div>
                 <ul class="pro-beneficios">
-                    <li><svg class="i i-sm"><use href="#i-qr"/></svg><span><strong>Pix copia e cola</strong> e QR Code na lista de presença</span></li>
-                    <li><svg class="i i-sm"><use href="#i-wallet"/></svg><span><strong>Caixa do racha</strong>: mensalistas, quem deve e cobrança</span></li>
-                    <li><svg class="i i-sm"><use href="#i-palette"/></svg><span><strong>Escudo e cor</strong> do racha no app, na lista e nas imagens</span></li>
-                    <li><svg class="i i-sm"><use href="#i-users"/></svg><span>Jogadores <strong>ilimitados</strong> e histórico <strong>completo</strong></span></li>
-                    <li><svg class="i i-sm"><use href="#i-check"/></svg><span>Sem anúncios de patrocinador</span></li>
+                    ${li('qr', '<strong>Pix copia e cola</strong> com QR Code na lista de presença')}
+                    ${li('wallet', '<strong>Caixa do racha</strong>: mensalistas, quem deve e cobrança pronta')}
+                    ${li('palette', '<strong>Escudo e cor</strong> do seu racha no app, na lista e nas imagens')}
+                    ${li('users', '<strong>Sem limite</strong> de jogadores e histórico completo')}
+                    ${li('check', '<strong>Sem anúncio</strong> de patrocinador')}
                 </ul>
-                <div id="pro-acoes" class="form-group-col"></div>
+                <div id="pro-acoes" class="pro-acoes"></div>
+                <section id="pro-vende" class="pro-vende hidden" aria-labelledby="pro-vende-t"></section>
             </div>`;
         document.body.appendChild(m);
         m.querySelector('#pro-fechar').addEventListener('click', fecharModal);
@@ -240,18 +244,17 @@
     function htmlPlanos() {
         const mensal = Number(config.preco_mensal) || 0, anual = Number(config.preco_anual) || 0, tri = Number(config.preco_trimestral) || 0;
         const eco = Logica.economiaAnual(mensal, anual), ecoTri = Logica.economiaPlano(mensal, tri, 3);
-        const qtd = [anual, tri, mensal].filter(v => v > 0).length;
         const cartao = (qual, titulo, preco, sub, selo) => `
-            <button type="button" class="plano-opcao ${planoEscolhido === qual ? 'on' : ''}" data-plano="${qual}">
+            <button type="button" class="plano-opcao ${planoEscolhido === qual ? 'on' : ''}" data-plano="${qual}" aria-pressed="${planoEscolhido === qual}">
+                <span class="radio-marca" aria-hidden="true"></span>
+                <span class="li-txt"><b>${titulo}</b><small>${sub}</small></span>
                 ${selo ? `<span class="plano-selo">${selo}</span>` : ''}
-                <span class="plano-nome">${titulo}</span>
                 <strong class="plano-preco">${preco}</strong>
-                <small>${sub}</small>
             </button>`;
-        return `<div class="planos ${qtd === 3 ? 'planos-3' : ''}">
-            ${anual ? cartao('anual', 'Anual', Logica.reais(anual), `${Logica.reais(anual / 12)}/mês · 1 pagamento`, eco ? `ECONOMIZE ${eco}%` : 'MAIS ESCOLHIDO') : ''}
-            ${tri ? cartao('trimestral', 'Trimestral', Logica.reais(tri), `${Logica.reais(tri / 3)}/mês · a cada 3 meses`, ecoTri ? `${ecoTri}% OFF` : '') : ''}
-            ${mensal ? cartao('mensal', 'Mensal', Logica.reais(mensal), 'por mês', '') : ''}
+        return `<div class="planos" role="group" aria-label="Escolha o plano">
+            ${anual ? cartao('anual', 'Anual', Logica.reais(anual), `${Logica.reais(anual / 12)} por mês`, eco ? `Economize ${eco}%` : 'Mais escolhido') : ''}
+            ${tri ? cartao('trimestral', 'Trimestral', Logica.reais(tri), `${Logica.reais(tri / 3)} por mês`, ecoTri ? `Economize ${ecoTri}%` : '') : ''}
+            ${mensal ? cartao('mensal', 'Mensal', Logica.reais(mensal), 'mês a mês', '') : ''}
         </div>`;
     }
 
@@ -259,6 +262,20 @@
         const v = Number(config['preco_' + planoEscolhido]) || 0;
         const nome = { mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' }[planoEscolhido] || planoEscolhido;
         return v > 0 ? `Plano <strong>${nome}</strong>: pague <strong>${Logica.reais(v)}</strong>` : '';
+    }
+
+    // Decreto 7.962/2013: quem compra vê nome, CPF ou CNPJ, endereço e contato de quem vende.
+    // CPF e endereço ficam em /vendedor, que o banco só entrega para quem está logado.
+    function mostrarQuemVende(el) {
+        if (!el || !window.firebaseFns || !usuario) return;
+        const { ref, get } = window.firebaseFns, ler = c => get(ref(window.firebaseDb, c)).then(s => (s.exists() ? s.val() : null)).catch(() => null);
+        Promise.all([ler('configuracoes/legal'), ler('vendedor')]).then(([l, q]) => {
+            l = l || {}; q = q || {};
+            const doc = l.documento ? 'CNPJ ' + l.documento : q.cpf ? 'CPF ' + q.cpf : '';
+            const linhas = [l.responsavel || 'Carlos André – Morada Nova/CE', doc, q.endereco, l.email || 'contato.cabecao.sorteios@gmail.com'].filter(Boolean);
+            el.innerHTML = `<h3 id="pro-vende-t">Quem vende</h3>${linhas.map(t => `<p>${esc(t)}</p>`).join('')}`;
+            el.classList.remove('hidden');
+        });
     }
 
     function abrirModal(motivo) {
@@ -272,14 +289,18 @@
         if (!(Number(config['preco_' + planoEscolhido]) > 0)) planoEscolhido = ['anual', 'trimestral', 'mensal'].find(p => Number(config['preco_' + p]) > 0) || 'mensal';
         let h = '';
 
+        // assinante: na reta final (15 dias) já dá para renovar; os dias que sobraram são somados
+        const faltam = st.origem === 'plano' && st.ate ? Logica.diasPara(st.ate) : null;
+        const renovar = faltam !== null && faltam <= 15;
         if (config.ativo && st.origem === 'plano') {
             const ate = dataPro();
-            h = `<p class="pro-ok">Você é <strong>Pro</strong>${ate ? ' até <strong>' + ate + '</strong>' : ''}. Obrigado por apoiar!</p>`;
-        } else {
+            h = `<p class="pro-ok">Você é <strong>Pro</strong>${ate ? ' até <strong>' + ate + '</strong>' : ''}.${renovar ? ` ${faltam <= 0 ? 'Vence hoje' : faltam === 1 ? 'Falta 1 dia' : `Faltam ${faltam} dias`}: renove e o que sobrou é somado.` : ' Obrigado por apoiar!'}</p>`;
+        }
+        if (st.origem !== 'plano' || !config.ativo || renovar) {
             if (st.origem === 'teste') {
                 h += `<p class="pro-teste-ativo">Teste grátis: falta${st.diasTeste > 1 ? 'm' : ''} <strong>${st.diasTeste} dia${st.diasTeste > 1 ? 's' : ''}</strong>. Assine para não perder nada.</p>`;
             } else if (podeTestar()) {
-                h += `<button class="btn btn-primary btn-teste" data-acao-pro="teste">Testar ${config.dias_teste} dias grátis</button>
+                h += `<button type="button" class="btn btn-ouro" data-acao-pro="teste">Testar ${config.dias_teste} dias grátis</button>
                     <p class="pro-sem-cartao">Sem cartão e sem compromisso. Depois você decide.</p>
                     <div class="pro-ou">ou assine agora</div>`;
             }
@@ -287,7 +308,7 @@
             const soPix = !temCompra && !!config.chave_pix && !urlSegura(config.checkout_api);
             if (temCompra || (soPix && temPreco)) h += htmlPlanos();
             if (temCompra) {
-                h += `<button class="btn ${podeTestar() ? 'btn-secondary' : 'btn-primary'}" data-acao-pro="assinar">Assinar plano ${planoEscolhido}</button>
+                h += `<button type="button" class="btn ${podeTestar() ? 'btn-secondary' : 'btn-ouro'}" data-acao-pro="assinar">${renovar ? 'Renovar' : 'Assinar'} plano ${planoEscolhido}</button>
                     <p class="pro-sem-cartao">${urlSegura(config.checkout_api) ? 'Pix ou cartão de crédito, em página segura. O Pro libera sozinho quando o pagamento entra. Pagamento único por período, sem renovação automática. Desistiu em até 7 dias? Devolvemos tudo.' : 'Pix ou cartão. Depois do pagamento o Pro é liberado. Sem renovação automática; desistiu em até 7 dias, devolvemos tudo.'}</p>`;
             }
             if (config.chave_pix && !urlSegura(config.checkout_api)) {
@@ -298,8 +319,8 @@
                     ${String(config.whatsapp_suporte || '').replace(/\D/g, '') ? '<button class="btn btn-secondary" data-acao-pro="comprovante">Já paguei, enviar comprovante</button>' : ''}
                 </div></details>`;
             }
-            if (!temCompra && !config.chave_pix && !podeTestar() && st.origem !== 'teste') {
-                h = '<p class="subtext" style="text-align:center;">O plano Pro chega em breve.</p>';
+            if (!temCompra && !config.chave_pix && !podeTestar() && !st.origem) {
+                h = '<p class="pro-ok">O plano Pro chega em breve.</p>';
             }
         }
         acoes.innerHTML = h;
@@ -307,9 +328,9 @@
             const pl = e.target.closest('[data-plano]');
             if (pl) {
                 planoEscolhido = pl.dataset.plano;
-                acoes.querySelectorAll('[data-plano]').forEach(b => b.classList.toggle('on', b === pl));
+                acoes.querySelectorAll('[data-plano]').forEach(b => { b.classList.toggle('on', b === pl); b.setAttribute('aria-pressed', b === pl); });
                 const ba = acoes.querySelector('[data-acao-pro="assinar"]');
-                if (ba) ba.textContent = 'Assinar plano ' + planoEscolhido;
+                if (ba) ba.textContent = (renovar ? 'Renovar' : 'Assinar') + ' plano ' + planoEscolhido;
                 const vp = acoes.querySelector('#pro-valor-pix'); if (vp) vp.innerHTML = textoValorPix();
                 return;
             }
@@ -328,6 +349,7 @@
             }
         };
         m.classList.remove('hidden');
+        mostrarQuemVende(m.querySelector('#pro-vende'));
     }
 
     // Para os recursos Pro: true se pode usar; senão abre o Pro (com o teste grátis em destaque)
@@ -335,31 +357,6 @@
         if (isPro()) return true;
         abrirModal(motivo);
         return false;
-    }
-
-    // ---------- Painel no menu lateral ----------
-    function atualizarDrawer() {
-        const links = document.querySelector('#side-drawer .drawer-links');
-        if (!links) return;
-        let sec = document.getElementById('drawer-plano');
-        if (!config.ativo) { if (sec) sec.remove(); return; }
-        if (!sec) {
-            sec = document.createElement('div');
-            sec.id = 'drawer-plano';
-            sec.className = 'drawer-section';
-            links.insertBefore(sec, links.firstChild);
-        }
-        const st = status();
-        const ate = dataPro();
-        const rotulo = st.origem === 'plano' ? 'Pro' + (ate ? ' até ' + ate : '')
-            : st.origem === 'teste' ? `Teste grátis · ${st.diasTeste} dia${st.diasTeste > 1 ? 's' : ''}` : 'Plano grátis';
-        sec.innerHTML = `
-            <h4>Meu plano</h4>
-            <div class="plano-status ${st.pro ? 'plano-pro' : 'plano-gratis'}">${rotulo}</div>
-            ${st.pro ? '' : `<p class="about-text" style="margin:8px 0;">Até ${limiteJogadores()} jogadores e ${limiteHistorico()} campeonatos no histórico.</p>`}
-            <button class="btn btn-primary" id="btn-drawer-pro" style="margin-top:6px;">${st.origem === 'plano' ? 'Detalhes do plano' : podeTestar() ? `Testar o Pro por ${config.dias_teste} dias` : 'Conhecer o Pro'}</button>
-        `;
-        sec.querySelector('#btn-drawer-pro').onclick = () => { abrirModal(); };
     }
 
     // ---------- Banner de patrocinador (some para quem é Pro) ----------
@@ -375,24 +372,23 @@
         const link = urlSegura(p.link);
         const img = urlSegura(p.imagem);
         alvo.innerHTML = `
-            <small class="patro-label">Patrocinador</small>
+            <small class="patro-label">Publicidade</small>
             ${img ? `<img src="${esc(img)}" alt="Patrocinador" class="patro-img">` : ''}
             ${p.texto ? `<span class="patro-texto">${esc(p.texto)}</span>` : ''}
         `;
         alvo.onclick = link ? () => window.open(link, '_blank') : null;
-        alvo.style.cursor = link ? 'pointer' : 'default';
+        
         alvo.classList.remove('hidden');
     }
 
     function atualizarTudo() {
-        atualizarDrawer();
         atualizarPatrocinador();
         const pro = isPro();
         document.body.classList.toggle('is-pro', pro && config.ativo);
         // o pagamento caiu enquanto o app estava aberto
         const assinante = status().origem === 'plano';
-        if (eraAssinante === false && assinante && config.ativo) avisar('⭐ Pagamento aprovado! Seu Pro está liberado. Obrigado!');
-        if (usuario) eraAssinante = assinante;
+        if (eraAssinante === false && assinante && config.ativo) avisar('Pagamento aprovado! Seu Pro está liberado. Obrigado!');
+        if (usuario && planoLido) eraAssinante = assinante;   // só depois da 1ª resposta do servidor: entrar num celular novo não é pagamento novo
         if (typeof window.aoMudarPlano === 'function') window.aoMudarPlano();
     }
 
@@ -433,7 +429,7 @@
             }, () => { /* sem permissão ou sem internet: fica o que estava salvo */ });
             if (typeof parar === 'function') pararEscutas.push(parar);
         };
-        escuta('planos/' + uid, v => { plano = v || { ativo: false, ate: null }; guardar('cabecao_plano_' + uid, plano); });
+        escuta('planos/' + uid, v => { planoLido = true; plano = v || { ativo: false, ate: null }; guardar('cabecao_plano_' + uid, plano); });
         escuta('testes/' + uid, v => { teste = v; guardar('cabecao_teste_' + uid, teste); });
     }
 
@@ -443,9 +439,9 @@
         if (!r) return;
         try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* ignora */ }
         setTimeout(() => {
-            if (r === 'ok') avisar('✅ Pagamento recebido! O Pro libera sozinho em instantes.');
-            else if (r === 'pendente') avisar('⏳ Pagamento em análise. Quando aprovar, o Pro libera sozinho.');
-            else avisar('O pagamento não foi concluído. Você pode tentar de novo pelo menu → Meu Plano.', 'erro');
+            if (r === 'ok') avisar('Pagamento recebido! O Pro libera sozinho em instantes.');
+            else if (r === 'pendente') avisar('Pagamento em análise. Quando aprovar, o Pro libera sozinho.');
+            else avisar('O pagamento não foi concluído. Você pode tentar de novo em Mais, Meu plano.', 'erro');
         }, 1200);
     }
 
@@ -455,7 +451,7 @@
         aoFirebasePronto(() => {
             window.firebaseFns.onAuthStateChanged(window.firebaseAuth, async user => {
                 usuario = user || null;
-                eraAssinante = null;
+                eraAssinante = null; planoLido = false;
                 await carregarConfig();
                 if (user) escutarPlano(user.uid);
                 else { pararEscutas.forEach(f => { try { f(); } catch (e) { /* ignora */ } }); pararEscutas = []; plano = { ativo: false, ate: null }; teste = null; }

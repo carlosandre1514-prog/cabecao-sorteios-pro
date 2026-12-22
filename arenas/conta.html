@@ -1,79 +1,84 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-fb="publico">
+<html lang="pt-BR" data-fb="publico" data-moldura="nao">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://studio-7737408264-35a36.firebaseapp.com https://accounts.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Minha conta · Cabeção Arenas</title>
-    <meta name="theme-color" content="#0f1214">
-    <meta name="robots" content="noindex, nofollow">
+    <title>Minha conta no Cabeção Arenas</title>
+    <meta name="description" content="Seus pedidos de reserva e seus dados.">
+    <meta name="theme-color" content="#06301f">
+    <meta name="robots" content="noindex">
     <link rel="icon" type="image/png" href="img/icone-192.png">
-    <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="arenas.css?v=a231642e99">
+    <link rel="apple-touch-icon" href="img/icone-192.png">
+    <link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/cabecao.css?v=35609555ff">
+    <link rel="stylesheet" href="entrada.css?v=35609555ff">
+    <link rel="stylesheet" href="arenas.css?v=35609555ff">
+    <script src="../js/tema.js?v=35609555ff"></script>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
-    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
-</svg>
-<div class="fundo-3d" aria-hidden="true"><video class="fundo-video" autoplay muted loop playsinline preload="auto" poster="img/animacao.jpg" tabindex="-1" disablepictureinpicture><source src="img/animacao-rapida.mp4?v=a231642e99" type="video/mp4"></video></div>
-<div id="carregando" class="carregando" aria-label="Carregando"></div>
+<body class="pag-conta">
+<div id="carregando" class="espera gramado"><div class="spinner" aria-label="Carregando"></div></div>
 
 <!-- ENTRAR / CRIAR CONTA (clientes) -->
-<section id="tela-login" class="entrada-tela hidden">
-    <a href="index.html"><img src="img/simbolo.webp" alt="Cabeção Arenas" class="logo"></a>
-    <h1 class="marca">Cabeção <span>Arenas</span></h1>
-    <p class="slogan">Entre para reservar mais rápido:<br>seu nome e WhatsApp ficam salvos e você vê seus pedidos.</p>
-    <form id="form-login" class="card card-login" novalidate>
-        <div class="card-login-topo"><h2 id="cl-titulo">Bem-vindo <b>de volta</b></h2><p id="cl-sub">Entre na sua conta para reservar mais rápido.</p></div>
-        <div class="abas" role="tablist"><button type="button" class="on" data-modo="entrar">Entrar</button><button type="button" data-modo="criar">Criar conta</button></div>
-        <div class="campo"><label for="lg-email">E-mail</label><input type="email" id="lg-email" placeholder="seu@email.com" autocomplete="email" inputmode="email" autocapitalize="none"></div>
-        <div class="campo"><label for="lg-senha">Senha</label><input type="password" id="lg-senha" placeholder="Sua senha" autocomplete="current-password" data-forca></div>
-        <div class="cl-linha"><span></span><button type="button" class="link-btn" id="lg-esqueci">Esqueci minha senha</button></div>
-        <label class="chk hidden" id="lg-aceite-linha"><input type="checkbox" id="lg-aceite"><span>Tenho <b>18 anos ou mais</b>, moro no <b>Brasil</b> e aceito os <a href="../termos-uso.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
-        <div id="lg-erro" class="erro hidden" role="alert"></div>
-        <button type="submit" class="btn btn-verde cl-entrar" id="lg-ok">Entrar</button>
-        <div class="cl-ou"><span>ou continue com</span></div>
-        <button type="button" class="btn btn-cinza cl-google" id="lg-google"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 5.040c1.500 0 2.800.520 3.850 1.520l2.860-2.860C16.950 2.100 14.700 1.100 12 1.100 8.100 1.100 4.750 3.350 3.100 6.600l3.330 2.580C7.230 6.800 9.400 5.040 12 5.040z"/><path fill="#4285F4" d="M22.900 12.250c0-.8-.07-1.380-.22-1.980H12v3.800h6.250c-.13 1.050-.8 2.630-2.300 3.700l3.550 2.750c2.130-1.970 3.400-4.870 3.400-8.270z"/><path fill="#FBBC05" d="M6.430 14.380A6.100 6.100 0 0 1 6.100 12c0-.83.140-1.630.33-2.380L3.100 7.040A10.900 10.900 0 0 0 1.900 12c0 1.780.43 3.470 1.200 4.960l3.330-2.580z"/><path fill="#34A853" d="M12 22.900c2.950 0 5.430-.97 7.240-2.650l-3.550-2.750c-.95.650-2.220 1.100-3.690 1.100-2.600 0-4.800-1.760-5.570-4.140L3.100 16.040C4.750 19.300 8.100 22.900 12 22.900z"/></svg><span>Google</span></button>
-        <p class="cl-rodape"><span id="cl-rod-txt">Ainda não tem conta?</span> <button type="button" class="link-btn" id="cl-troca">Criar conta</button></p>
-    </form>
-    <p class="rodape-legal"><a href="index.html">Voltar para as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+<section id="tela-login" class="entrada hidden">
+    <div class="ent-palco" aria-hidden="true"></div>
+    <header class="ent-topo">
+        <a href="index.html"><img src="img/simbolo.webp" alt="Cabeção Arenas" width="92" height="98"></a>
+        <h1>Cabeção <span>Arenas</span></h1>
+        <p>Seus dados salvos e seus pedidos num lugar só.</p>
+    </header>
+    <div class="ent-card">
+        <form id="form-login" novalidate>
+            <div class="seg" role="tablist"><button type="button" class="on" data-modo="entrar">Entrar</button><button type="button" data-modo="criar">Criar conta</button></div>
+            <p class="ent-sub" id="lg-sub">Entre para reservar mais rápido.</p>
+            <label class="ent-campo"><span class="so-leitor">E-mail</span><svg class="i"><use href="#i-mail"/></svg><input type="email" id="lg-email" placeholder="Seu e-mail" autocomplete="email" inputmode="email" autocapitalize="none"></label>
+            <label class="ent-campo"><span class="so-leitor">Senha</span><svg class="i"><use href="#i-lock"/></svg><input type="password" id="lg-senha" placeholder="Sua senha" autocomplete="current-password" data-forca></label>
+            <button type="button" class="btn-texto" id="lg-esqueci">Esqueci minha senha</button>
+            <label class="ent-aceite hidden" id="lg-aceite-linha"><input type="checkbox" id="lg-aceite"><span>Tenho <b>18 anos ou mais</b>, moro no <b>Brasil</b> e aceito os <a href="../termos-uso.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+            <div id="lg-erro" class="aviso-faixa perigo hidden" role="alert"></div>
+            <button type="submit" class="btn btn-primary" id="lg-ok">Entrar</button>
+            <div class="ent-ou">ou</div>
+            <button type="button" class="btn ent-google" id="lg-google"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M12 5.04c1.5 0 2.8.52 3.85 1.52l2.86-2.86C16.95 2.1 14.7 1.1 12 1.1 8.1 1.1 4.75 3.35 3.1 6.6l3.33 2.58C7.23 6.8 9.4 5.04 12 5.04z"/><path fill="#4285F4" d="M22.9 12.25c0-.8-.07-1.38-.22-1.98H12v3.8h6.25c-.13 1.05-.8 2.63-2.3 3.7l3.55 2.75c2.13-1.97 3.4-4.87 3.4-8.27z"/><path fill="#FBBC05" d="M6.43 14.38A6.1 6.1 0 0 1 6.1 12c0-.83.14-1.63.33-2.38L3.1 7.04A10.9 10.9 0 0 0 1.9 12c0 1.78.43 3.47 1.2 4.96l3.33-2.58z"/><path fill="#34A853" d="M12 22.9c2.95 0 5.43-.97 7.24-2.65l-3.55-2.75c-.95.65-2.22 1.1-3.69 1.1-2.6 0-4.8-1.76-5.57-4.14L3.1 16.04C4.75 19.3 8.1 22.9 12 22.9z"/></svg>Continuar com o Google</button>
+        </form>
+        <p class="ent-rodape"><a href="index.html">Ver as arenas</a> · <a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+    </div>
 </section>
 
 <!-- CONTA DO CLIENTE -->
-<main id="tela-conta" class="tela conta-tela hidden" style="padding-bottom:32px;">
-    <a class="voltar-vt" href="index.html"><svg class="i i-sm"><use href="#i-left"/></svg>Todas as arenas</a>
-    <div class="ct-topo">
-        <div class="ct-avatar" id="ct-avatar" aria-hidden="true">?</div>
-        <div><h1 class="marca" style="text-align:left;margin:0;">Minha <span>conta</span></h1><p class="sub" id="ct-email" style="margin:2px 0 0;"></p></div>
-    </div>
-    <div class="ct-grade">
-    <section>
-    <form id="form-perfil" class="card" novalidate>
-        <h2>Meus dados para reservar</h2>
-        <div class="campo"><label for="ct-nome">Seu nome</label><input id="ct-nome" maxlength="60" autocomplete="name"></div>
-        <div class="campo"><label for="ct-fone">Seu WhatsApp</label><input id="ct-fone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(88) 99999-9999"></div>
-        <p class="aviso-publico">Usados só para preencher o pedido de reserva. A arena recebe quando você pede um horário.</p>
-        <div id="ct-erro" class="erro hidden" role="alert"></div>
-        <div class="btns"><button type="submit" class="btn btn-verde" id="ct-salvar">Salvar</button></div>
-    </form>
-    <div class="btns ct-sair-linha"><button type="button" class="btn btn-cinza" id="ct-sair">Sair da conta</button></div>
-    <p style="text-align:center;margin-top:10px;"><button type="button" class="link-btn" id="ct-excluir" style="color:var(--texto-3);">Excluir minha conta</button></p>
-    </section>
-    <section>
-    <p class="titulo-secao">Meus pedidos <span class="acao" id="ct-qtd" style="color:var(--texto-3);font-weight:600;"></span></p>
-    <div class="chips ct-abas" role="tablist" style="margin-top:0;"><button type="button" class="chip on" data-aba="prox">Próximos</button><button type="button" class="chip" data-aba="ant">Anteriores</button></div>
-    <div id="ct-pedidos"></div>
-    </section>
-    </div>
-    <p class="legal-pub"><a href="../termos-uso.html">Termos</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
-</main>
-<div id="toast" class="toast hidden" role="status"></div>
+<div id="tela-conta" class="hidden">
+    <header class="ct-topo gramado">
+        <div class="dentro">
+            <nav class="barra"><a class="marca-ar" href="index.html"><svg class="i"><use href="#i-back"/></svg><span>Arenas</span></a></nav>
+            <div class="ct-eu"><span id="ct-avatar"></span><div><h1 id="ct-ola">Minha conta</h1><p id="ct-email"></p></div></div>
+        </div>
+    </header>
+    <main class="dentro ct-grade">
+        <section>
+            <h2 class="ct-tit">Meus pedidos</h2>
+            <div class="seg ct-abas" role="tablist"><button type="button" class="on" data-aba="prox">Próximos</button><button type="button" data-aba="ant">Anteriores</button></div>
+            <div id="ct-pedidos"></div>
+        </section>
+        <section>
+            <h2 class="ct-tit">Meus dados</h2>
+            <div class="lista"><button type="button" class="lista-item" id="ct-dados"><svg class="i"><use href="#i-user"/></svg><span class="li-txt"><span class="li-titulo" id="ct-nome-ver">Nome e WhatsApp</span><span class="li-sub" id="ct-fone-ver">Preenchem o pedido de reserva sozinhos</span></span><svg class="i li-seta"><use href="#i-chevron"/></svg></button></div>
+            <h2 class="ct-tit">Aparência</h2>
+            <div class="seg"><button type="button" data-tema-op="auto">Automática</button><button type="button" data-tema-op="claro">Clara</button><button type="button" data-tema-op="escuro">Escura</button></div>
+            <h2 class="ct-tit">Conta</h2>
+            <div class="lista">
+                <button type="button" class="lista-item" id="ct-sair"><svg class="i"><use href="#i-logout"/></svg><span class="li-txt"><span class="li-titulo">Sair da conta</span></span></button>
+                <button type="button" class="lista-item perigo" id="ct-excluir"><svg class="i"><use href="#i-trash"/></svg><span class="li-txt"><span class="li-titulo">Excluir minha conta</span></span></button>
+            </div>
+            <p class="rodape"><a href="../termos-uso.html">Termos de uso</a> · <a href="../politica-privacidade.html">Privacidade</a></p>
+        </section>
+    </main>
+</div>
 
-<script src="js/agenda.js?v=a231642e99"></script>
-<script type="module" src="js/fb.js?v=a231642e99"></script>
-<script src="js/senha.js?v=a231642e99"></script>
-<script src="js/conta.js?v=a231642e99"></script>
+<script src="../js/ui.js?v=35609555ff"></script>
+<script src="js/base.js?v=35609555ff"></script>
+<script src="js/agenda.js?v=35609555ff"></script>
+<script type="module" src="js/fb.js?v=35609555ff"></script>
+<script src="js/senha.js?v=35609555ff"></script>
+<script src="js/conta.js?v=35609555ff"></script>
 </body>
 </html>

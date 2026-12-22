@@ -1,56 +1,46 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-moldura="nao">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://studio-7737408264-35a36.firebaseapp.com https://accounts.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://cmnxouapbbwhpycnrkgz.supabase.co; frame-src https://studio-7737408264-35a36.firebaseapp.com https://accounts.google.com; img-src 'self' data: blob: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Administração — Cabeção</title>
+    <title>Administração, Cabeção</title>
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-        <meta name="theme-color" content="#0f1214">
-    <link rel="icon" type="image/png" href="../arenas/img/icone-192.png">
-    <link rel="apple-touch-icon" href="../arenas/img/icone-192.png">
-    <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../arenas/arenas.css?v=a231642e99">
-    <link rel="stylesheet" href="admin.css?v=a231642e99">
+    <meta name="theme-color" content="#06301f">
+    <link rel="icon" type="image/png" href="../img/icon-192.png">
+    <link rel="apple-touch-icon" href="../img/icon-192.png">
+    <link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/cabecao.css?v=35609555ff">
+    <link rel="stylesheet" href="../arenas/entrada.css?v=35609555ff">
+    <link rel="stylesheet" href="../arenas/painel.css?v=35609555ff">
+    <link rel="stylesheet" href="admin.css?v=35609555ff">
+    <script src="../js/tema.js?v=35609555ff"></script>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5l2.2-7.2A2 2 0 0 1 8.1 5h7.8a2 2 0 0 1 1.9 1.3l2.2 7.2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20"/></symbol>
-    <symbol id="i-campo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/><path d="M3 9.5h2.5v5H3M21 9.5h-2.5v5H21"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
-    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4.5 19.5l1.1-3.6A7.8 7.8 0 1 1 8.4 18.6z"/><path d="M9.3 8.6c.2-.4.5-.4.8-.4h.5c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .5-.1.7l-.5.6c.6 1.1 1.5 2 2.7 2.6l.6-.5c.2-.2.5-.2.7-.1l1.4.6c.3.1.4.3.4.5v.5c0 .3 0 .6-.4.8-.6.4-1.5.6-2.6.2-2.3-.9-4.2-2.8-5-5.1-.4-1-.2-1.9.2-2.5z"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
-    <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 9.5l1.5-5h13L20 9.5M4 9.5h16M4 9.5v10h16v-10M9 19.5v-5h6v5"/></symbol>
-    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l4-4-4-4M14 12H4"/></symbol>
-    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
-    <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
-    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
-    <symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v4h3l8 4V6L7 10z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></symbol>
-    <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9.5-4.1-1.9-7-5.3-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
-</svg>
-<div id="carregando" class="carregando" aria-label="Carregando"></div>
-<section id="tela-login" class="entrada-tela hidden">
-    <img src="../arenas/img/simbolo.webp" alt="" class="logo">
-    <form id="form-login" class="card card-login adm-min" novalidate>
-        <div class="card-login-topo"><span class="adm-sobre">Administração</span><h2>Entrar</h2></div>
-        <div class="campo"><label for="lg-email" class="so-leitor">E-mail</label><input type="email" id="lg-email" placeholder="E-mail" autocomplete="username" inputmode="email" autocapitalize="none"></div>
-        <div class="campo"><label for="lg-senha" class="so-leitor">Senha</label><input type="password" id="lg-senha" placeholder="Senha" autocomplete="current-password"></div>
-        <div id="lg-erro" class="erro hidden" role="alert" style="margin-top:14px"></div>
-        <button type="submit" class="btn cl-entrar adm-entrar" id="lg-ok"><span>Entrar</span></button>
-        <div class="cl-ou"><span>ou</span></div>
-        <button type="button" class="btn btn-cinza cl-google" id="lg-google"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 5.040c1.500 0 2.800.520 3.850 1.520l2.860-2.860C16.950 2.100 14.700 1.100 12 1.100 8.100 1.100 4.750 3.350 3.100 6.600l3.330 2.580C7.230 6.800 9.400 5.040 12 5.040z"/><path fill="#4285F4" d="M22.900 12.250c0-.8-.07-1.380-.22-1.980H12v3.800h6.250c-.13 1.050-.8 2.630-2.300 3.700l3.550 2.750c2.130-1.970 3.400-4.870 3.400-8.270z"/><path fill="#FBBC05" d="M6.430 14.380A6.100 6.100 0 0 1 6.100 12c0-.83.140-1.630.33-2.380L3.100 7.040A10.900 10.900 0 0 0 1.900 12c0 1.780.43 3.470 1.200 4.960l3.330-2.580z"/><path fill="#34A853" d="M12 22.900c2.950 0 5.430-.97 7.240-2.650l-3.550-2.750c-.95.650-2.220 1.100-3.690 1.100-2.600 0-4.800-1.760-5.570-4.140L3.100 16.040C4.750 19.300 8.100 22.900 12 22.900z"/></svg><span>Entrar com o Google</span></button>
+<body class="pag-painel">
+<div id="carregando" class="espera gramado"><div class="spinner" aria-label="Carregando"></div></div>
+
+<section id="tela-login" class="adm-login gramado hidden">
+    <form id="form-login" class="ent-card" novalidate>
+        <img src="../img/marca.svg" alt="" width="56" height="54">
+        <h1>Administração</h1>
+        <label class="ent-campo"><span class="so-leitor">E-mail</span><svg class="i"><use href="#i-mail"/></svg><input type="email" id="lg-email" placeholder="E-mail" autocomplete="username" inputmode="email" autocapitalize="none"></label>
+        <label class="ent-campo"><span class="so-leitor">Senha</span><svg class="i"><use href="#i-lock"/></svg><input type="password" id="lg-senha" placeholder="Senha" autocomplete="current-password"></label>
+        <div id="lg-erro" class="aviso-faixa perigo hidden" role="alert"></div>
+        <button type="submit" class="btn btn-primary" id="lg-ok">Entrar</button>
+        <div class="ent-ou">ou</div>
+        <button type="button" class="btn ent-google" id="lg-google"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3-3C17.2 1.9 14.8 1 12 1 7.7 1 4 3.5 2.2 7.1l3.5 2.7C6.6 7 9.1 5 12 5z"/><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h6.2a5.3 5.3 0 0 1-2.3 3.5l3.5 2.7c2.2-2 3.6-5 3.6-8.2z"/><path fill="#FBBC05" d="M5.7 14.2a7 7 0 0 1 0-4.4L2.2 7.1a11 11 0 0 0 0 9.8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.5l-3.5-2.7a6.6 6.6 0 0 1-10.2-3.6l-3.5 2.7C4 20.5 7.7 23 12 23z"/></svg>Entrar com o Google</button>
     </form>
 </section>
 <div id="raiz"></div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script src="../arenas/js/agenda.js?v=a231642e99"></script>
-<script type="module" src="../arenas/js/fb.js?v=a231642e99"></script>
-<script src="../arenas/js/senha.js?v=a231642e99"></script>
-<script src="admin.js?v=a231642e99"></script>
+
+<script src="../js/logica.js?v=35609555ff"></script>
+<script src="../js/painel.js?v=35609555ff"></script>
+<script src="../js/ui.js?v=35609555ff"></script>
+<script src="../arenas/js/base.js?v=35609555ff"></script>
+<script src="../arenas/js/agenda.js?v=35609555ff"></script>
+<script type="module" src="../arenas/js/fb.js?v=35609555ff"></script>
+<script src="../arenas/js/senha.js?v=35609555ff"></script>
+<script src="admin.js?v=35609555ff"></script>
 </body>
 </html>
