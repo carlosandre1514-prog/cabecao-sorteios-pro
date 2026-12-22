@@ -54,7 +54,7 @@
     // botão da lateral e toques que o menu pediu (abrir uma aba, um painel)
     const pronto = () => {
         const b = document.createElement('a'); b.href = pasta + 'menu.html'; b.setAttribute('aria-label', 'Voltar para o menu da demonstração');
-        b.style.cssText = 'position:fixed;left:0;top:44%;z-index:2147482000;display:grid;place-items:center;width:32px;height:56px;border-radius:0 12px 12px 0;background:rgba(16,19,18,.86);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+        b.style.cssText = 'position:fixed;left:0;top:64%;z-index:2147482000;display:grid;place-items:center;width:32px;height:56px;border-radius:0 12px 12px 0;background:rgba(16,19,18,.86);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35)';
         b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>';
         document.body.appendChild(b);
         const fila = (ir && ir.toques) || []; let vezes = 0;
