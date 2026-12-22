@@ -135,7 +135,33 @@
       "$codigo": {
         ".read": true,
         ".write": "auth != null && (!data.exists() || data.child('dono').val() === auth.uid)",
-        ".validate": "newData.hasChildren(['dono']) && newData.child('dono').val() === auth.uid"
+        ".validate": "$codigo.matches(/^[A-Z0-9]{6,12}$/) && newData.hasChildren(['dono']) && newData.child('dono').val() === auth.uid",
+        "visual": {
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "cor": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "escudo": {
+            ".validate": "newData.isString() && newData.val().length <= 400000 && (newData.val() === '' || newData.val().beginsWith('data:image/') || newData.val().beginsWith('https://'))"
+          }
+        },
+        "times": {
+          "$t": {
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "jogadores": {
+              "$j": {
+                ".validate": "newData.isString() && newData.val().length <= 80"
+              }
+            }
+          }
+        },
+        "$campo": {
+          ".validate": "!newData.isString() || newData.val().length <= 400"
+        }
       }
     },
     "suporte": {
@@ -151,6 +177,21 @@
         },
         "em": {
           ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "de": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "racha": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "ok": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$outro": {
+          ".validate": "!newData.hasChildren() && (!newData.isString() || newData.val().length <= 200)"
         }
       }
     },
@@ -158,7 +199,7 @@
       ".read": "auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val())))",
       "$dia": {
         "$evento": {
-          ".write": "newData.exists() && $dia.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && $evento.matches(/^[a-z_]{1,40}$/)",
+          ".write": "newData.exists() && $dia.matches(/^20(2[6-9]|3[0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && $evento.matches(/^(abertura|abriu_offline|ao_vivo_cta|ao_vivo_ligado|ao_vivo_visita|cadastro|caixa_aberto|caixa_cobranca|caixa_diarias_lista|caixa_lancamento|campeonato_finalizado|campeonato_iniciado|imagem_times|limite_jogadores|lista_copiada|presenca_convidado_add|presenca_criada|presenca_cta|presenca_enviada|presenca_lista_copiada|presenca_pago|presenca_paguei|presenca_pix_copiado|presenca_removido|presenca_resposta|presenca_subiu|presenca_visita|pro_aberto|pro_assinar|pro_assinar_anual|pro_assinar_mensal|pro_assinar_trimestral|pro_comprovante|pro_pix_copiado|resumo_imagem|resumo_texto|sorteio|teste_iniciado|visual_salvo)$/)",
           ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
         }
       }
@@ -167,7 +208,7 @@
       ".read": "auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val())))",
       "$dia": {
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && $dia.matches(/^20(2[6-9]|3[0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)",
           ".validate": "newData.val() === true"
         }
       }
@@ -175,7 +216,7 @@
     "presenca": {
       "$codigo": {
         ".read": true,
-        ".write": "auth != null && (!data.exists() || data.child('dono').val() === auth.uid)",
+        ".write": "auth != null && ((!data.exists() && $codigo.matches(/^[A-Z0-9]{6,12}$/) && newData.child('dono').val() === auth.uid) || data.child('dono').val() === auth.uid)",
         "dono": {
           ".validate": "newData.val() === auth.uid"
         },
@@ -227,6 +268,44 @@
           "$id": {
             ".validate": "newData.isNumber()"
           }
+        },
+        "titulo": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "quando": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "pagamento": {
+          ".validate": "newData.isString() && newData.val().length <= 160"
+        },
+        "visual": {
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "cor": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "escudo": {
+            ".validate": "newData.isString() && newData.val().length <= 400000 && (newData.val() === '' || newData.val().beginsWith('data:image/') || newData.val().beginsWith('https://'))"
+          }
+        },
+        "jogadores": {
+          "$j": {
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "$c": {
+              ".validate": "!newData.isString() || newData.val().length <= 80"
+            }
+          }
+        },
+        "pix": {
+          "$c": {
+            ".validate": "!newData.isString() || newData.val().length <= 200"
+          }
+        },
+        "$campo": {
+          ".validate": "!newData.isString() || newData.val().length <= 200"
         }
       }
     },
@@ -274,7 +353,31 @@
         },
         "quadras": {
           "$q": {
-            ".validate": "$q.matches(/^[A-Za-z0-9_-]{1,40}$/)"
+            ".validate": "$q.matches(/^[A-Za-z0-9_-]{1,40}$/)",
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "tipo": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "ativa": {
+              ".validate": "newData.isBoolean()"
+            },
+            "horaNoite": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{2}:[0-9]{2}$/)"
+            },
+            "preco": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "precoNoite": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "precoFds": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "$campo": {
+              ".validate": "!newData.isString() || newData.val().length <= 200"
+            }
           }
         },
         "temFoto": {
@@ -427,7 +530,27 @@
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
         },
         "logo": {
-          ".validate": "newData.isString() && newData.val().length <= 400000"
+          ".validate": "newData.isString() && newData.val().length <= 400000 && (newData.val().beginsWith('data:image/') || newData.val().beginsWith('https://'))"
+        },
+        "cidade": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "endereco": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "tipos": {
+          "$i": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          }
+        },
+        "quadras": {
+          ".validate": "newData.isNumber()"
+        },
+        "precoMin": {
+          ".validate": "newData.isNumber()"
+        },
+        "$campo": {
+          ".validate": "!newData.hasChildren() && (!newData.isString() || newData.val().length <= 200)"
         }
       }
     },

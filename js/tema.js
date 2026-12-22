@@ -7,6 +7,8 @@
 // =====================================================================
 (function () {
     const raiz = document.documentElement;
+    // telas com login não abrem dentro de outro site (golpe da página invisível por cima)
+    if (raiz.dataset.moldura === 'nao') { let fora = false; try { fora = window.top !== window.self; } catch (e) { fora = true; } if (fora) { raiz.style.display = 'none'; try { window.top.location = window.location.href; } catch (e) { /* bloqueado: fica escondida */ } return; } }
     if (/CabecaoApp\//.test(navigator.userAgent || '')) raiz.classList.add('no-app');   // dentro do aplicativo: sem barra de rolagem
     const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
     const ler = () => { try { const v = localStorage.getItem('cab_tema'); return v === 'claro' || v === 'escuro' ? v : 'auto'; } catch (e) { return 'auto'; } };

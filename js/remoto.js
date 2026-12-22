@@ -5,7 +5,7 @@
 // =====================================================================
 
 // >>> Mude este número a cada novo APK que você lançar <<<
-const VERSAO_ATUAL_APP = "1.1.1";
+const VERSAO_ATUAL_APP = "2.0.0";
 
 const CHAVE_BLOQUEIO_CACHE = 'cabecao_bloqueio_remoto';
 

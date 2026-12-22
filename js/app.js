@@ -35,7 +35,7 @@ function toast(mensagem, tipo = 'ok') {
 
 // versão dos Termos de uso e da Política de Privacidade: mudou o texto de forma importante?
 // troque aqui e todo mundo aceita de novo no próximo acesso
-const VERSAO_TERMOS = '2026-11-19';
+const VERSAO_TERMOS = '2026-12-22';
 window.VERSAO_TERMOS = VERSAO_TERMOS;
 
 function esconderSplash() {
@@ -1924,14 +1924,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const box = document.createElement('div');
             box.className = 'anuncio-sorteio';
             box.setAttribute('role', 'dialog');
-            box.innerHTML = '<video playsinline autoplay></video><span class="as-tag">Anúncio</span><button type="button" class="as-pular hidden"></button>';
+            box.innerHTML = '<video playsinline autoplay></video><span class="as-tag">Publicidade</span><button type="button" class="as-pular hidden"></button>';
             const v = box.querySelector('video'), b = box.querySelector('.as-pular');
             let fim = false, seg = 5;
             const fechar = () => { if (fim) return; fim = true; clearInterval(t); clearTimeout(tl); try { v.pause(); } catch (e) { /* ok */ } box.remove(); resolve(); };
             const t = setInterval(() => {
                 seg--;
                 b.classList.remove('hidden');
-                if (seg > 0) { b.textContent = 'Pular em ' + seg; b.disabled = true; } else { b.textContent = 'Pular anúncio ▸'; b.disabled = false; clearInterval(t); }
+                if (seg > 0) { b.textContent = 'Pular em ' + seg; b.disabled = true; } else { b.textContent = 'Pular'; b.disabled = false; clearInterval(t); }
             }, 1000);
             b.textContent = ''; b.onclick = fechar;
             v.onended = fechar; v.onerror = fechar;

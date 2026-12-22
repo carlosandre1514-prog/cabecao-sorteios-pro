@@ -64,8 +64,8 @@ sem mostrar nomes.
 Toda arena nova começa **esperando aprovação**: o dono já usa agenda, mensalistas e caixa,
 mas ela não aparece na vitrine e o link de reservas mostra "ainda está sendo liberada".
 
-O administrador aprova no app Cabeção Sorteios Pro: **Mais → Administrador → Cabeção Arenas**
-(abas Esperando / Aprovadas / Todas). Ao aprovar, a arena entra na vitrine na hora e o app
+O administrador aprova em `admin/`, aba **Arenas** (no app: **Mais → Administração**).
+Ao aprovar, a arena entra na vitrine na hora e o painel
 oferece avisar o dono no WhatsApp. "Tirar" remove da vitrine e bloqueia novos pedidos;
 a agenda do dono continua funcionando.
 
