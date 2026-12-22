@@ -99,6 +99,7 @@ export function sementes() {
     const peds = {}; [[1, 'q1', '21:00', 0], [1, 'q1', '22:00', 1], [2, 'q2', '18:00', 6], [3, 'q3', '17:00', 2]].forEach(([d, q, h, g], i) => { if (livre(d, q, h)) peds['p' + i] = { data: iso(d), quadra: q, hora: h, nome: gente[g][0], fone: gente[g][1], valor: q === 'q3' ? 80 : 120, em: Date.now() - (i + 1) * 14 * 6e4, uid: 'cx' + i, ...(i === 1 ? { obs: 'É aniversário, dá pra levar som?' } : {}) }; });
     db.arenas_pedidos = { [id]: peds };
     db.arenas_privado = { [id]: { pix: { tipo: 'aleatoria', chave: '123e4567-e89b-12d3-a456-426614174000', nome: 'ARENA EXEMPLO' } } };
+    db.arenas_respostas = { [id]: { a: 'sim', c: 'sim' } };
     db.arenas_clientes = { cliente1: { nome: 'Rafael Lima', fone: '5588995550111', pedidos: {
         a: { arena: id, nomeArena: 'Arena Cabeção', data: iso(1), hora: '21:00', quadra: 'Quadra 1', valor: 120, em: Date.now() - 14 * 6e4 },
         b: { arena: 'pe-na-areia', nomeArena: 'Arena Pé na Areia', data: iso(4), hora: '17:00', quadra: 'Areia 1', valor: 90, em: Date.now() - 3 * 36e5 },

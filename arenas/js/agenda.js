@@ -334,6 +334,18 @@
         return { livres, total };
     }
 
+    // horas livres de um dia, juntando todas as quadras: [{ hora, quadra, preco }] (uma por hora, a mais barata)
+    function horasLivres({ arena, data, ocupacao, fixasPub, agora }) {
+        const porHora = new Map();
+        livresPublico({ arena, data, ocupacao, fixasPub, agora }).forEach(q => q.slots.forEach(s => {
+            if (!s.livre || s.passou) return;
+            const antes = porHora.get(s.hora);
+            if (!antes || s.preco < antes.preco) porHora.set(s.hora, { hora: s.hora, quadra: q.quadraId, preco: s.preco });
+        }));
+        const func = ((arena || {}).funcionamento || {})[diaSemana(data)];
+        return [...porHora.values()].sort((a, b) => minutoNoDia(a.hora, func) - minutoNoDia(b.hora, func));
+    }
+
     function idNovo() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
     return {
@@ -341,6 +353,6 @@
         FUNCIONAMENTO_PADRAO, horariosDoDia, minutoNoDia, chaveSlot, precoHorario, fixaValeNoDia, quadrasAtivas,
         FREQS, ORDINAIS, descreverFixa, vezesPorMes, proximasDatas, fixasConflitam, semanaDoMes, ehUltimaDoMes,
         montarDia, livresPublico, resumoFinanceiro, pendentesPagamento, normalizarFone, validarPedido,
-        formatarFone, resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
+        formatarFone, resumoVitrine, filtrarVitrine, cidadeBase, cidadesVitrine, livresHoje, horasLivres, reais, linkWhats, textoPedidoCliente, textoConfirmacao, textoLembrete, textoRecusa, idNovo
     };
 });

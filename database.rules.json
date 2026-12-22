@@ -373,7 +373,7 @@
       "$arena": {
         ".read": "auth != null && root.child('arenas/' + $arena + '/dono').val() === auth.uid",
         "$pedido": {
-          ".write": "(auth != null && !data.exists() && root.child('arenas/' + $arena + '/aceitaPedidos').val() === true && root.child('arenas_aprovadas/' + $arena).exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().parent().child('arenas_limite/' + auth.uid).val() === now) || (auth != null && root.child('arenas/' + $arena + '/dono').val() === auth.uid)",
+          ".write": "(auth != null && !data.exists() && root.child('arenas/' + $arena + '/aceitaPedidos').val() === true && root.child('arenas_aprovadas/' + $arena).exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().parent().child('arenas_limite/' + auth.uid).val() === now) || (auth != null && root.child('arenas/' + $arena + '/dono').val() === auth.uid) || (auth != null && data.exists() && !newData.exists() && data.child('uid').val() === auth.uid)",
           ".validate": "newData.hasChildren(['data', 'quadra', 'hora', 'nome', 'fone', 'em'])",
           "data": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
@@ -405,6 +405,15 @@
           "$outro": {
             ".validate": false
           }
+        }
+      }
+    },
+    "arenas_respostas": {
+      "$arena": {
+        "$pedido": {
+          ".read": true,
+          ".write": "auth != null && root.child('arenas/' + $arena + '/dono').val() === auth.uid",
+          ".validate": "$pedido.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.isString() && newData.val().matches(/^(sim|nao)$/)"
         }
       }
     },
