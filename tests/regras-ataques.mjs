@@ -303,7 +303,8 @@ await t('entulho: contador inventado, data absurda, suporte gigante e link com c
     const lista = { dono: 'u1', titulo: 'Racha de Quinta', aberta: true, criadoEm: 1, limite: 18, jogadores: [{ id: 'j1', nome: 'Zé' }], visual: { nome: 'Quinta', cor: 'verde' }, quando: 'Quinta, 20h', pagamento: 'R$ 10', prazo: 0, pix: { tipo: 'telefone', chave: '+5588999990000', nome: 'Zé' } };
     await assertSucceeds(set(ref(db('u1'), 'presenca/LISTA234'), lista));
     await assertSucceeds(set(ref(db('u1'), 'presenca/LISTA234/quando'), 'Sexta, 20h'));
-    await assertSucceeds(set(ref(db('anonY', { firebase: { sign_in_provider: 'anonymous' } }), 'presenca/LISTA234/respostas/j1'), { status: 'vou', em: 1, uid: 'anonY' }));
+    await assertSucceeds(set(ref(db('anonY', { firebase: { sign_in_provider: 'anonymous' } }), 'presenca/LISTA234/respostas/j1'), { status: 'vou', em: 1, uid: 'anonY', aceite: 1 }));
+    await assertFails(set(ref(db('anonY', { firebase: { sign_in_provider: 'anonymous' } }), 'presenca/LISTA234/respostas/j1'), { status: 'vou', em: 1, uid: 'anonY', aceite: '<b>' }));
     await assertFails(set(ref(db('u2'), 'presenca/LISTA234/quando'), 'invadido'));
     await assertFails(set(ref(db('u1'), 'presenca/LISTA235'), { ...lista, dono: 'outro' }));
     await assertFails(set(ref(db('u1'), 'presenca/LISTA236'), { ...lista, titulo: 'x'.repeat(9000) }));
@@ -321,15 +322,18 @@ await t('quadra e vitrine: preço é número, etiqueta não vira página', async
     await assertFails(set(ref(db('hacker'), 'arenas_vitrine/gol'), v));
 });
 
-await t('CPF do responsável: só o administrador lê, e ele nunca entra na parte pública', async () => {
+await t('quem vende: CPF e endereço só para quem tem conta, e só o administrador muda', async () => {
     await semRegras((d) => set(ref(d, 'admin/uid'), 'admReal'));
-    const adm = db('admReal', { email: ADM });
-    await assertSucceeds(set(ref(adm, 'admin/cpf'), '123.456.789-09'));
-    await assertSucceeds(get(ref(adm, 'admin/cpf')));
-    await assertFails(get(ref(db(null), 'admin/cpf')));
-    await assertFails(get(ref(db('u1', { email: 'u1@x.com' }), 'admin/cpf')));
-    await assertFails(set(ref(db('u1', { email: 'u1@x.com' }), 'admin/cpf'), '111.444.777-35'));
-    await assertFails(set(ref(adm, 'configuracoes/legal/documento'), '123.456.789-09'));
+    const adm = db('admReal', { email: ADM }), cliente = db('u1', { email: 'u1@x.com' }), anonimo = db('anonZ', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertSucceeds(set(ref(adm, 'vendedor/cpf'), '123.456.789-09'));
+    await assertSucceeds(set(ref(adm, 'vendedor/endereco'), 'Rua A, 10, Cidade/CE'));
+    await assertSucceeds(get(ref(cliente, 'vendedor')));
+    await assertFails(get(ref(db(null), 'vendedor')));
+    await assertFails(get(ref(anonimo, 'vendedor/cpf')));
+    await assertFails(set(ref(cliente, 'vendedor/cpf'), '111.444.777-35'));
+    await assertFails(set(ref(adm, 'vendedor/cpf'), '<img src=x>'));
+    await assertFails(set(ref(adm, 'vendedor/outro'), 'x'));
+    await assertFails(set(ref(adm, 'configuracoes/legal/documento'), '123.456.789-09'));   // CPF nunca na parte pública
     await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), '11.222.333/0001-81'));
     await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), null));
 });

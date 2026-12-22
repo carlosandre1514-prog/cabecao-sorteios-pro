@@ -14,7 +14,8 @@ salvar();
 window.demoZerar = () => { try { localStorage.removeItem(CHAVE); } catch (e) { /* ok */ } };
 
 const partes = (p) => String(p || '').split('/').filter(Boolean);
-const ler = (p) => partes(p).reduce((a, k) => (a == null ? undefined : a[k]), DB);
+const GRATIS = new URLSearchParams(location.search).get('gratis') === '1';   // o app de quem não é Pro
+const ler = (p) => (GRATIS && /^\/?planos\/u1/.test(p) ? null : partes(p).reduce((a, k) => (a == null ? undefined : a[k]), DB));
 const copia = (v) => (v == null ? null : JSON.parse(JSON.stringify(v)));
 function gravar(p, v) {
     const ks = partes(p); if (!ks.length) { DB = v || {}; return; }

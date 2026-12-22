@@ -14,6 +14,7 @@ const GRUPOS = [
         ['sp-inicio', 'Início', 'O próximo passo do racha', 'index.html'],
         ['sp-elenco', 'Elenco', 'Jogadores e estrelas', 'index.html', aba('tab-jogadores')],
         ['sp-sorteio', 'Sorteio', 'Marcar quem veio e sortear', 'index.html', aba('tab-sorteio')],
+        ['sp-anuncio', 'Anúncio no sorteio', 'Quem não é Pro vê antes', 'index.html?gratis=1', ['[data-tab="tab-sorteio"]', '#btn-sortear']],
         ['sp-jogo', 'Jogo', 'Cronômetro, gols e tabela', 'index.html', aba('tab-campeonato')],
         ['sp-caixa', 'Caixa', 'Mensalistas e diárias', 'index.html', aba('tab-financeiro')],
         ['sp-rank', 'Ranking', 'Artilharia do racha', 'index.html', mais('[data-ir="tab-ranking"]')],
@@ -23,7 +24,7 @@ const GRUPOS = [
         ['sp-login', 'Entrar', 'Login e cadastro', 'index.html?login=1']
     ]],
     ['Jogador do racha', 'O que abre pelo link no grupo, sem instalar nada.', [
-        ['sp-presenca', 'Lista de presença', 'Vou ou não vou', 'presenca.html?c=RACHA234'],
+        ['sp-presenca', 'Lista de presença', 'Toca no nome e confirma', 'presenca.html?c=RACHA234'],
         ['sp-aovivo', 'Placar ao vivo', 'Para quem está em casa', 'ao-vivo.html?c=PLACAR23'],
         ['sp-conheca', 'Conheça o app', 'Página para divulgar', 'conheca.html']
     ]],

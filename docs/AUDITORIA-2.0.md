@@ -7,7 +7,7 @@ Situação: **pronta para você analisar. Ainda não foi publicada.**
 
 | O que foi olhado | Resultado |
 |---|---|
-| Ataques às regras do banco (`tests/regras-ataques.mjs`) | 34 de 34 bloqueados, no emulador do Firebase |
+| Ataques às regras do banco (`tests/regras-ataques.mjs`) | 35 de 35 passam, no emulador do Firebase |
 | Uso normal nas regras (`tests/uso-real.mjs`) | 16 de 16 passam |
 | Texto de usuário virando código na página (XSS) | Revisado nas telas do app, das arenas e da administração. Nenhum caso aberto |
 | Senhas ou chaves secretas no código ou no histórico do GitHub | Nenhuma |
@@ -41,6 +41,8 @@ Situação: **pronta para você analisar. Ainda não foi publicada.**
   pede o aceite de novo.
 - **Política de Privacidade** (LGPD) atualizada: pagamento direto, resposta do pedido, anúncios e o motivo de não haver
   encarregado nomeado.
+- **Nome na lista de presença**: quem escolhe o próprio nome, ou entra como "Sou novo no racha", autoriza o uso do nome
+  na lista, no sorteio e no placar. A data da autorização fica guardada.
 - **Anúncios**: sempre marcados como "Publicidade", iguais para todos, e proibidos os de aposta, bebida, cigarro e
   conteúdo adulto.
 - **Licenças** de terceiros: fonte Archivo (SIL Open Font) e Three.js (MIT), as duas livres para uso comercial.
@@ -58,7 +60,7 @@ por algo como "Times equilibrados em segundos", sem moedas e sem presente.
 1. **Publicar as regras novas do banco**: Firebase → Realtime Database → Regras → colar `database.rules.json` → Publicar.
    Fazer isso junto com a publicação do site. Sem as regras novas, a lista de assinantes, a resposta do pedido e a opção
    "na hora / antes por Pix" não gravam.
-2. **Dados do responsável**: Administração → Sorteios → Dados do responsável. O CPF fica em `admin/cpf`,
-   que só o administrador lê, e não aparece em nenhuma página. O Decreto 7.962/2013 pede que quem vende pela internet mostre
-   CPF ou CNPJ e endereço: com o CNPJ do MEI, preencha o campo CNPJ, que é o público.
+2. **Dados do responsável**: Administração → Sorteios → Dados do responsável. O Decreto 7.962/2013
+   pede que quem compra veja nome, CPF ou CNPJ, endereço e contato. CPF e endereço ficam em `vendedor`, que o banco só entrega
+   para quem está logado, e aparecem na tela do plano Pro, antes do pagamento. Com CNPJ, o CPF sai sozinho.
 3. **Marca**: registrar "Cabeção Sorteios" e "Cabeção Arenas" no INPI antes de comercializar.

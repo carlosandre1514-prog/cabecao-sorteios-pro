@@ -1,5 +1,5 @@
 // presenca.js — lista de presença por link (presenca.html?c=CODIGO). Quem tem o link responde sem criar conta.
-import { db, ref, onValue, set, update, $, esc, codigo, entrarAnonimo, contar, ligarConvite, aplicarVisual, avisar, vazio } from './publica.js?v=0763afb0c3';
+import { db, ref, onValue, set, update, $, esc, codigo, entrarAnonimo, contar, ligarConvite, aplicarVisual, avisar, vazio } from './publica.js?v=a9418ca1d1';
 
 const chaveEu = 'cabecao_presenca_eu_' + codigo;
 const lerEu = () => { try { return localStorage.getItem(chaveEu); } catch (e) { return null; } };
@@ -9,7 +9,9 @@ const plural = (n, um, muitos) => n + ' ' + (n === 1 ? um : muitos);
 
 let dados = null;      // presenca/<codigo>
 let eu = lerEu();      // id do jogador escolhido neste aparelho
-let trocando = false;  // digitando outro nome
+let trocando = false;  // escolhendo outro nome
+let passo = 'nomes';   // nomes (escolher no elenco) | confirmar (é este mesmo?) | novo (não está no elenco)
+let escolhido = null, busca = '', enviando = false;
 let pessoas = [];
 let pixAtual = '';
 
@@ -17,23 +19,30 @@ ligarConvite('presenca_cta');
 
 // ---------- respostas ----------
 async function responder(id, status, extra) {
-    if (!dados || !dados.aberta) return;
+    if (!dados || !dados.aberta) return false;
     const atual = (dados.respostas || {})[id];
     // mantém o horário original enquanto continuar "vou" (não perde a vaga ao tocar de novo)
     const em = (atual && atual.status === 'vou' && status === 'vou') ? atual.em : Date.now();
     // convidado mudando a resposta: mantém o nome (senão ele some da lista)
     const manter = (atual && atual.convidado) ? { nome: atual.nome, convidado: true, goleiro: !!atual.goleiro } : {};
     if (atual && atual.paguei && status === 'vou') manter.paguei = atual.paguei;
+    // quando a pessoa autorizou o uso do nome (a primeira vez vale)
+    manter.aceite = (atual && atual.aceite) || Date.now();
     const u = await entrarAnonimo();
-    if (!u) { avisar('Não consegui conectar. Confira a internet e tente de novo.', 'erro'); return; }
-    if (atual && atual.removido) { avisar('O organizador tirou você desta lista. Fale com ele se for engano.', 'erro'); return; }
-    if (atual && atual.uid && atual.uid !== u.uid) { avisar('Esse nome já respondeu por outro celular. Use o mesmo celular ou peça ao organizador para mudar.', 'erro'); return; }
+    if (!u) { avisar('Não consegui conectar. Confira a internet e tente de novo.', 'erro'); return false; }
+    if (atual && atual.removido) { avisar('O organizador tirou você desta lista. Fale com ele se for engano.', 'erro'); return false; }
+    if (atual && atual.uid && atual.uid !== u.uid) { avisar('Esse nome já respondeu por outro celular. Use o mesmo celular ou peça ao organizador para mudar.', 'erro'); return false; }
     try {
-        await set(ref(db, 'presenca/' + codigo + '/respostas/' + id), Object.assign({ status, em }, manter, extra || {}, { uid: u.uid }));
+        const onde = ref(db, 'presenca/' + codigo + '/respostas/' + id), resposta = Object.assign({ status, em }, manter, extra || {}, { uid: u.uid });
+        // banco ainda com as regras antigas não conhece "aceite": confirma do mesmo jeito, sem ele
+        await set(onde, resposta).catch(() => { const { aceite, ...resto } = resposta; return set(onde, resto); });
+        dados.respostas = Object.assign({}, dados.respostas, { [id]: resposta });   // já vale na tela, antes de o banco responder
         contar('presenca_resposta', { status });
         avisar(status === 'vou' ? 'Presença confirmada!' : 'Resposta salva: você não vai.');
+        return true;
     } catch (e) {
         avisar('Não foi possível salvar. A lista pode ter sido fechada pelo organizador.', 'erro');
+        return false;
     }
 }
 // "Já paguei": o jogador avisa; só vira PAGO quando o organizador confirmar no app
@@ -96,19 +105,41 @@ function htmlEu(d, r, meu, nomeRacha, fmtPrazo) {
         ${pag}
         ${d.aberta ? `<div class="dois-botoes"><button type="button" class="btn ${vaga || fila >= 0 ? 'btn-secondary' : 'btn-primary'}" data-resp="vou" ${vaga || fila >= 0 ? 'disabled' : ''}>${ic('check')}Vou</button>
             <button type="button" class="btn btn-secondary" data-resp="nao" ${naoVai ? 'disabled' : ''}>${ic('x')}Não vou</button></div>` : '<p class="subtext">A lista foi fechada. Fale com o organizador para mudar.</p>'}
-        <button type="button" class="btn-texto" data-trocar>Não é você? Digitar outro nome</button></section>`;
+        <button type="button" class="btn-texto" data-trocar>Não é você? Escolher outro nome</button></section>`;
+}
+const PRIVACIDADE = '<a href="politica-privacidade.html">Privacidade</a>';
+// quem já respondeu por outro celular não pode ser escolhido de novo
+const ocupado = (p) => { const a = (dados.respostas || {})[p.id]; return !!(a && a.uid && p.id !== eu); };
+const doElenco = () => pessoas.filter(p => !p.convidado).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+function htmlNomes() {
+    const alvo = Logica.normalizarNome(busca), l = doElenco().filter(p => !alvo || Logica.normalizarNome(p.nome).includes(alvo));
+    return l.length ? l.map(p => {
+        const a = (dados.respostas || {})[p.id], sit = !a || !a.status ? '' : a.status === 'vou' ? 'Já confirmou' : 'Não vai';
+        return `<li><button type="button" class="nome-op" data-nome="${esc(p.id)}" ${ocupado(p) ? 'disabled' : ''}>${UI.camisa(UI.iniciais(p.nome), { goleiro: p.goleiro })}<span><b>${esc(p.nome)}</b>${sit ? `<small>${sit}</small>` : ''}</span></button></li>`;
+    }).join('') : '<li class="sem-nome">Não achei esse nome no elenco.</li>';
 }
 function htmlEntrar(podeCancelar) {
-    return `<section class="card entrar"><h2>Você vai?</h2>
+    const cancelar = podeCancelar ? '<button type="button" class="btn-texto" data-cancelar>Cancelar</button>' : '', total = doElenco().length;
+    const botoes = `<div class="dois-botoes"><button type="button" class="btn btn-primary" data-confirmar="vou">${ic('check')}Vou</button><button type="button" class="btn btn-secondary" data-confirmar="nao">${ic('x')}Não vou</button></div>`;
+    const p = passo === 'confirmar' && pessoas.find(x => x.id === escolhido);
+    if (p) return `<section class="card entrar"><div class="eu-topo">${UI.camisa(UI.iniciais(p.nome), { goleiro: p.goleiro })}<div><h2>${esc(p.nome)}</h2><p>Você vai?</p></div></div>
+        ${botoes}
+        <p class="dica">Ao confirmar, você autoriza que seu nome apareça nesta lista, no sorteio dos times e no placar deste racha, para quem tem o link. ${PRIVACIDADE}</p>
+        <button type="button" class="btn-texto" data-passo="nomes">Não sou eu, voltar aos nomes</button></section>`;
+    if (passo === 'novo' || !total) return `<section class="card entrar"><h2>${total ? 'Novo no racha' : 'Você vai?'}</h2>
         <div class="campo"><label for="meu-nome">Seu nome ou apelido</label>
-            <input id="meu-nome" list="nomes-elenco" maxlength="40" autocomplete="off" enterkeyhint="done" aria-describedby="dica-nome">
-            <datalist id="nomes-elenco">${pessoas.map(p => `<option value="${esc(p.nome)}">`).join('')}</datalist>
+            <input id="meu-nome" maxlength="40" autocomplete="off" enterkeyhint="done" aria-describedby="dica-nome">
             <p id="dica-nome" class="dica" role="status"></p></div>
-        <label id="linha-goleiro" class="hidden goleiro-op"><input type="checkbox" id="meu-goleiro" class="switch"><span>Sou goleiro</span></label>
-        <div class="dois-botoes"><button type="button" class="btn btn-primary" data-digitado="vou">${ic('check')}Vou</button>
-            <button type="button" class="btn btn-secondary" data-digitado="nao">${ic('x')}Não vou</button></div>
-        <p class="dica">Seu nome aparece nesta lista para quem tem o link. Use só nome ou apelido, sem telefone nem documento. <a href="politica-privacidade.html">Privacidade</a></p>
-        ${podeCancelar ? '<button type="button" class="btn-texto" data-cancelar>Cancelar</button>' : ''}</section>`;
+        <label class="goleiro-op"><input type="checkbox" id="meu-goleiro"><span>Sou goleiro</span></label>
+        <label class="goleiro-op autoriza"><input type="checkbox" id="meu-aceite"><span>Autorizo usar meu nome nesta lista, no sorteio dos times e no placar deste racha.</span></label>
+        <p class="dica erro-aceite hidden" id="erro-aceite" role="alert">Marque a autorização para entrar na lista.</p>
+        ${botoes}
+        <p class="dica">Quem tem o link vê o seu nome. Não coloque telefone nem documento. Para tirar, fale com o organizador. ${PRIVACIDADE}</p>
+        ${total ? '<button type="button" class="btn-texto" data-passo="nomes">Voltar aos nomes</button>' : cancelar}</section>`;
+    return `<section class="card entrar"><h2>Qual é o seu nome?</h2><p class="subtext">Toque no seu nome para confirmar a presença.</p>
+        ${total > 10 ? `<div class="busca-nome">${ic('search')}<input type="search" id="busca-nome" value="${esc(busca)}" placeholder="Buscar meu nome" aria-label="Buscar meu nome" autocomplete="off" maxlength="40"></div>` : ''}
+        <ul class="nomes-grade" id="nomes-grade">${htmlNomes()}</ul>
+        <button type="button" class="btn btn-secondary novo-racha" data-passo="novo">${ic('plus')}Sou novo no racha</button>${cancelar}</section>`;
 }
 
 function desenhar() {
@@ -125,7 +156,7 @@ function desenhar() {
     // convidado que o organizador colocou no elenco: passa a ser o jogador novo
     if (eu && !pessoas.some(p => p.id === eu) && d.migrados && d.migrados[eu]) { eu = String(d.migrados[eu]); gravarEu(eu); }
     const meu = pessoas.find(p => p.id === eu);
-    if (eu && !meu) { eu = null; gravarEu(null); }
+    if (eu && !meu && !enviando) { eu = null; gravarEu(null); }
 
     // vagas em campo: cada camisa cheia é uma pessoa, cada contorno é uma vaga
     const lim = r.limite, vg = r.vagasGoleiro, doLinha = r.confirmados.filter(c => !c.goleiro), doGol = r.confirmados.filter(c => c.goleiro);
@@ -143,7 +174,7 @@ function desenhar() {
 
     // listas (neutro nos pagamentos: a lista é pública e não expõe quem está atrasado)
     const temPag = !!(d.prazo || d.pagamento || Object.keys(d.pagos || {}).length);
-    const tag = p => p.pago === undefined || !temPag ? (p.convidado ? '<span class="selo">convidado</span>' : '')
+    const tag = p => p.pago === undefined || !temPag ? (p.convidado ? '<span class="selo">novo</span>' : '')
         : p.pago ? '<span class="selo bom">pago</span>' : p.aConfirmar ? '<span class="selo aviso">a confirmar</span>' : '<span class="selo">a pagar</span>';
     const linha = (p, i) => `<li class="${p.id === eu ? 'sou-eu' : ''}"><span class="pos">${i + 1}</span>${UI.camisa(UI.iniciais(p.nome), { goleiro: p.goleiro })}<b>${esc(p.nome)}</b>${tag(p)}</li>`;
     const bloco = (titulo, l, extra) => (l.length ? `<h2 class="grupo">${titulo} <span>${l.length}</span></h2>${extra || ''}<ol class="card pessoas">${l.map(linha).join('')}</ol>` : '');
@@ -152,50 +183,71 @@ function desenhar() {
     const nomes = (titulo, l) => (l.length ? `<h2 class="grupo">${titulo} <span>${l.length}</span></h2><p class="nomes">${l.map(p => esc(p.nome) + (p.removido ? ' (retirado)' : '')).join(', ')}</p>` : '');
     h += nomes('Não vão', r.naoVao) + nomes('Sem resposta', r.semResposta);
 
-    const campo = $('meu-nome');
-    const antes = campo ? { nome: campo.value, gol: $('meu-goleiro').checked, foco: document.activeElement === campo } : null;
+    // chegou resposta de outra pessoa no meio: não perde o que estava sendo digitado
+    const campo = $('meu-nome'), focoBusca = document.activeElement && document.activeElement.id === 'busca-nome';
+    const antes = campo ? { nome: campo.value, gol: $('meu-goleiro').checked, sim: $('meu-aceite').checked, foco: document.activeElement === campo } : null;
     $('conteudo').innerHTML = h;
     if (antes && $('meu-nome')) {
-        $('meu-nome').value = antes.nome; $('meu-goleiro').checked = antes.gol;
+        $('meu-nome').value = antes.nome; $('meu-goleiro').checked = antes.gol; $('meu-aceite').checked = antes.sim;
         if (antes.foco) $('meu-nome').focus();
     }
+    if (focoBusca && $('busca-nome')) { const b = $('busca-nome'); b.focus(); try { b.setSelectionRange(b.value.length, b.value.length); } catch (e) { /* ok */ } }
     atualizarDica();
 }
 
-// mostra se o nome digitado já está na lista (evita nome repetido) ou se entra como convidado
+// nome novo igual a um que já existe: do elenco, oferece escolher; de outra pessoa nova, pede para diferenciar
 function atualizarDica() {
     const campo = $('meu-nome'), dica = $('dica-nome');
     if (!campo || !dica) return;
-    const nome = campo.value.trim(), achou = Logica.acharPorNome(pessoas, nome);
-    $('linha-goleiro').classList.toggle('hidden', !nome || !!achou);
-    dica.classList.toggle('ok', !!achou);
-    dica.textContent = !nome ? '' : achou ? `Você está no elenco: ${achou.nome}` : 'Nome novo: você entra como convidado.';
+    const achou = Logica.acharPorNome(pessoas, campo.value.trim());
+    dica.innerHTML = !achou ? '' : achou.convidado || ocupado(achou) ? 'Esse nome já está na lista. Coloque o sobrenome ou um apelido.' : `Esse nome já está no elenco. <button type="button" class="btn-texto" data-nome="${esc(achou.id)}">Sou eu</button>`;
 }
-async function enviarDigitado(status, botao) {
-    const nome = ($('meu-nome').value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!nome) { $('meu-nome').focus(); $('dica-nome').textContent = 'Digite seu nome primeiro.'; return; }
-    botao.disabled = true;
-    const achou = Logica.acharPorNome(pessoas, nome), gol = !!$('meu-goleiro').checked;
-    eu = achou ? achou.id : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    gravarEu(eu); trocando = false;
-    await responder(eu, status, achou ? null : { nome, convidado: true, goleiro: gol });
-    botao.disabled = false;
+function irPara(p) {
+    passo = p; if (p === 'nomes') busca = '';
+    desenhar();
+    const topo = $('conteudo').querySelector('.entrar'); if (topo) window.scrollTo({ top: Math.max(0, topo.getBoundingClientRect().top + scrollY - 16), behavior: 'smooth' });
+    if (p === 'novo') $('meu-nome').focus({ preventScroll: true });
+}
+async function confirmar(status, botao) {
+    let id = escolhido, extra = null;
+    if ($('meu-nome')) {
+        const nome = $('meu-nome').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+        if (!nome) { $('meu-nome').focus(); $('dica-nome').textContent = 'Escreva seu nome primeiro.'; return; }
+        if (Logica.acharPorNome(pessoas, nome)) { atualizarDica(); $('meu-nome').focus(); return; }
+        $('erro-aceite').classList.toggle('hidden', $('meu-aceite').checked);
+        if (!$('meu-aceite').checked) { $('meu-aceite').focus(); return; }
+        id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        extra = { nome, convidado: true, goleiro: !!$('meu-goleiro').checked };
+    }
+    if (!id) return;
+    botao.disabled = true; enviando = true;
+    const ok = await responder(id, status, extra);
+    enviando = false;
+    if (!ok) { botao.disabled = false; return; }
+    eu = id; gravarEu(eu); trocando = false; passo = 'nomes'; escolhido = null; busca = '';
+    desenhar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 $('conteudo').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b || !dados) return;
-    if (b.dataset.digitado) return enviarDigitado(b.dataset.digitado, b);
+    if (b.dataset.confirmar) return confirmar(b.dataset.confirmar, b);
+    if (b.dataset.nome) { escolhido = b.dataset.nome; return irPara('confirmar'); }
+    if (b.dataset.passo) return irPara(b.dataset.passo);
     if (b.hasAttribute('data-copiar-pix')) return copiarPix(b);
     if (b.dataset.paguei && eu) { b.disabled = true; await marcarPaguei(eu, b.dataset.paguei === 'sim'); return desenhar(); }
     if (b.dataset.resp && eu) { b.disabled = true; await responder(eu, b.dataset.resp); return desenhar(); }
-    if (b.hasAttribute('data-trocar')) { trocando = true; desenhar(); $('meu-nome').focus(); }
+    if (b.hasAttribute('data-trocar')) { trocando = true; return irPara('nomes'); }
     if (b.hasAttribute('data-cancelar')) { trocando = false; desenhar(); }
 });
-$('conteudo').addEventListener('input', (e) => { if (e.target.id === 'meu-nome') atualizarDica(); });
+$('conteudo').addEventListener('input', (e) => {
+    if (e.target.id === 'meu-nome') atualizarDica();
+    if (e.target.id === 'meu-aceite') $('erro-aceite').classList.add('hidden');
+    if (e.target.id === 'busca-nome') { busca = e.target.value; $('nomes-grade').innerHTML = htmlNomes(); }
+});
 $('conteudo').addEventListener('keydown', (e) => {
-    if (e.target.id === 'meu-nome' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('[data-digitado="vou"]'); if (b) b.click(); }
+    if (e.target.id === 'meu-nome' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
 });
 
 const parar = (titulo, texto) => { $('titulo').textContent = titulo; $('quando').textContent = ''; $('vagas').innerHTML = ''; $('conteudo').innerHTML = vazio('link', titulo, texto); };

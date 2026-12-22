@@ -8,7 +8,7 @@
 //
 // AO LANÇAR VERSÃO NOVA: troque VERSAO abaixo pelo mesmo ?v= usado no index.html.
 // =====================================================================
-const VERSAO = '0763afb0c3';
+const VERSAO = 'a9418ca1d1';
 const CACHE = 'cabecao-' + VERSAO;
 const FIREBASE = 'https://www.gstatic.com/firebasejs/11.0.0/';
 
@@ -77,6 +77,7 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(req.url);
     if (url.href.startsWith(FIREBASE)) { e.respondWith(primeiroCache(req)); return; }
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.endsWith('.mp4')) return;   // vídeo vai direto: o navegador pede em pedaços e guarda sozinho
     if (url.searchParams.has('v')) { e.respondWith(primeiroCache(req)); return; }
     e.respondWith(primeiroRede(req));
 });

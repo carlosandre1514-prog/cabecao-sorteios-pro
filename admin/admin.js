@@ -47,7 +47,7 @@
         });
         fb.aoMudarLogin(async (u) => {
             parar();
-            if (!u || u.isAnonymous) { st.user = null; st.cpf = undefined; $('raiz').innerHTML = ''; return mostrar('tela-login'); }
+            if (!u || u.isAnonymous) { st.user = null; st.vende = undefined; $('raiz').innerHTML = ''; return mostrar('tela-login'); }
             mostrar('carregando');
             // só o administrador consegue ler /admin; qualquer outra conta sai na hora
             let adm;
@@ -70,7 +70,7 @@
         const o = (caminho, k, pos) => { const off = fb.ouvir(caminho, (v) => { st[k] = pos ? pos(v) : v || {}; if (st.user) atualizar(k); }); if (typeof off === 'function') st.parar.push(off); };
         o('arenas', 'arenas'); o('arenas_acessos', 'acessos'); o('arenas_aprovadas', 'aprov'); o('suporte', 'suporte'); o('arenas_anuncios', 'anuncios'); o('anuncios_sorteio', 'videos'); o('configuracoes', 'conf');
         o('arenas_anuncios_ativo', 'ativo', (v) => v !== false); o('anuncios_sorteio_ativo', 'vativo', (v) => v === true);
-        o('planos', 'planos', (v) => v); o('admin/cpf', 'cpf', (v) => v || '');
+        o('planos', 'planos', (v) => v); o('vendedor', 'vende');
         carregarUso(); st.parar.push(((t) => () => clearInterval(t))(setInterval(carregarUso, 3e5)));
     }
     async function carregarUso() {
@@ -79,7 +79,7 @@
         if (st.user && st.aba === 'resumo') desenhar();
     }
     // o que cada tela mostra: só redesenha se o dado que mudou aparece nela (e não apaga o que está sendo digitado)
-    const USA = { resumo: ['arenas', 'aprov', 'suporte', 'planos'], sorteios: ['conf', 'planos', 'cpf'], arenas: ['arenas', 'aprov', 'acessos'], suporte: ['suporte'], anuncios: ['anuncios', 'ativo', 'videos', 'vativo'] };
+    const USA = { resumo: ['arenas', 'aprov', 'suporte', 'planos'], sorteios: ['conf', 'planos', 'vende'], arenas: ['arenas', 'aprov', 'acessos'], suporte: ['suporte'], anuncios: ['anuncios', 'ativo', 'videos', 'vativo'] };
     function atualizar(k) { selos(); if (USA[st.aba].includes(k) && !sujo) desenhar(); }
 
     // ---------- estrutura e navegação ----------
@@ -241,13 +241,19 @@
         },
         legal(c) {
             const l = (st.conf || {}).legal || {};
-            formulario(c, `<p class="subtext">Menos o CPF, estes dados aparecem nos Termos de uso e na Privacidade. A lei do comércio eletrônico (Decreto 7.962/2013) pede nome, CPF ou CNPJ, endereço e um contato de quem vende.</p>
-                ${campo('g-nome', 'Nome ou razão social', l.responsavel, 'maxlength="120"')}${campo('g-cpf', 'Seu CPF', st.cpf, 'maxlength="14" inputmode="numeric" class="escondido"', 'Fica guardado só aqui. Só a sua conta de administrador consegue ler.')}<button type="button" class="btn btn-sm" id="g-ver" aria-pressed="false">Mostrar CPF</button>
-                ${campo('g-doc', 'CNPJ', l.documento, 'maxlength="20" inputmode="numeric"', 'Este é público. Deixe vazio enquanto não abrir a empresa ou o MEI.')}${campo('g-end', 'Endereço comercial', l.endereco, 'maxlength="200" placeholder="Rua, número, cidade/UF, CEP"')}${campo('g-mail', 'E-mail de contato e de privacidade', l.email, 'maxlength="120" inputmode="email"', 'Fica público nas páginas legais.')}`, (v) => {
+            const q = st.vende || {};
+            formulario(c, `<p class="subtext">A lei do comércio eletrônico (Decreto 7.962/2013) pede que quem compra veja nome, CPF ou CNPJ, endereço e contato de quem vende.</p>
+                ${campo('g-nome', 'Nome ou razão social', l.responsavel, 'maxlength="120"', 'Aparece nos Termos, na Privacidade e na tela de compra.')}${campo('g-mail', 'E-mail de contato e de privacidade', l.email, 'maxlength="120" inputmode="email"', 'Aparece nos mesmos lugares.')}
+                <h3 class="lista-rotulo">Só na tela de compra do Pro</h3>${campo('g-cpf', 'CPF', q.cpf, 'maxlength="14" inputmode="numeric" class="escondido"', 'Só vê quem tem conta e abre a tela do plano. Não fica no código, nas páginas abertas nem no Google.')}<button type="button" class="btn btn-sm" id="g-ver" aria-pressed="false">Mostrar CPF</button>
+                ${campo('g-end', 'Endereço', q.endereco || l.endereco, 'maxlength="200" placeholder="Rua, número, cidade/UF, CEP"', 'Aparece junto do CPF.')}
+                <h3 class="lista-rotulo">Quando tiver empresa ou MEI</h3>${campo('g-doc', 'CNPJ', l.documento, 'maxlength="20" inputmode="numeric"', 'É público. Ao salvar um CNPJ, o CPF sai do ar sozinho.')}`, (v) => {
                 if (v('g-mail') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('g-mail'))) return 'O e-mail não é válido.';
                 const cpf = v('g-cpf') && documento(v('g-cpf'), 11); if (cpf === null) return 'Confira o CPF: algum número não bate.';
-                const doc = v('g-doc') && documento(v('g-doc'), 14); if (doc === null) return 'Confira o CNPJ: ele tem 14 números. O CPF vai no campo de cima.';
-                return { ...(cpf || st.cpf !== undefined ? { '/admin/cpf': cpf || null } : {}), 'legal/responsavel': v('g-nome') || null, 'legal/documento': doc || null, 'legal/endereco': v('g-end') || null, 'legal/email': v('g-mail') || null };
+                const doc = v('g-doc') && documento(v('g-doc'), 14); if (doc === null) return 'Confira o CNPJ: ele tem 14 números. O CPF vai no campo dele, mais acima.';
+                const end = v('g-end'), r = { 'legal/responsavel': v('g-nome') || null, 'legal/documento': doc || null, 'legal/endereco': null, 'legal/email': v('g-mail') || null };
+                // ainda não chegou do banco e o campo está vazio: não apaga o que já estava salvo
+                if (st.vende !== undefined || cpf || end) Object.assign(r, { '/vendedor/cpf': doc ? null : cpf || null, '/vendedor/endereco': end || null, 'legal/na_compra': cpf || end ? true : null });
+                return r;
             });
             $('g-ver').onclick = () => { const some = $('g-cpf').classList.toggle('escondido'); $('g-ver').textContent = some ? 'Mostrar CPF' : 'Esconder CPF'; $('g-ver').setAttribute('aria-pressed', String(!some)); };
         }
@@ -390,11 +396,11 @@
         const video = st.fAn === 'sorteio', casa = (id) => Base.BANNERS.some((b) => b.id === id), itens = Object.entries((video ? st.videos : st.anuncios) || {}).filter(([id, a]) => a && !casa(id)).sort((a, b) => (a[1].criado || 0) - (b[1].criado || 0)), ligado = video ? st.vativo : st.ativo, meus = video ? [] : Base.BANNERS.map((b) => ({ ...b, fora: !!(st.anuncios || {})[b.id] }));
         const situacao = (a) => (a.ate ? (a.ate < Date.now() ? '<span class="selo erro">Vencido</span>' : `<span class="selo">Até ${diaBR(a.ate)}</span>`) : '<span class="selo">Sem data para acabar</span>');
         c.innerHTML = `<div class="miolo adm-an"><div class="seg"><button type="button" class="${video ? '' : 'on'}" data-t="arenas">Banners nas Arenas</button><button type="button" class="${video ? 'on' : ''}" data-t="sorteio">Vídeo no sorteio</button></div>
-            <div class="card adm-liga"><label class="liga"><span><b>${ligado ? 'Ligado' : 'Desligado'}</b><small>${video ? 'Passa um vídeo quando a pessoa toca em Sortear. Dá para pular depois de 5 segundos. Quem é Pro não vê.' : 'Aparecem no topo da vitrine, com o aviso "Publicidade". Cada um fica uns 7 segundos.'}</small></span><input type="checkbox" class="chk-presenca" id="an-liga"${ligado ? ' checked' : ''}><span class="switch"></span></label></div>
+            <div class="card adm-liga"><label class="liga"><span><b>${ligado ? 'Ligado' : 'Desligado'}</b><small>${video ? 'Passam até 3 vídeos quando a pessoa toca em Sortear. Cada um pode ser pulado depois de 7 segundos, e no fim aparece o convite para o Pro. Quem é Pro não vê.' : 'Aparecem no topo da vitrine, com o aviso "Publicidade". Cada um fica uns 7 segundos.'}</small></span><input type="checkbox" class="chk-presenca" id="an-liga"${ligado ? ' checked' : ''}><span class="switch"></span></label></div>
             <button type="button" class="btn btn-primary cf-cheio" id="an-novo">${ic('plus')}${video ? 'Novo vídeo' : 'Novo banner'}</button>
             ${meus.length ? `<h3 class="lista-rotulo">Banners do Cabeção</h3><div class="adm-anuncios">${meus.map((b) => `<article class="card ${b.fora ? 'fora' : ''}"><div class="adm-midia banner"><img src="../arenas/${b.img}" alt=""></div><div class="adm-an-pe"><div><b>${esc(b.nome)}</b><small>${b.fora ? 'Fora do carrossel' : 'Passando no carrossel'}</small></div><button type="button" class="btn btn-sm ${b.fora ? '' : 'btn-perigo'}" data-casa="${b.id}">${b.fora ? 'Pôr de volta' : 'Tirar'}</button></div></article>`).join('')}</div>${itens.length ? '<h3 class="lista-rotulo">De anunciantes</h3>' : ''}` : ''}
-            ${itens.length ? `<div class="adm-anuncios">${itens.map(([id, a], i) => `<article class="card"><div class="adm-midia ${video ? '' : 'banner'}">${video ? (/^https:\/\//.test(a.url || '') ? `<video src="${esc(a.url)}" preload="metadata" controls playsinline></video>` : '') : `<img src="${esc(a.img)}" alt="">`}</div><div class="adm-an-pe"><div><b>${video ? i + 1 + '. ' : ''}${esc(a.nome || 'Sem nome')}</b>${a.link ? `<small>${esc(a.link.replace(/^https:\/\//, ''))}</small>` : ''}${video ? '' : situacao(a)}</div><button type="button" class="btn btn-perigo btn-sm" data-tirar="${esc(id)}">Tirar</button></div></article>`).join('')}</div>`
-            : video ? vazio('video', 'Nenhum vídeo ainda', 'Com um só vídeo, passa sempre ele. Com vários, um de cada vez, na ordem.') : '<p class="dica adm-dica">Banner de anunciante: 1600 por 400. A imagem é cortada e reduzida aqui mesmo.</p>'}</div>`;
+            ${itens.length ? `<div class="adm-anuncios ${video ? 'adm-em-pe' : ''}">${itens.map(([id, a], i) => `<article class="card"><div class="adm-midia ${video ? '' : 'banner'}">${video ? (/^https:\/\//.test(a.url || '') ? `<video src="${esc(a.url)}" preload="metadata" controls playsinline></video>` : '') : `<img src="${esc(a.img)}" alt="">`}</div><div class="adm-an-pe"><div><b>${video ? i + 1 + '. ' : ''}${esc(a.nome || 'Sem nome')}</b>${a.link ? `<small>${esc(a.link.replace(/^https:\/\//, ''))}</small>` : ''}${video ? '' : situacao(a)}</div><button type="button" class="btn btn-perigo btn-sm" data-tirar="${esc(id)}">Tirar</button></div></article>`).join('')}</div>`
+            : video ? '<p class="dica adm-dica">Nenhum vídeo ainda. Enquanto não tiver vídeo, o sorteio sai direto, mesmo ligado.</p>' : '<p class="dica adm-dica">Banner de anunciante: 1600 por 400. A imagem é cortada e reduzida aqui mesmo.</p>'}</div>`;
         // os banners da casa vêm no site: "tirar" grava o mesmo id já vencido, "pôr de volta" apaga essa marca
         cada(c, '[data-casa]', (b) => { const k = b.dataset.casa, x = Base.BANNERS.find((y) => y.id === k), fora = !!(st.anuncios || {})[k]; ocupado(b, true); fazer(fora ? fb.apagar('arenas_anuncios/' + k) : fb.gravar('arenas_anuncios/' + k, { img: raiz() + 'arenas/' + x.img, nome: x.nome, criado: Date.now(), ate: 1 }), fora ? 'De volta ao carrossel' : 'Tirado do carrossel').then((ok) => { if (!ok) ocupado(b, false); }); });
         cada(c, '[data-t]', (b) => { st.fAn = b.dataset.t; desenhar(); });
@@ -403,7 +409,7 @@
         cada(c, '[data-tirar]', async (b) => { if (await confirmar({ titulo: 'Tirar do ar?', texto: 'O anúncio some para todo mundo agora.', ok: 'Tirar', perigo: true })) fazer(fb.apagar((video ? 'anuncios_sorteio/' : 'arenas_anuncios/') + b.dataset.tirar), 'Tirado do ar'); });
     };
     function novoVideo() {
-        abrirSheet('Novo vídeo', `<form novalidate>${campo('v-nome', 'Anunciante', '', 'maxlength="60"')}${campo('v-url', 'Link do vídeo (.mp4)', '', 'inputmode="url" maxlength="300" placeholder="https://"', 'Vídeo deitado, curto e leve: até 15 segundos e 5 MB.')}<div id="v-erro" class="aviso-faixa perigo hidden" role="alert" style="margin-top:14px"></div><div class="sheet-acoes"><button type="submit" class="btn btn-primary">Pôr no ar</button></div></form>`, (p) => {
+        abrirSheet('Novo vídeo', `<form novalidate>${campo('v-nome', 'Anunciante', '', 'maxlength="60"')}${campo('v-url', 'Link do vídeo (.mp4)', '', 'inputmode="url" maxlength="300" placeholder="https://"', 'Vídeo em pé (9 por 16), de 10 segundos e até 3 MB.')}<div id="v-erro" class="aviso-faixa perigo hidden" role="alert" style="margin-top:14px"></div><div class="sheet-acoes"><button type="submit" class="btn btn-primary">Pôr no ar</button></div></form>`, (p) => {
             p.querySelector('form').onsubmit = async (e) => {
                 e.preventDefault(); const url = $('v-url').value.trim();
                 if (!url || !link(url)) { $('v-erro').textContent = 'O link precisa começar com https://'; return $('v-erro').classList.remove('hidden'); }

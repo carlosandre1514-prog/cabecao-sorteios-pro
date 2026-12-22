@@ -34,7 +34,18 @@ main.dentro { padding-top: 16px; padding-bottom: 26px; }
 .eu-topo p { font-weight: 640; color: var(--tinta-2); }
 .eu.vou .eu-topo p { color: var(--bom); } .eu.nao .eu-topo p { color: var(--erro); } .eu.espera .eu-topo p { color: var(--ouro-tinta); }
 .eu > .dois-botoes, .entrar > .dois-botoes { margin-top: 16px; }
-.entrar .campo { margin-top: 12px; } .entrar input[list] { font-size: 18px; min-height: 56px; }
+.entrar .campo { margin-top: 12px; } .entrar #meu-nome { font-size: 18px; min-height: 56px; }
+.busca-nome { position: relative; margin-top: 14px; } .busca-nome .i { position: absolute; left: 16px; top: 50%; margin-top: -11px; color: var(--tinta-3); pointer-events: none; } .busca-nome input { width: 100%; padding-left: 48px; }
+.nomes-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; list-style: none; padding: 0; }
+.nome-op { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 60px; padding: 6px 10px 6px 8px; border-radius: var(--r-2); background: var(--papel-2); box-shadow: inset 0 0 0 1px var(--linha); color: var(--tinta); text-align: left; }
+.nome-op .camisa { flex: none; width: 42px; height: 42px; } .nome-op span { min-width: 0; display: grid; } .nome-op b { font-size: 15px; font-weight: 680; line-height: 1.2; overflow-wrap: anywhere; } .nome-op small { font-size: 13px; color: var(--tinta-2); }
+.nome-op:disabled { background: none; } .nome-op:disabled .camisa { opacity: .5; } .nome-op:disabled b { color: var(--tinta-2); }
+@media (hover: hover) { .nome-op:not(:disabled):hover { box-shadow: inset 0 0 0 1.5px var(--marca); } }
+.sem-nome { grid-column: 1 / -1; padding: 14px 4px; color: var(--tinta-2); }
+.entrar .novo-racha { width: 100%; margin-top: 14px; }
+.goleiro-op input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--marca); } .goleiro-op.autoriza { align-items: flex-start; font-weight: 500; line-height: 1.4; }
+.erro-aceite { color: var(--erro); font-weight: 650; }
+@media (min-width: 640px) { .nomes-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .entrar .btn, .eu > .dois-botoes .btn { min-height: 56px; font-size: 18px; }
 .entrar > .dica { margin-top: 14px; }
 .dica.ok { color: var(--bom); font-weight: 650; }

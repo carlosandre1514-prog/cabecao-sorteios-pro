@@ -208,6 +208,7 @@
                     ${li('check', '<strong>Sem anúncio</strong> de patrocinador')}
                 </ul>
                 <div id="pro-acoes" class="pro-acoes"></div>
+                <section id="pro-vende" class="pro-vende hidden" aria-labelledby="pro-vende-t"></section>
             </div>`;
         document.body.appendChild(m);
         m.querySelector('#pro-fechar').addEventListener('click', fecharModal);
@@ -261,6 +262,20 @@
         const v = Number(config['preco_' + planoEscolhido]) || 0;
         const nome = { mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' }[planoEscolhido] || planoEscolhido;
         return v > 0 ? `Plano <strong>${nome}</strong>: pague <strong>${Logica.reais(v)}</strong>` : '';
+    }
+
+    // Decreto 7.962/2013: quem compra vê nome, CPF ou CNPJ, endereço e contato de quem vende.
+    // CPF e endereço ficam em /vendedor, que o banco só entrega para quem está logado.
+    function mostrarQuemVende(el) {
+        if (!el || !window.firebaseFns || !usuario) return;
+        const { ref, get } = window.firebaseFns, ler = c => get(ref(window.firebaseDb, c)).then(s => (s.exists() ? s.val() : null)).catch(() => null);
+        Promise.all([ler('configuracoes/legal'), ler('vendedor')]).then(([l, q]) => {
+            l = l || {}; q = q || {};
+            const doc = l.documento ? 'CNPJ ' + l.documento : q.cpf ? 'CPF ' + q.cpf : '';
+            const linhas = [l.responsavel || 'Carlos André – Morada Nova/CE', doc, q.endereco, l.email || 'contato.cabecao.sorteios@gmail.com'].filter(Boolean);
+            el.innerHTML = `<h3 id="pro-vende-t">Quem vende</h3>${linhas.map(t => `<p>${esc(t)}</p>`).join('')}`;
+            el.classList.remove('hidden');
+        });
     }
 
     function abrirModal(motivo) {
@@ -334,6 +349,7 @@
             }
         };
         m.classList.remove('hidden');
+        mostrarQuemVende(m.querySelector('#pro-vende'));
     }
 
     // Para os recursos Pro: true se pode usar; senão abre o Pro (com o teste grátis em destaque)

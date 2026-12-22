@@ -34,6 +34,7 @@
     .adm-login .ent-card { padding: 36px 34px 30px; }
 }
 
-/* CPF do responsável: aparece em bolinhas até tocar em Mostrar */
+/* CPF de quem vende: aparece em bolinhas até tocar em Mostrar */
 .escondido { -webkit-text-security: disc; }
 #g-ver { margin: 10px 0 4px; }
+.adm-em-pe { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .adm-em-pe .adm-midia video { aspect-ratio: 9 / 16; }

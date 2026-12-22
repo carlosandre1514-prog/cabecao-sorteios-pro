@@ -100,54 +100,6 @@
     })();
 
 
-    // Anúncio em vídeo antes do sorteio (vídeos e liga/desliga vêm do painel de administração)
-    const AnuncioSorteio = (() => {
-        const BANCO = 'https://studio-7737408264-35a36-default-rtdb.firebaseio.com';
-        let lista = null, carregando = null;
-        // Sem fetch (navegador antigo, WebView estranho ou ambiente de teste) o app não quebra:
-        // simplesmente fica sem anúncio. Antes, um ambiente sem fetch matava o script inteiro.
-        const carregar = () => carregando || (carregando = Promise.resolve().then(() => {
-            if (typeof fetch !== 'function') { lista = []; return; }
-            return Promise.all([
-                fetch(BANCO + '/anuncios_sorteio_ativo.json').then(r => r.json()),
-                fetch(BANCO + '/anuncios_sorteio.json').then(r => r.json())
-            ]).then(([ativo, v]) => {
-                lista = ativo === true && v ? Object.values(v).filter(x => x && /^https:\/\//.test(x.url || '')).sort((a, b) => (a.criado || 0) - (b.criado || 0)) : [];
-            }).catch(() => { lista = []; });
-        }));
-        carregar();   // já deixa pronto; assim o sorteio não espera a internet
-        const proximo = () => {
-            let i = 0;
-            try { i = parseInt(localStorage.getItem('cab_ad_i') || '0', 10) || 0; } catch (e) { /* ok */ }
-            const ad = lista[i % lista.length];
-            try { localStorage.setItem('cab_ad_i', String((i + 1) % lista.length)); } catch (e) { /* ok */ }
-            return ad;
-        };
-        const mostrar = () => new Promise((resolve) => {
-            if (!lista || !lista.length) return resolve();
-            const ad = proximo();
-            const box = document.createElement('div');
-            box.className = 'anuncio-sorteio';
-            box.setAttribute('role', 'dialog');
-            box.innerHTML = '<video playsinline autoplay></video><span class="as-tag">Publicidade</span><button type="button" class="as-pular hidden"></button>';
-            const v = box.querySelector('video'), b = box.querySelector('.as-pular');
-            let fim = false, seg = 5;
-            const fechar = () => { if (fim) return; fim = true; clearInterval(t); clearTimeout(tl); try { v.pause(); } catch (e) { /* ok */ } box.remove(); resolve(); };
-            const t = setInterval(() => {
-                seg--;
-                b.classList.remove('hidden');
-                if (seg > 0) { b.textContent = 'Pular em ' + seg; b.disabled = true; } else { b.textContent = 'Pular'; b.disabled = false; clearInterval(t); }
-            }, 1000);
-            b.textContent = ''; b.onclick = fechar;
-            v.onended = fechar; v.onerror = fechar;
-            const tl = setTimeout(() => { if (!v.currentTime) fechar(); }, 8000);   // não carregou: segue sem anúncio
-            v.src = ad.url;
-            document.body.appendChild(box);
-            v.play().catch(() => { v.muted = true; v.play().catch(fechar); });
-        });
-        return { mostrar };
-    })();
-
     const btnSortear = document.getElementById('btn-sortear');
     if (btnSortear) {
         btnSortear.addEventListener('click', async () => {
@@ -166,8 +118,10 @@
 
             btnSortear.disabled = true;
             const pro = window.Monetizacao && Monetizacao.isPro();   // quem é Pro não vê anúncio
-            try { if (!pro) await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
+            let saida = '';
+            try { if (!pro) saida = await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
             btnSortear.disabled = false;
+            if (saida === 'pro') { Monetizacao.abrirModal('No Pro você sorteia na hora, sem anúncio.'); return; }
 
             contadorSorteios++;
             if (window.Metricas) Metricas.evento('sorteio', false, { times: qtdTimes, por_time: porTime, jogadores: presentes.length });

@@ -15,8 +15,9 @@
         .then((r) => (r.ok ? r.json() : null))
         .then((l) => {
             l = Object.assign({}, PADRAO, l || {});
-            // só CNPJ aparece aqui; CPF fica guardado na Administração e nunca vai para uma página pública
+            // só CNPJ aparece aqui; CPF e endereço ficam na tela de compra do app, para quem está logado
             if (String(l.documento || '').replace(/\D/g, '').length !== 14) l.documento = '';
+            document.querySelectorAll('[data-legal-compra]').forEach((el) => { el.hidden = l.na_compra !== true; });
             campos.forEach((el) => {
                 const v = String(l[el.dataset.legal] || '').trim();
                 if (!v) return pendente(el);
