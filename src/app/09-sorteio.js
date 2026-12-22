@@ -165,7 +165,8 @@
             }
 
             btnSortear.disabled = true;
-            try { await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
+            const pro = window.Monetizacao && Monetizacao.isPro();   // quem é Pro não vê anúncio
+            try { if (!pro) await AnuncioSorteio.mostrar(); } catch (e) { /* segue sem anúncio */ }
             btnSortear.disabled = false;
 
             contadorSorteios++;
