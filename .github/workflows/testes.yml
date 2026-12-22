@@ -1,0 +1,41 @@
+name: Testes
+
+# Roda a suíte antes de publicar: monta o build, confere os carimbos de versão e roda
+# todos os testes (lógica, apito, app inteiro simulado, painel, arenas, pagamento e checkout).
+# Se falhar, o commit aparece com ❌ no GitHub e não existe desculpa para publicar quebrado.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build em dia (js/app.js e versões carimbadas)
+        run: node scripts/build.js --check
+
+      - name: Testes
+        run: npm test
+
+      # As regras do Firebase (22 ataques) só rodam com o emulador. Ficam num passo separado
+      # para não travar o resto; se o emulador não subir, o build só avisa (não reprova).
+      - name: Testes das regras (emulador)
+        continue-on-error: true
+        run: |
+          npm i --no-save --no-audit --no-fund firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
+          npx firebase emulators:exec --only database --project demo-cabecao "node tests/regras-ataques.mjs && node tests/uso-real.mjs"

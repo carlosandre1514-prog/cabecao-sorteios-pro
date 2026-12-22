@@ -214,6 +214,9 @@
                 ligando = true;
                 try { cena = await window.Futebol3D.estadio(fundo); } catch (e) { cena = null; }
                 ligando = false;
+                // sem cena 3D (primeira abertura, economia de dados ou 2G): o CSS desenha
+                // o campo com linhas, para o cartão não ficar sobre um vazio preto
+                tela.classList.toggle('sem-3d', !cena);
                 if (cena) tela.classList.add('com-3d');
                 if (tela.classList.contains('hidden') && cena) { cena.parar(); cena = null; tela.classList.remove('com-3d'); }
             } else if (!visivel && cena) { cena.parar(); cena = null; tela.classList.remove('com-3d'); }

@@ -36,7 +36,98 @@
     "usuarios": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
+        ".write": "auth != null && auth.uid === $uid",
+        "jogadores": {
+          "$jogador": {
+            "$campo": {
+              ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 200"
+            },
+            "nome": {
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 60)"
+            }
+          }
+        },
+        "historico": {
+          "$campeonato": {
+            "$campo": {
+              ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 400"
+            }
+          }
+        },
+        "campeonatoAtivo": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 400"
+          }
+        },
+        "caixa": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 400"
+          }
+        },
+        "suporteEnviados": {
+          "$id": {
+            "texto": {
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 1000)"
+            },
+            "$campo": {
+              ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 300"
+            }
+          }
+        },
+        "aceite": {
+          ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 40"
+        },
+        "rachaAtivo": {
+          ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 80"
+        },
+        "rachasLista": {
+          "$racha": {
+            "$campo": {
+              ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 200"
+            }
+          }
+        },
+        "rachas": {
+          "$racha": {
+            "$campo": {
+              ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 400"
+            }
+          }
+        },
+        "perfil": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 200"
+          },
+          "foto": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 400000 && (newData.val().beginsWith('data:image/') || newData.val().beginsWith('https://')))"
+          }
+        },
+        "visual": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 200"
+          },
+          "escudo": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 400000 && (newData.val().beginsWith('data:image/') || newData.val().beginsWith('https://')))"
+          }
+        },
+        "pix": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 200"
+          },
+          "chave": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 120)"
+          }
+        },
+        "aoVivo": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 120"
+          }
+        },
+        "presenca": {
+          "$campo": {
+            ".validate": "!newData.exists() || !newData.isString() || newData.val().length <= 120"
+          }
+        }
       }
     },
     "ao_vivo": {
@@ -335,10 +426,18 @@
       ".write": "auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val())))",
       "$arena": {
         ".validate": "newData.hasChildren(['email', 'uid']) && $arena.matches(/^[a-z0-9-]{3,40}$/)",
-        "email": { ".validate": "newData.isString() && newData.val().length <= 120" },
-        "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
-        "criado": { ".validate": "newData.isNumber()" },
-        "$outro": { ".validate": false }
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "uid": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "criado": {
+          ".validate": "newData.isNumber()"
+        },
+        "$outro": {
+          ".validate": false
+        }
       }
     },
     "anuncios_sorteio_ativo": {
@@ -351,10 +450,18 @@
       "$id": {
         ".write": "(auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val()))))",
         ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,30}$/) && newData.hasChildren(['url'])",
-        "url": { ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')" },
-        "nome": { ".validate": "newData.isString() && newData.val().length <= 60" },
-        "criado": { ".validate": "newData.isNumber()" },
-        "$outro": { ".validate": false }
+        "url": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')"
+        },
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "criado": {
+          ".validate": "newData.isNumber()"
+        },
+        "$outro": {
+          ".validate": false
+        }
       }
     },
     "arenas_anuncios_ativo": {
@@ -367,12 +474,24 @@
       "$id": {
         ".write": "(auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val()))))",
         ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,30}$/) && newData.hasChildren(['img'])",
-        "img": { ".validate": "newData.isString() && newData.val().length <= 250000 && (newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:image/png;base64,') || newData.val().beginsWith('data:image/webp;base64,') || newData.val().beginsWith('https://'))" },
-        "link": { ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')" },
-        "nome": { ".validate": "newData.isString() && newData.val().length <= 60" },
-        "ate": { ".validate": "newData.isNumber()" },
-        "criado": { ".validate": "newData.isNumber()" },
-        "$outro": { ".validate": false }
+        "img": {
+          ".validate": "newData.isString() && newData.val().length <= 250000 && (newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:image/png;base64,') || newData.val().beginsWith('data:image/webp;base64,') || newData.val().beginsWith('https://'))"
+        },
+        "link": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')"
+        },
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "ate": {
+          ".validate": "newData.isNumber()"
+        },
+        "criado": {
+          ".validate": "newData.isNumber()"
+        },
+        "$outro": {
+          ".validate": false
+        }
       }
     },
     "arenas_fotos": {

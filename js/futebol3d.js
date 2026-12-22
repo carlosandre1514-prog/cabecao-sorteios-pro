@@ -20,9 +20,29 @@ let THREE = null, carregando = null;
 function temWebGL() {
     try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
 }
+// O Three.js pesa 655 KB. Ele só vale a pena quando o aparelho já tem o app guardado
+// (a segunda abertura em diante) — na primeira, o download brigaria com o login no sinal do campo.
+// "Economia de dados" e rede 2G também pulam: o app inteiro funciona sem nenhuma cena 3D.
+let permitido3d = null;
+function podeBaixar3d() {
+    if (permitido3d !== null) return permitido3d;
+    permitido3d = true;
+    try {
+        const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (c && (c.saveData === true || /(^|-)2g$/.test(String(c.effectiveType || '')))) {
+            permitido3d = false;
+        } else if (localStorage.getItem('cabecao_3d') !== '1') {
+            // primeira abertura neste aparelho: fica só a abertura em HTML (leve e instantânea)
+            permitido3d = false;
+            try { localStorage.setItem('cabecao_3d', '1'); } catch (e) { /* modo privado */ }
+        }
+    } catch (e) { permitido3d = true; }
+    return permitido3d;
+}
+
 export function carregar() {
     if (!carregando) {
-        carregando = (temWebGL() ? import(URL_THREE) : Promise.reject(new Error('sem webgl')))
+        carregando = (!parado && podeBaixar3d() && temWebGL() ? import(URL_THREE) : Promise.reject(new Error('3d adiado')))
             .then(m => (THREE = m))
             .catch(() => null);
     }
