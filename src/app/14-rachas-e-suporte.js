@@ -55,11 +55,8 @@
 
     // ---------- SUPORTE ----------
     function atualizarBotaoAdmin() {
-        const b = document.getElementById('btn-caixa-suporte');
-        if (b) b.classList.toggle('hidden', !souAdmin);
-        const m = document.getElementById('btn-metricas');
-        if (m) m.classList.toggle('hidden', !souAdmin);
-        ['mais-caixa-suporte', 'mais-metricas', 'mais-admin'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !souAdmin); });
+        // a administração fica em admin/ (só aparece para a conta do administrador)
+        const el = document.getElementById('mais-admin'); if (el) el.classList.toggle('hidden', !souAdmin);
     }
     async function verificarAdmin() {
         souAdmin = false;
@@ -95,7 +92,7 @@
         } catch (e) { /* regras antigas ainda publicadas: tenta de novo na próxima vez */ }
     }
     function abrirSuporte() {
-        const m = abrirModalHtml(`<h2>💬 Falar com o suporte</h2>
+        const m = abrirModalHtml(`<h2>Falar com o suporte</h2>
             <textarea id="tx-suporte" rows="4" maxlength="800" placeholder="Conte o problema ou a sugestão..."></textarea>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="env-suporte">Enviar mensagem</button><button type="button" class="btn btn-secondary" id="cancela-suporte">Cancelar</button></div>`);
         m.querySelector('#cancela-suporte').onclick = () => m.remove();
@@ -108,28 +105,5 @@
                 .then(() => { gravar('suporteEnviados/' + id, true, true); m.remove(); toast('Mensagem enviada ao suporte'); })
                 .catch((e) => toast('Não foi possível enviar (' + ((e && e.code) || 'erro') + ')', 'erro'));
         };
-    }
-    async function carregarCaixa() {
-        const box = document.getElementById('lista-caixa');
-        if (!box) return;
-        box.innerHTML = '<p class="subtext">Carregando...</p>';
-        try {
-            const s = await window.firebaseFns.get(window.firebaseFns.ref(window.firebaseDb, 'suporte'));
-            const obj = s.exists() ? (s.val() || {}) : {};
-            const lista = Object.entries(obj).map(([id, m]) => Object.assign({ id }, m)).sort((a, b) => (b.em || 0) - (a.em || 0));
-            box.innerHTML = lista.length ? lista.map(m => `<div class="msg-suporte">
-                <b>${escapeHtml(m.de || '')}</b> ${m.ok ? '<span class="tag-ok">resolvido</span>' : '<span class="tag-novo">novo</span>'}
-                <div class="msg-texto">${escapeHtml(m.texto || '')}</div>
-                <small>${escapeHtml(m.email || '')} · ${escapeHtml(m.racha || '')} · ${new Date(m.em || 0).toLocaleString('pt-BR')}<br>ID: <span class="num" style="user-select:all">${escapeHtml(m.uid || '')}</span></small>
-                ${m.ok ? '' : `<button type="button" class="btn btn-secondary" data-resolver="${escapeHtml(m.id)}" style="margin-top:8px;">Marcar como resolvido</button>`}
-            </div>`).join('') : '<p class="subtext">Nenhuma mensagem.</p>';
-        } catch (e) {
-            box.innerHTML = '<p class="subtext">Não foi possível ler as mensagens. Confira as regras do Firebase em docs/COMO-CONFIGURAR-MONETIZACAO.md.</p>';
-        }
-    }
-    function abrirCaixa() {
-        if (!souAdmin) return;
-        irParaTelaExtra('tab-caixa', 'Caixa do suporte');
-        carregarCaixa();
     }
 

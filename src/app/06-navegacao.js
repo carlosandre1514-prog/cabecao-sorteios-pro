@@ -27,10 +27,7 @@
         const i = ORDEM_ABAS.indexOf(abaRaiz(de)), j = ORDEM_ABAS.indexOf(abaRaiz(para));
         return i === j || i < 0 || j < 0 ? 'lado' : (j > i ? 'frente' : 'volta');
     }
-    // telas só do administrador (e-mail em admin/email, que só ele lê; antes configuracoes/admin_email)
-    const TELAS_ADMIN = ['tab-admin', 'tab-caixa', 'tab-metricas'];
     function irParaAba(id, semHistorico, titulo) {
-        if (TELAS_ADMIN.includes(id) && !souAdmin) id = 'tab-mais';
         const alvo = document.getElementById(id);
         if (!alvo) return;
         const btn = document.querySelector(`.tab-btn[data-tab="${abaRaiz(id)}"]`);

@@ -17,6 +17,7 @@
       }
     },
     "planos": {
+      ".read": "auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val())))",
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val()))))",
         ".write": "auth != null && (auth.uid === root.child('admin/uid').val() || (!root.child('admin/uid').exists() && auth.token.email != null && (auth.token.email === root.child('admin/email').val() || auth.token.email === root.child('configuracoes/admin_email').val())))"
@@ -306,7 +307,7 @@
         },
         "pagamento": {
           "$m": {
-            ".validate": "$m.matches(/^(dinheiro|pix|cartao)$/) && newData.isBoolean()"
+            ".validate": "$m.matches(/^(dinheiro|pix|cartao|nahora|antes)$/) && newData.isBoolean()"
           }
         },
         "aceitaPedidos": {

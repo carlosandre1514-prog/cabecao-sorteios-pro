@@ -10,9 +10,9 @@
     <meta name="theme-color" content="#07432c">
     <meta name="description" content="Organize o racha do convite ao apito final: lista de presença, sorteio equilibrado, placar, artilharia e caixa.">
     <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="js/tema.js?v=76cb62fecc"></script>
-    <link rel="stylesheet" href="css/cabecao.css?v=76cb62fecc">
-    <link rel="stylesheet" href="css/sorteios.css?v=76cb62fecc">
+    <script src="js/tema.js?v=ba19bb1c4c"></script>
+    <link rel="stylesheet" href="css/cabecao.css?v=ba19bb1c4c">
+    <link rel="stylesheet" href="css/sorteios.css?v=ba19bb1c4c">
 </head>
 <body data-aba="tab-inicio">
     <!-- ÍCONES (um traço só, 24px). Uso: <svg class="i"><use href="#i-nome"/></svg> -->
@@ -242,85 +242,6 @@
             <div id="conteudo-hist-detalhe"></div>
         </section>
 
-        <section id="tab-caixa" class="tab-content" data-title="Caixa do suporte" data-pai="tab-mais">
-            <div class="card">
-                <h2>Mensagens para o suporte</h2>
-                <p class="subtext">Tela visível só para o e-mail do administrador.</p>
-            </div>
-            <div id="lista-caixa"></div>
-        </section>
-
-        <!-- PAINEL DO ADMINISTRADOR (só o e-mail de admin/email) -->
-        <section id="tab-admin" class="tab-content" data-title="Administrador" data-pai="tab-mais">
-            <form id="form-admin" class="adm" novalidate>
-                <p class="lista-rotulo">Cobrança do Pro</p>
-                <div class="card">
-                    <label class="adm-chave"><span><b>Cobrança ligada</b><small>Desligada, todo mundo usa tudo de graça.</small></span>
-                        <input type="checkbox" id="adm-ativo" class="chk-presenca"><span class="switch" aria-hidden="true"></span></label>
-                    <div class="adm-grade">
-                        <div class="campo"><label for="adm-mensal">Mensal (R$)</label><input type="text" id="adm-mensal" min="0" inputmode="decimal"></div>
-                        <div class="campo"><label for="adm-trimestral">Trimestral (R$)</label><input type="text" id="adm-trimestral" min="0" inputmode="decimal"></div>
-                        <div class="campo"><label for="adm-anual">Anual (R$)</label><input type="text" id="adm-anual" min="0" inputmode="decimal"></div>
-                        <div class="campo"><label for="adm-teste">Teste grátis (dias)</label><input type="number" id="adm-teste" min="0" max="60" inputmode="numeric"></div>
-                        <div class="campo"><label for="adm-lim-jog">Jogadores no grátis</label><input type="number" id="adm-lim-jog" min="1" inputmode="numeric"></div>
-                        <div class="campo"><label for="adm-lim-hist">Campeonatos no grátis</label><input type="number" id="adm-lim-hist" min="0" inputmode="numeric"></div>
-                    </div>
-                    <div class="campo"><label for="adm-pix">Sua chave Pix (para receber o Pro)</label><input type="text" id="adm-pix" autocomplete="off"></div>
-                    <div class="campo"><label for="adm-pix-nome">Nome que aparece no Pix</label><input type="text" id="adm-pix-nome" maxlength="40"></div>
-                    <div class="campo"><label for="adm-zap">WhatsApp do suporte</label><input type="text" id="adm-zap" inputmode="numeric" placeholder="5511999999999"><span class="dica">Só números, com 55 e o DDD. É para onde vai o "Já paguei, enviar comprovante".</span></div>
-                    <div class="campo"><label for="adm-checkout-api">Checkout automático (Pix e cartão)</label><input type="text" id="adm-checkout-api" inputmode="url" placeholder="https://...workers.dev/checkout"><span class="dica">Endereço do robô do Asaas no Cloudflare, terminando em /checkout (docs/CHECKOUT-ASAAS.md). Com ele, o Pro libera sozinho.</span></div>
-                    <div class="campo"><label for="adm-checkout">Link de pagamento (opcional)</label><input type="text" id="adm-checkout" inputmode="url" placeholder="https://"><span class="dica">Usado só se o checkout automático estiver vazio. Sem nenhum dos dois, o Pro é pago no Pix e você libera aqui embaixo.</span></div>
-                </div>
-                <p class="lista-rotulo">Links</p>
-                <div class="card">
-                    <div class="campo"><label for="adm-url">Endereço público do app</label><input type="text" id="adm-url" inputmode="url"><span class="dica">Os links da lista de presença e do placar ao vivo usam este endereço.</span></div>
-                    <div class="campo"><label for="adm-link">Botão "Criar meu racha grátis"</label><input type="text" id="adm-link" inputmode="url" placeholder="Link da Play Store"><span class="dica">Aparece para quem abre a lista ou o placar ao vivo.</span></div>
-                    <p class="lista-rotulo" style="margin-top:16px;">Dados do responsável (aparecem nos Termos e na Privacidade)</p>
-                    <p class="dica">A lei do comércio eletrônico (Decreto 7.962/2013) pede o nome, o CPF ou CNPJ, o endereço e um contato de quem vende. Sem empresa ainda? Preencha o nome, a cidade/UF no campo do nome e o e-mail; quando abrir a empresa, coloque o CNPJ e o endereço comercial.</p>
-                    <div class="campo"><label for="adm-legal-nome">Nome ou razão social</label><input type="text" id="adm-legal-nome" maxlength="120" autocomplete="off"></div>
-                    <div class="campo"><label for="adm-legal-doc">CNPJ (deixe em branco se ainda não tem empresa)</label><input type="text" id="adm-legal-doc" maxlength="20" inputmode="numeric" autocomplete="off"></div>
-                    <div class="campo"><label for="adm-legal-end">Endereço (deixe em branco se ainda não tem empresa)</label><input type="text" id="adm-legal-end" maxlength="200" autocomplete="off" placeholder="Rua, número, cidade/UF, CEP"></div>
-                    <div class="campo"><label for="adm-legal-email">E-mail de contato e de privacidade</label><input type="email" id="adm-legal-email" maxlength="120" autocomplete="off"><span class="dica">Pode ser um e-mail só do app (ex.: contato.cabecao@...). Ele fica público nas páginas legais.</span></div>
-                </div>
-                <button type="submit" class="btn btn-primary" id="adm-salvar">Salvar configurações</button>
-            </form>
-
-            <p class="lista-rotulo">Liberar o Pro</p>
-            <div class="card">
-                <p class="dica-painel">Quando alguém pagar no Pix, cole o ID que veio na mensagem do comprovante.</p>
-                <div class="campo"><label for="adm-uid">ID do usuário</label><input type="text" id="adm-uid" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-                <div class="campo"><label for="adm-plano">Plano</label>
-                    <select id="adm-plano"><option value="mensal">Mensal (31 dias)</option><option value="trimestral">Trimestral (92 dias)</option><option value="anual">Anual (366 dias)</option><option value="vitalicio">Sem prazo</option></select></div>
-                <p class="dica" id="adm-plano-atual"></p>
-                <div class="dois-botoes">
-                    <button type="button" class="btn btn-secondary" id="adm-ver">Ver plano atual</button>
-                    <button type="button" class="btn btn-primary" id="adm-liberar">Liberar Pro</button>
-                </div>
-            </div>
-            <p class="lista-rotulo">Cabeção Arenas <span class="adm-arenas-badge hidden" id="adm-arenas-badge"></span></p>
-            <div class="card" id="adm-arenas">
-                <p class="dica-painel">Arenas cadastradas. Só as aprovadas aparecem na vitrine e recebem pedidos dos clientes.</p>
-                <div class="adm-arenas-filtro" role="tablist">
-                    <button type="button" class="on" data-filtro="esperando">Esperando</button><button type="button" data-filtro="aprovadas">Aprovadas</button><button type="button" data-filtro="todas">Todas</button>
-                </div>
-                <div id="adm-arenas-lista" class="adm-arenas-lista"><p class="dica">Carregando…</p></div>
-            </div>
-            <div class="card hidden" id="adm-proteger">
-                <h2>Seu e-mail está público</h2>
-                <p class="subtext">O e-mail de administrador está em configuracoes, que qualquer pessoa consegue ler. Toque abaixo para guardar num lugar que só você lê. (Publique antes as regras novas do database.rules.json.)</p>
-                <button type="button" class="btn btn-primary" id="adm-proteger-btn" style="margin-top:12px;">Esconder meu e-mail</button>
-            </div>
-            <p class="rodape-versao">Seu ID: <span id="adm-meu-uid" class="num"></span></p>
-        </section>
-
-        <section id="tab-metricas" class="tab-content" data-title="Métricas" data-pai="tab-mais">
-            <div class="card">
-                <h2>Métricas do app</h2>
-                <p class="subtext">Contadores anônimos de uso. Hoje e últimos 7 dias. Tela visível só para o administrador.</p>
-                <div id="conteudo-metricas"></div>
-            </div>
-        </section>
-
         <!-- CAIXA DO RACHA (Pro): mensalistas, diárias, gastos e saldo -->
         <section id="tab-financeiro" class="tab-content" data-title="Caixa">
             <div id="conteudo-financeiro"></div>
@@ -372,9 +293,7 @@
             <p class="lista-rotulo">Ajuda</p>
             <div class="lista">
                 <button type="button" class="lista-item" data-mais="suporte"><svg class="i"><use href="#i-chat"/></svg><span class="li-txt"><span class="li-titulo">Falar com o suporte</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
-                <button type="button" class="lista-item admin hidden" data-ir="tab-caixa" id="mais-caixa-suporte"><svg class="i"><use href="#i-doc"/></svg><span class="li-txt"><span class="li-titulo">Caixa do suporte</span><span class="li-sub">Só administrador</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
-                <button type="button" class="lista-item admin hidden" data-ir="tab-admin" id="mais-admin"><svg class="i"><use href="#i-sliders"/></svg><span class="li-txt"><span class="li-titulo">Painel do administrador</span><span class="li-sub">Preços, Pix, links e liberar Pro</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
-                <button type="button" class="lista-item admin hidden" data-ir="tab-metricas" id="mais-metricas"><svg class="i"><use href="#i-podium"/></svg><span class="li-txt"><span class="li-titulo">Métricas do app</span><span class="li-sub">Só administrador</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></button>
+                <a class="lista-item admin hidden" href="admin/index.html" id="mais-admin"><svg class="i"><use href="#i-sliders"/></svg><span class="li-txt"><span class="li-titulo">Administração</span><span class="li-sub">Só você vê</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
                 <a class="lista-item" href="arenas/index.html"><svg class="i"><use href="#i-pitch"/></svg><span class="li-txt"><span class="li-titulo">Reservar uma quadra</span><span class="li-sub">Horários livres no Cabeção Arenas</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
                 <a class="lista-item" href="termos-uso.html"><svg class="i"><use href="#i-doc"/></svg><span class="li-txt"><span class="li-titulo">Termos de uso</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
                 <a class="lista-item" href="politica-privacidade.html"><svg class="i"><use href="#i-lock"/></svg><span class="li-txt"><span class="li-titulo">Política de privacidade</span></span><svg class="i i-sm li-seta"><use href="#i-chevron"/></svg></a>
@@ -697,19 +616,19 @@
         </div>
     </nav>
 
-    <script type="module" src="js/firebase-app.js?v=76cb62fecc"></script>
+    <script type="module" src="js/firebase-app.js?v=ba19bb1c4c"></script>
     <!-- ordem importa: logica -> remoto -> auth -> app -> monetizacao -->
-    <script type="module" src="js/futebol3d.js?v=76cb62fecc"></script>
-    <script src="js/painel.js?v=76cb62fecc"></script>
-    <script src="js/logica.js?v=76cb62fecc"></script>
-    <script src="js/ui.js?v=76cb62fecc"></script>
-    <script src="js/apito.js?v=76cb62fecc"></script>
-    <script src="js/remoto.js?v=76cb62fecc"></script>
-    <script src="js/auth.js?v=76cb62fecc"></script>
-    <script src="js/app.js?v=76cb62fecc"></script>
-    <script src="js/monetizacao.js?v=76cb62fecc"></script>
-    <script src="js/metricas.js?v=76cb62fecc"></script>
-    <script src="js/imagem-times.js?v=76cb62fecc"></script>
-    <script src="js/pwa.js?v=76cb62fecc"></script>
+    <script type="module" src="js/futebol3d.js?v=ba19bb1c4c"></script>
+    <script src="js/painel.js?v=ba19bb1c4c"></script>
+    <script src="js/logica.js?v=ba19bb1c4c"></script>
+    <script src="js/ui.js?v=ba19bb1c4c"></script>
+    <script src="js/apito.js?v=ba19bb1c4c"></script>
+    <script src="js/remoto.js?v=ba19bb1c4c"></script>
+    <script src="js/auth.js?v=ba19bb1c4c"></script>
+    <script src="js/app.js?v=ba19bb1c4c"></script>
+    <script src="js/monetizacao.js?v=ba19bb1c4c"></script>
+    <script src="js/metricas.js?v=ba19bb1c4c"></script>
+    <script src="js/imagem-times.js?v=ba19bb1c4c"></script>
+    <script src="js/pwa.js?v=ba19bb1c4c"></script>
 </body>
 </html>

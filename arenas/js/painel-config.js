@@ -13,6 +13,7 @@
         ['pagina', 'share', 'Página de reservas'], ['quadras', 'pitch', 'Quadras e preços'], ['horario', 'clock', 'Dias e horários'], ['fotos', 'foto', 'Fotos e logo'],
         ['sobre', 'doc', 'Apresentação'], ['pagamento', 'moeda', 'Pagamento'], ['contato', 'pin', 'Contato e endereço'], ['conta', 'user', 'Conta e aparência']
     ];
+    const QUANDO = { nahora: 'O cliente vê "Você paga na hora, direto na arena".', antes: 'Você confirma a reserva e manda a sua chave Pix pelo WhatsApp. O cliente devolve o comprovante para você.', os2: 'O cliente escolhe: paga na hora ou no Pix que você manda no WhatsApp.' };
     const PAGAMENTOS = [['dinheiro', 'Dinheiro', 'moeda'], ['pix', 'Pix', 'pix'], ['cartao', 'Cartão', 'wallet']];
     const DURACOES = { 60: '1 hora', 90: '1h30', 120: '2 horas' };
     let x = null, st = null, fb = null, sujo = false, aberta = '';
@@ -167,18 +168,23 @@
             c.querySelector('#cf-ok').onclick = (e) => guardar(e.currentTarget, () => fb.mudar(da(), { sobre: t.value.trim().slice(0, 300) || null, tags: tags.length ? Object.assign({}, tags) : null }), 'Apresentação salva');
         },
         pagamento(c, a) {
-            const pix = a.pix || {};
-            c.innerHTML = `<p class="subtext">O cliente vê como você recebe. O pagamento é combinado direto com você: o Cabeção Arenas não cobra nem recebe nada.</p>
+            const pix = a.pix || {}, p0 = a.pagamento || {};
+            let quando = p0.antes && p0.nahora ? 'os2' : p0.antes ? 'antes' : 'nahora';
+            c.innerHTML = `<p class="subtext">O dinheiro vai direto do cliente para você. O Cabeção Arenas não cobra, não recebe e não guarda nada.</p>
+                <h3 class="lista-rotulo">Quando o cliente paga</h3><div class="seg cf-quando">${[['nahora', 'Na hora'], ['antes', 'Antes, por Pix'], ['os2', 'Os dois']].map(([k, t]) => `<button type="button" data-quando="${k}" class="${quando === k ? 'on' : ''}">${t}</button>`).join('')}</div><p class="dica" id="cf-quando-txt">${QUANDO[quando]}</p>
+                <h3 class="lista-rotulo">O que você aceita</h3>
                 <div class="cf-pag">${PAGAMENTOS.map(([k, t, i]) => `<label><input type="checkbox" class="chk-presenca" data-pag="${k}"${(a.pagamento || {})[k] ? ' checked' : ''}><span>${ic(i)}${t}</span></label>`).join('')}</div>
-                <h3 class="lista-rotulo">Chave Pix para as mensagens</h3><p class="subtext">Só você vê. Ela vai junto nas mensagens de confirmação e de cobrança do WhatsApp.</p>
+                <h3 class="lista-rotulo">Chave Pix para as mensagens</h3><p class="subtext">Só você vê. Quando você confirma uma reserva, ela vai na mensagem que você manda para o cliente no WhatsApp.</p>
                 <div class="linha-2"><div class="campo"><label for="cf-pixtipo">Tipo</label><select id="cf-pixtipo">${[['', 'Sem Pix'], ['telefone', 'Celular'], ['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']].map(([v, t]) => `<option value="${v}"${(pix.tipo || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
                 <div class="campo"><label for="cf-pix">Chave</label><input type="text" id="cf-pix" maxlength="80" autocomplete="off" value="${esc(pix.chave || '')}"></div></div>
                 <div class="campo"><label for="cf-pixnome">Nome de quem recebe</label><input type="text" id="cf-pixnome" maxlength="40" value="${esc(pix.nome || '')}"></div>${salvarBtn('cf-ok')}`;
+            c.querySelectorAll('[data-quando]').forEach((b) => { b.onclick = () => { quando = b.dataset.quando; sujo = true; c.querySelectorAll('[data-quando]').forEach((x) => x.classList.toggle('on', x === b)); c.querySelector('#cf-quando-txt').textContent = QUANDO[quando]; }; });
             c.querySelector('#cf-ok').onclick = (e) => {
-                const pg = {}; c.querySelectorAll('[data-pag]:checked').forEach((i) => { pg[i.dataset.pag] = true; });
+                const pg = quando === 'os2' ? { antes: true, nahora: true } : { [quando]: true }; c.querySelectorAll('[data-pag]:checked').forEach((i) => { pg[i.dataset.pag] = true; });
                 const tipo = c.querySelector('#cf-pixtipo').value, chave = tipo ? window.Logica.normalizarChavePix(tipo, c.querySelector('#cf-pix').value.trim()) : '';
                 if (tipo && !chave) return toast('A chave Pix não bate com o tipo escolhido', 'erro');
-                guardar(e.currentTarget, () => fb.mudarVarios({ [da('pagamento')]: Object.keys(pg).length ? pg : null, [da('pix')]: null, ['arenas_privado/' + st.arenaId + '/pix']: tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null }), 'Pagamento salvo');
+                if (quando !== 'nahora') { if (!chave) return toast('Para receber antes, coloque a sua chave Pix', 'erro'); pg.pix = true; }
+                guardar(e.currentTarget, () => fb.mudarVarios({ [da('pagamento')]: pg, [da('pix')]: null, ['arenas_privado/' + st.arenaId + '/pix']: tipo ? { tipo, chave, nome: c.querySelector('#cf-pixnome').value.trim() } : null }), 'Pagamento salvo');
             };
         },
         contato(c, a) {

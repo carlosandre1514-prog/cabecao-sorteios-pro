@@ -49,7 +49,7 @@ export function sementes() {
         presenca: { codigo: 'RACHA234' }, aoVivo: { codigo: 'PLACAR23' }, aceite: { versao: 'VERSAO_TERMOS', em: 1, maior18: true, moraNoBrasil: true },
         rachasLista: [{ id: 'r2', nome: 'Pelada de domingo' }], rachas: { r2: { jogadores: jogadores.slice(4, 14) } }
     } };
-    db.planos = { u1: { ativo: true, plano: 'anual', ate: Date.now() + 212 * dia } };
+    db.planos = { u1: { ativo: true, plano: 'anual', ate: Date.now() + 212 * dia, origem: 'asaas' }, 'Kd83hsPq71Lm': { ativo: true, plano: 'mensal', ate: Date.now() + 4 * dia, origem: 'asaas' }, 'Rt5uWx90AbCd': { ativo: true, plano: 'trimestral', ate: Date.now() + 51 * dia, origem: 'asaas' }, 'Mn2vBz67QeRt': { ativo: true, plano: 'mensal', ate: Date.now() + 22 * dia, origem: 'manual' }, 'Yh4jKl12PoIu': { ativo: true, plano: 'mensal', ate: Date.now() - 6 * dia, origem: 'asaas' } };
     db.testes = {};
     const resp = {}; [0, 1, 2, 3, 5, 6, 8, 9, 10, 11, 12].forEach((i, k) => { resp['j' + (i + 1)] = { status: 'vou', em: Date.now() - (30 - k) * 36e5, uid: 'x' + i, ...(k % 3 ? { paguei: Date.now() - 1e6 } : {}) }; });
     resp.j8 = { status: 'nao', em: Date.now() - 2 * 36e5, uid: 'x7' }; resp.c1 = { status: 'vou', nome: 'Primo do Dudu', convidado: 'Dudu', em: Date.now() - 36e5, uid: 'xc' };
@@ -68,7 +68,7 @@ export function sementes() {
     arenas.forEach(([id, nome, cidade, endereco, dono, qs, foto, tags], i) => {
         const quadras = {}; qs.forEach(([n, tipo, preco, noite], k) => { quadras['q' + (k + 1)] = { nome: n, tipo, preco, precoNoite: noite, horaNoite: '18:00', ativa: true }; });
         const extra = i === 0 ? { sobre: 'Grama nova, bola boa e gelada na resenha. Aberto todo dia até as 23h.', nGaleria: 3 } : {};
-        db.arenas[id] = { dono, nome, cidade, endereco, whats: '5588995550' + (100 + i), duracao: 60, funcionamento: func('08:00', '23:00'), quadras, aceitaPedidos: true, diasAntecedencia: 30, temFoto: true, tags: { ...tags }, pagamento: { pix: true, dinheiro: true, cartao: i < 2 }, criadoEm: Date.now() - (i + 3) * 9 * dia, ...extra };
+        db.arenas[id] = { dono, nome, cidade, endereco, whats: '5588995550' + (100 + i), duracao: 60, funcionamento: func('08:00', '23:00'), quadras, aceitaPedidos: true, diasAntecedencia: 30, temFoto: true, tags: { ...tags }, pagamento: { pix: true, dinheiro: true, cartao: i < 2, nahora: true, antes: i === 0 }, criadoEm: Date.now() - (i + 3) * 9 * dia, ...extra };
         db.arenas_aprovadas[id] = { em: Date.now() - (i + 2) * 9 * dia };
         (db.arenas_de[dono] = db.arenas_de[dono] || {})[id] = true;
         db.arenas_acessos[id] = { email: 'dono' + (i + 1) + '@exemplo.com', uid: dono, criado: Date.now() - 9 * dia };
@@ -109,15 +109,19 @@ export function sementes() {
 
     // ---- Administração
     db.admin = { uid: 'admin1', email: 'admin@exemplo.com' };
-    db.configuracoes = { monetizacao: { ativo: true, preco_mensal: 9.9, preco_trimestral: 26.9, preco_anual: 79.9, dias_teste: 7, whatsapp_suporte: '5588995550199', limite_jogadores_gratis: 20 }, divulgacao: {}, legal: {} };
+    db.configuracoes = { monetizacao: { ativo: true, preco_mensal: 9.9, preco_trimestral: 26.9, preco_anual: 79.9, dias_teste: 7, checkout_api: 'https://exemplo.workers.dev/checkout', whatsapp_suporte: '5588995550199', limite_jogadores_gratis: 20 }, divulgacao: { url_publica: 'https://carlosandre1514-prog.github.io/cabecao-sorteios-pro/' }, legal: { responsavel: 'Carlos André', email: 'contato.cabecao.sorteios@gmail.com' } };
     db.suporte = {
         s1: { de: 'Marcos Paulo', texto: 'Quero cadastrar minha arena, como faço?', em: Date.now() - 40 * 6e4, uid: 'u9', racha: 'Arena nova em Quixadá', fone: '5588995550120' },
-        s2: { de: 'Ana Beatriz', texto: 'Paguei o Pro no Pix e queria confirmar se já liberou.', em: Date.now() - 5 * 36e5, uid: 'u8', racha: 'Racha das Meninas' },
-        s3: { de: 'João Vitor', texto: 'Consigo ter dois rachas na mesma conta?', em: Date.now() - 2 * dia, uid: 'u7', racha: 'Pelada do João', ok: true }
+        s2: { de: 'Ana Beatriz', email: 'ana@exemplo.com', texto: 'Paguei o Pro no Pix e queria confirmar se já liberou.', em: Date.now() - 5 * 36e5, uid: 'u8', racha: 'Racha das Meninas' },
+        s3: { de: 'João Vitor', email: 'joao@exemplo.com', texto: 'Consigo ter dois rachas na mesma conta?', em: Date.now() - 2 * dia, uid: 'u7', racha: 'Pelada do João', ok: true }
     };
-    db.metricas = {}; for (let d = 0; d < 14; d++) { const k = new Date(Date.now() - d * dia).toISOString().slice(0, 10), b = 60 + Math.round(rnd() * 40) - d * 2; db.metricas[k] = { abertura: b, cadastro: Math.round(b / 12), sorteio: Math.round(b / 2.2), campeonato: Math.round(b / 5), presenca_link: Math.round(b / 7), presenca_visita: b * 2, ao_vivo_visita: b, checkout: Math.round(b / 20), teste_pro: Math.round(b / 25), erros: 0 }; }
-    db.arenas_anuncios_ativo = true;
-    db.arenas_anuncios = { a1: { img: FOTOS.ad1, nome: 'Esporte & Cia', criado: 1, ate: Date.now() + 20 * dia }, a2: { img: FOTOS.ad2, nome: 'Açaí do Centro', criado: 2 } };
+    db.metricas = {}; db.metricas_ativos = {};
+    for (let d = 0; d < 14; d++) {
+        const k = iso(-d), fds = [0, 4, 6].includes(semanaDe(k)) ? 1.5 : 1, b = Math.round((44 - d * 1.3 + rnd() * 16) * fds * (d ? 1 : 0.7));
+        db.metricas[k] = { abertura: b, cadastro: Math.round(b / 11), sorteio: Math.round(b / 2.2), imagem_times: Math.round(b / 3), campeonato_iniciado: Math.round(b / 5), campeonato_finalizado: Math.round(b / 6), presenca_criada: Math.round(b / 9), presenca_visita: b * 2, presenca_resposta: Math.round(b * 1.4), ao_vivo_visita: Math.round(b * 0.9), pro_aberto: Math.round(b / 6), pro_assinar: Math.round(b / 22), teste_iniciado: Math.round(b / 14) };
+        db.metricas_ativos[k] = {}; for (let u = 0; u < Math.round(b / 1.6); u++) db.metricas_ativos[k]['x' + Math.floor(rnd() * 90)] = true;
+    }
+    db.arenas_anuncios_ativo = true; db.arenas_anuncios = {};
     db.anuncios_sorteio_ativo = false; db.anuncios_sorteio = {};
     return db;
 }

@@ -101,19 +101,21 @@
         setInterval(() => { if (document.hidden) return; st.dados = {}; A.filtrarVitrine(st.lista, st.busca, st.tipo, st.cidade).forEach((a) => verLivres(a.id)); }, 60000);
         // botão do topo: "Entrar" ou "Minha conta" (só clientes; o dono usa o painel)
         window.fb.aoMudarLogin((u) => { $('vt-login').textContent = u && !u.isAnonymous ? 'Minha conta' : 'Entrar'; });
-        window.fb.ler('arenas_anuncios_ativo').then((on) => (on === true ? window.fb.ler('arenas_anuncios').then(anuncios) : null)).catch(() => {});
+        window.fb.ler('arenas_anuncios_ativo').then((on) => (on === false ? null : window.fb.ler('arenas_anuncios').then(anuncios))).catch(() => {});
         window.fb.ler('configuracoes/monetizacao/whatsapp_suporte').then((v) => { zapAdmin = String(v || '').replace(/\D/g, ''); }).catch(() => {});
     }
 
     // ---------- publicidade ----------
-    // Carrossel de banners 3:1 (1200 x 400), sempre com o aviso "Publicidade". Só aparece quando o administrador liga.
+    // Carrossel de banners 4:1 (1600 x 400), sempre com o aviso "Publicidade". O administrador liga e desliga.
+    // Os banners da casa (Base.BANNERS) já vêm no site; somem se o administrador gravar o mesmo id com data vencida.
     // Passa sozinho a cada 7 s; para enquanto a pessoa encosta e para quem pediu menos animação.
     function anuncios(lista) {
         const box = $('vt-ads'), agora = Date.now();
-        const ads = Object.values(lista || {}).filter((a) => a && (Base.fotoSegura(a.img) || /^https:\/\/[^\s"'<>]+$/.test(a.img || '')) && (!a.ate || a.ate > agora)).sort((x, y) => (x.criado || 0) - (y.criado || 0));
+        const casa = Base.BANNERS.filter((b) => !(lista || {})[b.id]), daCasa = (a) => casa.includes(a);
+        const ads = casa.concat(Object.values(lista || {}).filter((a) => a && (Base.fotoSegura(a.img) || /^https:\/\/[^\s"'<>]+$/.test(a.img || '')) && (!a.ate || a.ate > agora)).sort((x, y) => (x.criado || 0) - (y.criado || 0)));
         if (!ads.length) return;
         box.hidden = false;
-        const slide = (a) => { const img = `<img src="${esc(a.img)}" alt="${esc(a.nome || 'Anúncio')}" loading="lazy" draggable="false">`; return /^https:\/\//.test(a.link || '') ? `<a class="ad-slide" href="${esc(a.link)}" target="_blank" rel="noopener sponsored">${img}</a>` : `<div class="ad-slide">${img}</div>`; };
+        const slide = (a) => { const img = `<img src="${esc(a.img)}" alt="${esc(a.nome || 'Anúncio')}" loading="lazy" draggable="false">`; if (daCasa(a)) return `<a class="ad-slide" href="${a.link}">${img}</a>`; return /^https:\/\//.test(a.link || '') ? `<a class="ad-slide" href="${esc(a.link)}" target="_blank" rel="noopener sponsored">${img}</a>` : `<div class="ad-slide">${img}</div>`; };
         box.innerHTML = `<p class="ad-rot">Publicidade</p><div class="ad-pista">${ads.map(slide).join('')}</div>${ads.length > 1 ? `<div class="ad-pontos">${ads.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
         if (ads.length < 2) return;
         const pista = box.querySelector('.ad-pista'), pontos = [...box.querySelectorAll('.ad-pontos i')];

@@ -3,7 +3,7 @@
 // Exporta o mesmo que firebase-app, firebase-auth e firebase-database usam no projeto.
 import { sementes } from './dados.js';
 
-const CHAVE = 'cabecao_demo_v3';
+const CHAVE = 'cabecao_demo_v4';
 let DB = null;
 const agora = () => Date.now();
 try { const s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (s && s.dia === new Date().toDateString()) DB = s.db; } catch (e) { /* ok */ }

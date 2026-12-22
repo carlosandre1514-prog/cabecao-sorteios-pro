@@ -190,18 +190,10 @@ t('offline: gravarNoCaminho/lerDoCaminho criam níveis e null apaga', () => {
     assert.deepStrictEqual(L.gravarNoCaminho(null, 'perfil', { a: 1 }), { perfil: { a: 1 } });
 });
 
-t('métricas: dias e resumo (hoje, 7 dias, usuários únicos)', () => {
+t('métricas: dia no fuso do aparelho e últimos dias', () => {
     const ts = new Date(2026, 0, 2, 10).getTime();
     assert.strictEqual(L.diaISO(ts), '2026-01-02');
     assert.deepStrictEqual(L.ultimosDias(3, ts), ['2026-01-02', '2026-01-01', '2025-12-31']);
-    const dias = L.ultimosDias(3, ts);
-    const r = L.resumirMetricas(
-        { '2026-01-02': { sorteio: 2 }, '2026-01-01': { sorteio: 3, cadastro: 1 }, '2025-12-20': { sorteio: 99 } },
-        { '2026-01-02': { a: true, b: true }, '2026-01-01': { b: true, c: true } }, dias);
-    assert.deepStrictEqual(r.hoje, { sorteio: 2 });
-    assert.deepStrictEqual(r.semana, { sorteio: 5, cadastro: 1 });
-    assert.strictEqual(r.ativosHoje, 2);
-    assert.strictEqual(r.ativosSemana, 3);
 });
 
 t('resumo do racha: campeão, jogos, artilharia e texto do WhatsApp', () => {

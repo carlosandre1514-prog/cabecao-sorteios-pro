@@ -141,5 +141,10 @@
     const logoSeguro = (l) => (fotoSegura(l) || /^https:\/\/[^\s"'<>]+$/.test(l || '') ? l : 'img/simbolo.webp');
     const quando = (cb) => { if (window.fb) cb(); else window.addEventListener('fb-pronto', cb, { once: true }); };
 
-    window.Base = { $, esc, ic, toast, abrirSheet, fecharSheet, confirmar, ocupado, ligarVideo, copiar, fotoSegura, logoSeguro, quando };
+    // banners do próprio Cabeção no carrossel da vitrine (o administrador pode tirar em Anúncios)
+    const BANNERS = [
+        { id: 'casa-sorteios', nome: 'Cabeção Sorteios Pro', img: 'img/banner-sorteios.webp', link: '../conheca.html' },
+        { id: 'casa-arenas', nome: 'Cabeção Arenas', img: 'img/banner-arenas.webp', link: 'apresentacao.html' }
+    ];
+    window.Base = { BANNERS, $, esc, ic, toast, abrirSheet, fecharSheet, confirmar, ocupado, ligarVideo, copiar, fotoSegura, logoSeguro, quando };
 })();

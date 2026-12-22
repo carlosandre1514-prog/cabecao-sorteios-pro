@@ -17,6 +17,7 @@
     --marca: #0a7040; --marca-forte: #07432c; --sobre-marca: #ffffff; --marca-suave: #dcefdf;
     --ouro: #ffc42e; --ouro-forte: #e5a400; --sobre-ouro: #2b1d00; --ouro-suave: #fff1c9; --ouro-tinta: #7a5200;
     --erro: #b8301f; --erro-suave: #fbe4df; --aviso: #8a5a00; --aviso-suave: #fff0c7; --bom: #0a7040; --bom-suave: #dcefdf;
+    --g-2: #c98600;   /* segunda cor dos gráficos (a primeira é --marca) */
     --sombra-1: 0 1px 2px rgba(15, 33, 25, .07); --sombra-2: 0 10px 30px -12px rgba(15, 33, 25, .28); --sombra-3: 0 24px 60px -20px rgba(4, 24, 15, .5);
     --r-1: 8px; --r-2: 12px; --r-3: 18px; --r-4: 26px;
     --f: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -33,6 +34,7 @@ html[data-tema="escuro"] {
     --marca: #46c67f; --marca-forte: #8be0b0; --sobre-marca: #03180d; --marca-suave: #163b29;
     --ouro-suave: #3a2f10; --ouro-tinta: #ffd46b;
     --erro: #ff8a78; --erro-suave: #3d1c17; --aviso: #ffd46b; --aviso-suave: #362c10; --bom: #6fd79c; --bom-suave: #163b29;
+    --g-2: #ffc42e;
     --sombra-1: 0 1px 2px rgba(0, 0, 0, .3); --sombra-2: 0 14px 34px -14px rgba(0, 0, 0, .7); --sombra-3: 0 24px 60px -20px rgba(0, 0, 0, .8);
 }
 /* cor do racha (plano Pro): troca o campo e a cor principal; --racha-a/--racha-b vêm do app */

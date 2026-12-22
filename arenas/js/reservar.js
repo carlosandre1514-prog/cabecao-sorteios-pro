@@ -170,7 +170,7 @@
         const pag = Object.keys(NOMES_PAG).filter((k) => (a.pagamento || {})[k]).map((k) => NOMES_PAG[k]);
         const sobre = typeof a.sobre === 'string' ? a.sobre.trim() : '';
         if (!sobre && !tags.length && !pag.length) return '';
-        return `<h2 class="rs-tit">Sobre a arena</h2><div class="card rs-sobre">${sobre ? `<p>${esc(sobre)}</p>` : ''}${tags.length ? `<ul class="rs-tags">${tags.map((t) => `<li>${ic(iconeTag(t))}${esc(t)}</li>`).join('')}</ul>` : ''}${pag.length ? `<p class="rs-pag"><b>Pagamento: ${esc(pag.join(', '))}.</b> Você acerta direto com a arena. Nada é cobrado por aqui.</p>` : ''}</div>`;
+        return `<h2 class="rs-tit">Sobre a arena</h2><div class="card rs-sobre">${sobre ? `<p>${esc(sobre)}</p>` : ''}${tags.length ? `<ul class="rs-tags">${tags.map((t) => `<li>${ic(iconeTag(t))}${esc(t)}</li>`).join('')}</ul>` : ''}${pag.length ? `<p class="rs-pag"><b>Pagamento: ${esc(pag.join(', '))}.</b> ${A.comoPaga(a)} Nada é cobrado por aqui.</p>` : ''}</div>`;
     }
 
     // ---------- pedido ----------
@@ -259,7 +259,7 @@
                 <div class="dois-botoes" style="margin:0"><button type="button" class="btn btn-cal" id="outro">Outro horário</button><a class="btn btn-cal" href="${st.cliente ? 'conta.html' : 'index.html'}">${st.cliente ? 'Meus pedidos' : 'Outras arenas'}</a></div>
                 <button type="button" class="btn-texto" id="ing-cancelar" style="color:var(--sobre-campo-2)">Cancelar este pedido</button>
             </div>
-            <p class="ing-pag">${pg.length ? 'A arena aceita ' + esc(pg.join(', ').toLowerCase().replace(/, ([^,]*)$/, ' e $1')) + '. ' : ''}O pagamento é combinado direto com ela.</p>
+            <p class="ing-pag">${pg.length ? 'A arena aceita ' + esc(pg.map((x) => (x === 'Pix' ? x : x.toLowerCase())).join(', ').replace(/, ([^,]*)$/, ' e $1')) + '. ' : ''}${A.comoPaga(a)} O Cabeção não cobra nada.</p>
         </div></div>`;
         window.scrollTo(0, 0);
         const parar = fb.ouvir('arenas_respostas/' + id + '/' + pid, (v) => {

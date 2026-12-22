@@ -75,6 +75,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .faixa-arenas .largura { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 18px; }
 .faixa-arenas h2 { font-size: clamp(23px, 5.6vw, 34px); } .faixa-arenas p { margin-top: 5px; line-height: 1.4; }
 .final { position: relative; padding-bottom: clamp(56px, 9vw, 96px); text-align: center; }
+.secao + .final { margin-top: clamp(60px, 11vw, 112px); }
 .final .lead { margin-inline: auto; } .final .btn { margin-top: 24px; min-height: 58px; padding-inline: 30px; font-size: 17px; }
 .hero-palco { position: relative; height: min(76vw, 400px); display: grid; place-items: center; } .com-3d .reserva { display: none; }
 .rodape { padding: 26px 20px calc(30px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 15px; color: var(--tinta-2); }

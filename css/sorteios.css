@@ -533,23 +533,6 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .f3d-campeao .f3d-texto b { font-size: clamp(36px, 11vw, 68px); }
 .f3d-pular { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: 14px; min-height: 44px; padding: 0 18px; border-radius: 99px; background: rgba(255, 255, 255, .16); color: #fff; font-weight: 650; }
 
-/* ---------- administrador dentro do app ---------- */
-.adm .campo { margin-top: 14px; }
-.adm-chave { display: flex; align-items: center; gap: 14px; cursor: pointer; }
-.adm-chave b, .adm-chave small { display: block; } .adm-chave small { color: var(--tinta-2); }
-.adm-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-#adm-salvar { width: 100%; margin-top: 16px; }
-.adm-arenas-filtro { display: flex; gap: 6px; }
-.adm-arenas-filtro button { min-height: 40px; padding: 0 14px; border-radius: 99px; font-size: var(--t-2); font-weight: 650; color: var(--tinta-2); }
-.adm-arenas-filtro .on { background: var(--tinta); color: var(--papel); }
-.adm-arena { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linha); }
-.adm-arena-txt small { display: block; color: var(--tinta-2); font-size: 13px; }
-.msg-suporte { padding: 16px; margin-bottom: 10px; border-radius: var(--r-3); background: var(--papel); box-shadow: var(--sombra-1); }
-.msg-texto { margin: 8px 0; white-space: pre-wrap; } .msg-suporte small { color: var(--tinta-3); font-size: 13px; }
-.tabela-metricas { width: 100%; border-collapse: collapse; font-size: var(--t-2); }
-.tabela-metricas :is(td, th) { padding: 9px 4px; border-top: 1px solid var(--linha); text-align: right; font-variant-numeric: tabular-nums; }
-.tabela-metricas :is(td, th):first-child { text-align: left; }
-.metricas-destaques { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
 
 /* ---------- telas maiores ---------- */
 @media (min-width: 700px) {
@@ -599,7 +582,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
     #tab-financeiro { padding-top: 24px; }
     .caixa-topo { margin: 0 0 16px; padding: 14px 28px 28px; border-radius: var(--r-3); }
     .caixa-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-    #tab-mais, #tab-perfil, #tab-rachas, #tab-ranking, #tab-hist-detalhe, #tab-historico, #tab-admin { max-width: 780px; }
+    #tab-mais, #tab-perfil, #tab-rachas, #tab-ranking, #tab-hist-detalhe, #tab-historico { max-width: 780px; }
     .carregando-dados { left: calc(50% + var(--menu) / 2); }
 }
 html.no-app { overflow-x: hidden; } html.no-app * { scrollbar-width: none; } html.no-app *::-webkit-scrollbar { display: none; }

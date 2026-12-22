@@ -111,16 +111,6 @@
         const pz = document.getElementById('btn-personalizar'); if (pz) pz.addEventListener('click', abrirPersonalizar);
         const lg = document.querySelector('.app-header .app-logo'); if (lg && lg.addEventListener) lg.addEventListener('click', abrirPersonalizar);
         const su = document.getElementById('btn-suporte'); if (su) su.addEventListener('click', abrirSuporte);
-        const cx = document.getElementById('btn-caixa-suporte'); if (cx) cx.addEventListener('click', abrirCaixa);
-        const mt = document.getElementById('btn-metricas'); if (mt) mt.addEventListener('click', abrirMetricas);
-        const lc = document.getElementById('lista-caixa');
-        if (lc) lc.addEventListener('click', async (e) => {
-            const b = e.target.closest('[data-resolver]');
-            if (!b) return;
-            try { await window.firebaseFns.set(window.firebaseFns.ref(window.firebaseDb, 'suporte/' + b.dataset.resolver + '/ok'), true); toast('Marcado como resolvido'); }
-            catch (er) { toast('Não foi possível atualizar', 'erro'); }
-            carregarCaixa();
-        });
     })();
 
     // ---------- RANKING (soma da artilharia de todos os campeonatos finalizados) ----------

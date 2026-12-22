@@ -352,23 +352,6 @@
         }
         return out;
     }
-    // dias: { "2026-11-13": { sorteio: 3, ... } }, ativos: { "2026-11-13": { uid: true } }
-    // -> { hoje: {evento: n}, semana: {evento: n}, ativosHoje, ativosSemana }
-    function resumirMetricas(dias, ativos, listaDias) {
-        dias = dias || {}; ativos = ativos || {};
-        const hoje = {}, semana = {};
-        listaDias.forEach((d, i) => {
-            Object.entries(dias[d] || {}).forEach(([ev, n]) => {
-                n = Number(n) || 0;
-                semana[ev] = (semana[ev] || 0) + n;
-                if (i === 0) hoje[ev] = (hoje[ev] || 0) + n;
-            });
-        });
-        const unicos = new Set();
-        listaDias.forEach(d => Object.keys(ativos[d] || {}).forEach(u => unicos.add(u)));
-        return { hoje, semana, ativosHoje: Object.keys(ativos[listaDias[0]] || {}).length, ativosSemana: unicos.size };
-    }
-
     // ---------- Resumo do racha (para mandar no grupo depois do fim) ----------
     // h = item do histórico (ou o campeonato que acabou de terminar). Só nomes e números.
     function nomeDaChave(k) {
@@ -719,7 +702,7 @@
         filtrarLinhasLote, sortearTimes, gerarPartidas, novaClassificacao,
         aplicarResultado, ordenarClassificacao, montarAoVivo,
         normalizarEstrelas, filtrarPorEstrelas,
-        gravarNoCaminho, lerDoCaminho, diaISO, ultimosDias, resumirMetricas,
+        gravarNoCaminho, lerDoCaminho, diaISO, ultimosDias,
         nomeDaChave, resumoCampeonato, textoResumo, proximoTurno, resumirPresenca,
         normalizarNome, acharPorNome, CORES_RACHA, corRacha, hexParaRgb, textoListaWhatsApp,
         crc16Pix, normalizarChavePix, montarPix, statusPlano, diasPara, reais, economiaAnual, economiaPlano,

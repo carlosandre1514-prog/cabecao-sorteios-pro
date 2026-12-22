@@ -1186,10 +1186,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const i = ORDEM_ABAS.indexOf(abaRaiz(de)), j = ORDEM_ABAS.indexOf(abaRaiz(para));
         return i === j || i < 0 || j < 0 ? 'lado' : (j > i ? 'frente' : 'volta');
     }
-    // telas só do administrador (e-mail em admin/email, que só ele lê; antes configuracoes/admin_email)
-    const TELAS_ADMIN = ['tab-admin', 'tab-caixa', 'tab-metricas'];
     function irParaAba(id, semHistorico, titulo) {
-        if (TELAS_ADMIN.includes(id) && !souAdmin) id = 'tab-mais';
         const alvo = document.getElementById(id);
         if (!alvo) return;
         const btn = document.querySelector(`.tab-btn[data-tab="${abaRaiz(id)}"]`);
@@ -2910,7 +2907,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         $('tab-mais')?.addEventListener('click', (e) => {
             const ir = e.target.closest('[data-ir]');
-            if (ir) { irParaAba(ir.dataset.ir); if (ir.dataset.ir === 'tab-caixa') carregarCaixa(); if (ir.dataset.ir === 'tab-metricas') carregarMetricas(); if (ir.dataset.ir === 'tab-admin') abrirPainelAdmin(); return; }
+            if (ir) { irParaAba(ir.dataset.ir); return; }
             const b = e.target.closest('[data-mais]');
             if (!b) return;
             const a = b.dataset.mais;
@@ -2980,11 +2977,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ---------- SUPORTE ----------
     function atualizarBotaoAdmin() {
-        const b = document.getElementById('btn-caixa-suporte');
-        if (b) b.classList.toggle('hidden', !souAdmin);
-        const m = document.getElementById('btn-metricas');
-        if (m) m.classList.toggle('hidden', !souAdmin);
-        ['mais-caixa-suporte', 'mais-metricas', 'mais-admin'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !souAdmin); });
+        // a administração fica em admin/ (só aparece para a conta do administrador)
+        const el = document.getElementById('mais-admin'); if (el) el.classList.toggle('hidden', !souAdmin);
     }
     async function verificarAdmin() {
         souAdmin = false;
@@ -3020,7 +3014,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { /* regras antigas ainda publicadas: tenta de novo na próxima vez */ }
     }
     function abrirSuporte() {
-        const m = abrirModalHtml(`<h2>💬 Falar com o suporte</h2>
+        const m = abrirModalHtml(`<h2>Falar com o suporte</h2>
             <textarea id="tx-suporte" rows="4" maxlength="800" placeholder="Conte o problema ou a sugestão..."></textarea>
             <div class="modal-actions"><button type="button" class="btn btn-primary" id="env-suporte">Enviar mensagem</button><button type="button" class="btn btn-secondary" id="cancela-suporte">Cancelar</button></div>`);
         m.querySelector('#cancela-suporte').onclick = () => m.remove();
@@ -3034,340 +3028,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .catch((e) => toast('Não foi possível enviar (' + ((e && e.code) || 'erro') + ')', 'erro'));
         };
     }
-    async function carregarCaixa() {
-        const box = document.getElementById('lista-caixa');
-        if (!box) return;
-        box.innerHTML = '<p class="subtext">Carregando...</p>';
-        try {
-            const s = await window.firebaseFns.get(window.firebaseFns.ref(window.firebaseDb, 'suporte'));
-            const obj = s.exists() ? (s.val() || {}) : {};
-            const lista = Object.entries(obj).map(([id, m]) => Object.assign({ id }, m)).sort((a, b) => (b.em || 0) - (a.em || 0));
-            box.innerHTML = lista.length ? lista.map(m => `<div class="msg-suporte">
-                <b>${escapeHtml(m.de || '')}</b> ${m.ok ? '<span class="tag-ok">resolvido</span>' : '<span class="tag-novo">novo</span>'}
-                <div class="msg-texto">${escapeHtml(m.texto || '')}</div>
-                <small>${escapeHtml(m.email || '')} · ${escapeHtml(m.racha || '')} · ${new Date(m.em || 0).toLocaleString('pt-BR')}<br>ID: <span class="num" style="user-select:all">${escapeHtml(m.uid || '')}</span></small>
-                ${m.ok ? '' : `<button type="button" class="btn btn-secondary" data-resolver="${escapeHtml(m.id)}" style="margin-top:8px;">Marcar como resolvido</button>`}
-            </div>`).join('') : '<p class="subtext">Nenhuma mensagem.</p>';
-        } catch (e) {
-            box.innerHTML = '<p class="subtext">Não foi possível ler as mensagens. Confira as regras do Firebase em docs/COMO-CONFIGURAR-MONETIZACAO.md.</p>';
-        }
-    }
-    function abrirCaixa() {
-        if (!souAdmin) return;
-        irParaTelaExtra('tab-caixa', 'Caixa do suporte');
-        carregarCaixa();
-    }
 
-    // ---------- MÉTRICAS (só admin) ----------
-    // nome do evento -> texto da tela (a ordem aqui é a ordem do funil)
-    const NOMES_METRICAS = [
-        ['abertura', 'Aberturas do app'],
-        ['cadastro', 'Novos cadastros'],
-        ['sorteio', 'Sorteios feitos'],
-        ['imagem_times', 'Imagens dos times enviadas'],
-        ['lista_copiada', 'Listas copiadas'],
-        ['campeonato_iniciado', 'Campeonatos iniciados'],
-        ['campeonato_finalizado', 'Campeonatos finalizados'],
-        ['resumo_imagem', 'Resumos do racha enviados (imagem)'],
-        ['resumo_texto', 'Resumos do racha copiados (texto)'],
-        ['visual_salvo', 'Rachas personalizados'],
-        ['presenca_criada', 'Listas de presença criadas'],
-        ['presenca_enviada', 'Listas enviadas no grupo'],
-        ['presenca_visita', 'Visitas à lista de presença'],
-        ['presenca_resposta', 'Respostas na lista (vou/não vou)'],
-        ['presenca_convidado_add', 'Convidados adicionados ao elenco'],
-        ['presenca_paguei', 'Jogadores que avisaram "já paguei"'],
-        ['presenca_pago', 'Pagamentos confirmados pelo organizador'],
-        ['presenca_pix_copiado', 'Pix copiados na lista (copia e cola)'],
-        ['presenca_removido', 'Tirados da lista pelo organizador'],
-        ['presenca_cta', 'Cliques em "Criar meu racha" (lista)'],
-        ['ao_vivo_ligado', 'Placares ao vivo ligados'],
-        ['ao_vivo_visita', 'Visitas ao placar ao vivo'],
-        ['ao_vivo_cta', 'Cliques em "Criar meu racha" (ao vivo)'],
-        ['limite_jogadores', 'Bateram no limite de jogadores'],
-        ['pro_aberto', 'Abriram a tela do Pro'],
-        ['pro_assinar', 'Clicaram em Assinar'],
-        ['pro_pix_copiado', 'Copiaram a chave Pix'],
-        ['pro_comprovante', 'Enviaram comprovante'],
-        ['abriu_offline', 'Abriram sem internet'],
-        ['teste_iniciado', 'Começaram o teste grátis'],
-        ['pro_assinar_anual', 'Clicaram em assinar (anual)'],
-        ['pro_assinar_mensal', 'Clicaram em assinar (mensal)'],
-        ['caixa_aberto', 'Abriram o caixa (Pro)'],
-        ['caixa_lancamento', 'Lançamentos no caixa'],
-        ['caixa_cobranca', 'Cobranças enviadas pelo caixa'],
-        ['caixa_diarias_lista', 'Diárias puxadas da lista']
-    ];
-    async function carregarMetricas() {
-        const box = document.getElementById('conteudo-metricas');
-        if (!box) return;
-        box.innerHTML = '<p class="subtext">Carregando...</p>';
-        const f = window.firebaseFns, db = window.firebaseDb;
-        const dias = Logica.ultimosDias(7);
-        try {
-            const ler = caminho => f.get(f.ref(db, caminho)).then(s => (s.exists() ? s.val() : null));
-            const [eventos, ativos] = await Promise.all([
-                Promise.all(dias.map(d => ler('metricas/' + d))),
-                Promise.all(dias.map(d => ler('metricas_ativos/' + d)))
-            ]);
-            const porDia = {}, ativosPorDia = {};
-            dias.forEach((d, i) => { porDia[d] = eventos[i] || {}; ativosPorDia[d] = ativos[i] || {}; });
-            const r = Logica.resumirMetricas(porDia, ativosPorDia, dias);
-            const conhecidos = new Set(NOMES_METRICAS.map(n => n[0]));
-            const linhas = NOMES_METRICAS.concat(Object.keys(r.semana).filter(k => !conhecidos.has(k)).map(k => [k, k]));
-            const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '–';
-            box.innerHTML = `
-                <div class="metricas-destaques">
-                    <div><strong>${r.ativosHoje}</strong><small>usuários hoje</small></div>
-                    <div><strong>${r.ativosSemana}</strong><small>usuários em 7 dias</small></div>
-                    <div><strong>${pct(r.semana.pro_assinar || 0, r.semana.pro_aberto || 0)}</strong><small>abriu Pro → assinar</small></div>
-                </div>
-                <div class="table-responsive"><table class="tabela-classificacao tabela-metricas">
-                    <thead><tr><th>Evento</th><th>Hoje</th><th>7 dias</th></tr></thead>
-                    <tbody>${linhas.map(([k, nome]) => `<tr><td>${escapeHtml(nome)}</td><td>${r.hoje[k] || 0}</td><td>${r.semana[k] || 0}</td></tr>`).join('')}</tbody>
-                </table></div>
-                <button type="button" class="btn btn-secondary" id="btn-atualizar-metricas" style="margin-top:12px;">↻ Atualizar</button>`;
-            const bt = document.getElementById('btn-atualizar-metricas');
-            if (bt) bt.onclick = carregarMetricas;
-        } catch (e) {
-            box.innerHTML = '<p class="subtext">Não foi possível ler as métricas. Publique as regras de "metricas" (docs/COMO-CONFIGURAR-MONETIZACAO.md).</p>';
-        }
-    }
-    function abrirMetricas() {
-        if (!souAdmin) return;
-        irParaTelaExtra('tab-metricas', 'Métricas');
-        carregarMetricas();
-    }
-
-    // ---------- PAINEL DO ADMINISTRADOR (só o e-mail de admin/email; antes configuracoes/admin_email) ----------
-    // Ajusta configuracoes/monetizacao e configuracoes/divulgacao e libera o Pro (planos/<uid>) pelo app,
-    // sem precisar do site do Firebase. As regras só deixam o administrador gravar esses caminhos.
-    const DIA_MS = 24 * 60 * 60 * 1000;
-    async function abrirPainelAdmin() {
-        if (!souAdmin) return;
-        const $ = id => document.getElementById(id);
-        const f = window.firebaseFns, db = window.firebaseDb;
-        if ($('adm-meu-uid')) $('adm-meu-uid').textContent = currentUserUid || '';
-        try {
-            const s = await f.get(f.ref(db, 'configuracoes'));
-            const c = (s.exists() ? s.val() : {}) || {};
-            const m = c.monetizacao || {}, dv = c.divulgacao || {};
-            $('adm-ativo').checked = m.ativo !== false;
-            const virgula = v => Number(v).toFixed(2).replace('.', ',');
-            $('adm-mensal').value = virgula(m.preco_mensal != null ? m.preco_mensal : 9.9);
-            $('adm-anual').value = virgula(m.preco_anual != null ? m.preco_anual : 79.9);
-            if ($('adm-trimestral')) $('adm-trimestral').value = virgula(m.preco_trimestral != null ? m.preco_trimestral : 26.9);
-            $('adm-teste').value = m.dias_teste != null ? m.dias_teste : 7;
-            $('adm-lim-jog').value = m.limite_jogadores_gratis != null ? m.limite_jogadores_gratis : 25;
-            $('adm-lim-hist').value = m.limite_historico_gratis != null ? m.limite_historico_gratis : 3;
-            $('adm-pix').value = m.chave_pix || '';
-            $('adm-pix-nome').value = m.nome_pix || '';
-            $('adm-zap').value = m.whatsapp_suporte || '';
-            $('adm-checkout').value = m.link_checkout || '';
-            if ($('adm-checkout-api')) $('adm-checkout-api').value = m.checkout_api || '';
-            $('adm-url').value = dv.url_publica || basePublica();
-            if ($('adm-proteger')) $('adm-proteger').classList.toggle('hidden', !c.admin_email);
-            $('adm-link').value = dv.link || '';
-            const lg = c.legal || {};
-            [['adm-legal-nome', 'responsavel'], ['adm-legal-doc', 'documento'], ['adm-legal-end', 'endereco'], ['adm-legal-email', 'email']].forEach(([id, k]) => { if ($(id)) $(id).value = lg[k] || ''; });
-        } catch (e) { toast('Não foi possível ler as configurações.', 'erro'); }
-        carregarArenasAdmin();
-    }
-    (function ligarPainelAdmin() {
-        const $ = id => document.getElementById(id);
-        const form = $('form-admin');
-        if (!form) return;
-        const num = (id, padrao) => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : padrao; };
-        const url = id => { const v = String($(id).value || '').trim(); return /^https?:\/\//i.test(v) ? v : ''; };
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!souAdmin) return;
-            const f = window.firebaseFns, db = window.firebaseDb;
-            const mon = {
-                ativo: $('adm-ativo').checked,
-                preco_mensal: num('adm-mensal', 9.9), preco_anual: num('adm-anual', 79.9),
-                preco_trimestral: $('adm-trimestral') ? num('adm-trimestral', 26.9) : undefined,
-                dias_teste: Math.round(num('adm-teste', 7)),
-                limite_jogadores_gratis: Math.max(1, Math.round(num('adm-lim-jog', 25))),
-                limite_historico_gratis: Math.round(num('adm-lim-hist', 3)),
-                chave_pix: String($('adm-pix').value || '').trim(),
-                nome_pix: String($('adm-pix-nome').value || '').trim(),
-                whatsapp_suporte: (d => d.length === 10 || d.length === 11 ? '55' + d : d)(String($('adm-zap').value || '').replace(/\D/g, '')),   // completa o 55 do Brasil
-                link_checkout: url('adm-checkout'),
-                checkout_api: $('adm-checkout-api') ? url('adm-checkout-api') : undefined
-            };
-            const div = { url_publica: url('adm-url'), link: url('adm-link') };
-            const txt = id => ($(id) ? String($(id).value || '').trim().slice(0, 200) : undefined);
-            const legal = { responsavel: txt('adm-legal-nome'), documento: txt('adm-legal-doc'), endereco: txt('adm-legal-end'), email: txt('adm-legal-email') };
-            const btn = $('adm-salvar'); btn.disabled = true;
-            try {
-                // campo a campo: não apaga o que não está na tela (patrocinador, checkout_api...)
-                await Promise.all([
-                    ...Object.entries(mon).filter(([, v]) => v !== undefined).map(([k, v]) => f.set(f.ref(db, 'configuracoes/monetizacao/' + k), v)),
-                    ...Object.entries(div).map(([k, v]) => f.set(f.ref(db, 'configuracoes/divulgacao/' + k), v || null)),
-                    ...Object.entries(legal).filter(([, v]) => v !== undefined).map(([k, v]) => f.set(f.ref(db, 'configuracoes/legal/' + k), v || null))
-                ]);
-                if (div.url_publica) urlPublicaConfig = div.url_publica;
-                toast('Configurações salvas. Valem na próxima vez que o app abrir.');
-            } catch (er) {
-                const cod = String((er && (er.code || er.message)) || 'erro');
-                mostrarAlerta(/permission/i.test(cod) ? 'O Firebase não deixou salvar. Publique as regras novas (database.rules.json) e confira se o seu e-mail de administrador está em letras minúsculas.' : 'Não foi possível salvar. Confira a internet. (' + cod + ')', 'Configurações');
-            } finally { btn.disabled = false; }
-        });
-        // tira o e-mail do administrador de configuracoes (público) e guarda em admin/email (só ele lê)
-        $('adm-proteger-btn')?.addEventListener('click', async () => {
-            const f = window.firebaseFns, db = window.firebaseDb, email = String(emailUsuario || '').trim().toLowerCase();
-            if (!email) return;
-            try {
-                await f.set(f.ref(db, 'admin/email'), email);
-                await f.set(f.ref(db, 'configuracoes/admin_email'), null);
-                $('adm-proteger').classList.add('hidden');
-                toast('Pronto: seu e-mail não fica mais público.');
-            } catch (er) {
-                mostrarAlerta('O Firebase não deixou. Publique primeiro as regras novas (database.rules.json) e tente de novo.', 'Esconder e-mail');
-            }
-        });
-        const uidValido = () => { const u = String($('adm-uid').value || '').trim(); return /^[A-Za-z0-9_-]{6,128}$/.test(u) ? u : ''; };
-        $('adm-ver')?.addEventListener('click', async () => {
-            const uid = uidValido(), alvo = $('adm-plano-atual');
-            if (!uid) { toast('Cole o ID do usuário.', 'erro'); return; }
-            try {
-                const s = await window.firebaseFns.get(window.firebaseFns.ref(window.firebaseDb, 'planos/' + uid));
-                const p = s.exists() ? s.val() : null;
-                alvo.textContent = !p || !p.ativo ? 'Esse usuário está no plano grátis.'
-                    : 'Pro ' + (p.ate ? (p.ate > Date.now() ? 'até ' : 'vencido em ') + new Date(p.ate).toLocaleDateString('pt-BR') : 'sem prazo') + (p.origem ? ' · ' + p.origem : '');
-            } catch (e) { alvo.textContent = 'Não foi possível consultar.'; }
-        });
-        $('adm-liberar')?.addEventListener('click', async () => {
-            const uid = uidValido();
-            if (!uid) { toast('Cole o ID do usuário.', 'erro'); return; }
-            const plano = $('adm-plano').value;
-            const f = window.firebaseFns, ref = f.ref(window.firebaseDb, 'planos/' + uid);
-            let atual = null;
-            try { const s = await f.get(ref); atual = s.exists() ? s.val() : null; } catch (e) { /* segue */ }
-            // renovação soma ao que ainda falta, igual ao pagamento automático
-            const base = Math.max(Date.now(), atual && atual.ativo && atual.ate ? Number(atual.ate) : 0);
-            const dados = { ativo: true, plano, origem: 'manual' };
-            if (plano !== 'vitalicio') dados.ate = base + ({ anual: 366, trimestral: 92 }[plano] || 31) * DIA_MS;
-            const ok = await mostrarConfirmacao(`O usuário ${uid.slice(0, 8)}… fica Pro ${dados.ate ? 'até ' + new Date(dados.ate).toLocaleDateString('pt-BR') : 'sem prazo'}.`, 'Liberar o Pro?', { ok: 'Liberar' });
-            if (!ok) return;
-            try {
-                await f.set(ref, dados);
-                $('adm-plano-atual').textContent = 'Liberado: Pro ' + (dados.ate ? 'até ' + new Date(dados.ate).toLocaleDateString('pt-BR') : 'sem prazo') + '.';
-                toast('Pro liberado. Aparece na hora para a pessoa.');
-                // painel de métricas: assinatura confirmada (o valor é o preço do plano salvo aqui no painel)
-                if (window.Painel) {
-                    const valor = plano === 'mensal' ? num('adm-mensal', 9.9) : plano === 'trimestral' ? num('adm-trimestral', 26.9) : num('adm-anual', 79.9);
-                    const renovou = !!(atual && atual.ativo && (!atual.ate || Number(atual.ate) > Date.now()));
-                    Painel.ev('assinatura', { plano, valor, status: renovou ? 'renovada' : 'ativa', origem: 'manual',
-                        expira_em: dados.ate ? new Date(dados.ate).toISOString() : undefined }, { usuario: uid });
-                }
-            } catch (er) {
-                mostrarAlerta('O Firebase não deixou liberar. Publique as regras novas (database.rules.json).', 'Liberar o Pro');
-            }
-        });
-    })();
-
-
-    // ---------- APROVAÇÃO DAS ARENAS (Cabeção Arenas) ----------
-    // arenas_aprovadas/<id> só o administrador grava (regras). Ao aprovar, já põe a arena na vitrine;
-    // ao tirar a aprovação, tira da vitrine e ela para de receber pedidos pelo link.
-    const admArenas = { lista: {}, aprovadas: {}, filtro: 'esperando' };
-    function carregarAgendaArenas() {
-        if (window.Agenda) return Promise.resolve(window.Agenda);
-        return new Promise((ok, falha) => {
-            const s = document.createElement('script');
-            s.src = 'arenas/js/agenda.js'; s.onload = () => ok(window.Agenda); s.onerror = falha;
-            document.head.appendChild(s);
-        });
-    }
-    async function carregarArenasAdmin() {
-        const $ = id => document.getElementById(id), alvo = $('adm-arenas-lista');
-        if (!alvo || !souAdmin) return;
-        const f = window.firebaseFns, db = window.firebaseDb;
-        try {
-            const [a, ap] = await Promise.all([f.get(f.ref(db, 'arenas')), f.get(f.ref(db, 'arenas_aprovadas'))]);
-            admArenas.lista = (a.exists() ? a.val() : {}) || {};
-            admArenas.aprovadas = (ap.exists() ? ap.val() : {}) || {};
-            desenharArenasAdmin();
-        } catch (e) {
-            alvo.innerHTML = '<p class="dica">Não consegui ler as arenas. Publique as regras novas do database.rules.json.</p>';
-        }
-    }
-    function desenharArenasAdmin() {
-        const $ = id => document.getElementById(id), alvo = $('adm-arenas-lista');
-        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const todas = Object.entries(admArenas.lista).map(([id, a]) => ({ id, a: a || {}, ok: !!admArenas.aprovadas[id] }))
-            .sort((x, y) => (Number(y.a.criadoEm) || 0) - (Number(x.a.criadoEm) || 0));
-        const esperando = todas.filter(x => !x.ok).length;
-        const badge = $('adm-arenas-badge');
-        if (badge) { badge.textContent = esperando + ' esperando'; badge.classList.toggle('hidden', !esperando); }
-        const vis = todas.filter(x => admArenas.filtro === 'todas' || (admArenas.filtro === 'aprovadas' ? x.ok : !x.ok));
-        if (!vis.length) {
-            alvo.innerHTML = `<p class="dica">${admArenas.filtro === 'esperando' ? 'Nenhuma arena esperando aprovação.' : 'Nenhuma arena aqui.'}</p>`;
-            return;
-        }
-        alvo.innerHTML = vis.map(({ id, a, ok }) => {
-            const quadras = Object.values(a.quadras || {}).filter(q => q && q.ativa !== false).length;
-            const zap = String(a.whats || '').replace(/\D/g, '');
-            return `<div class="adm-arena ${ok ? 'ok' : ''}">
-                <div class="adm-arena-txt">
-                    <b>${esc(a.nome || id)}</b>
-                    <small>${esc(a.cidade || 'Sem cidade')} · ${quadras} quadra${quadras === 1 ? '' : 's'}${a.criadoEm ? ' · criada em ' + new Date(a.criadoEm).toLocaleDateString('pt-BR') : ''}</small>
-                    <small>${ok ? '✅ Aprovada' + (admArenas.aprovadas[id].em ? ' em ' + new Date(admArenas.aprovadas[id].em).toLocaleDateString('pt-BR') : '') : '⏳ Esperando aprovação'}${zap ? ` · <a href="https://wa.me/55${zap.replace(/^55(?=\d{10,11}$)/, '')}" target="_blank" rel="noopener">WhatsApp</a>` : ''} · <a href="arenas/reservar.html?a=${encodeURIComponent(id)}" target="_blank" rel="noopener">Página</a></small>
-                </div>
-                <button type="button" class="btn ${ok ? 'btn-secondary' : 'btn-primary'} btn-sm" data-arena="${esc(id)}" data-acao="${ok ? 'tirar' : 'aprovar'}">${ok ? 'Tirar' : 'Aprovar'}</button>
-            </div>`;
-        }).join('');
-    }
-    (function ligarArenasAdmin() {
-        const $ = id => document.getElementById(id), card = $('adm-arenas');
-        if (!card) return;
-        card.addEventListener('click', async (e) => {
-            const fl = e.target.closest('[data-filtro]');
-            if (fl) {
-                admArenas.filtro = fl.dataset.filtro;
-                card.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('on', b === fl));
-                return desenharArenasAdmin();
-            }
-            const b = e.target.closest('[data-acao]');
-            if (!b || !souAdmin) return;
-            const id = b.dataset.arena, a = admArenas.lista[id] || {}, f = window.firebaseFns, db = window.firebaseDb;
-            if (b.dataset.acao === 'aprovar') {
-                b.disabled = true;
-                try {
-                    await f.set(f.ref(db, 'arenas_aprovadas/' + id), { em: Date.now() });
-                    // já coloca na vitrine (o painel do dono atualiza depois sozinho)
-                    try {
-                        const Ag = await carregarAgendaArenas();
-                        const v = Ag && Ag.resumoVitrine(a);
-                        if (v) await f.set(f.ref(db, 'arenas_vitrine/' + id), { ...v, atualizado: Date.now() });
-                    } catch (x) { /* o painel do dono coloca na próxima vez que abrir */ }
-                    admArenas.aprovadas[id] = { em: Date.now() };
-                    toast('Arena aprovada. Já aparece na vitrine.');
-                    const zap = String(a.whats || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-                    if (zap && await mostrarConfirmacao('Quer avisar a arena no WhatsApp que ela foi aprovada?', 'Avisar a arena', { ok: 'Avisar' })) {
-                        const txt = `Olá! A ${a.nome || 'sua arena'} foi aprovada no Cabeção Arenas. Ela já aparece na vitrine e pode receber pedidos de reserva pelo link. Bom jogo! ⚽`;
-                        window.open('https://wa.me/55' + zap + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-                    }
-                } catch (er) {
-                    mostrarAlerta('O Firebase não deixou aprovar. Publique as regras novas (database.rules.json).', 'Aprovar arena');
-                } finally { b.disabled = false; desenharArenasAdmin(); }
-            } else {
-                const ok = await mostrarConfirmacao(`A ${a.nome || 'arena'} sai da vitrine e para de receber pedidos pelo link. A agenda do dono continua funcionando.`, 'Tirar a aprovação?', { ok: 'Tirar' });
-                if (!ok) return;
-                try {
-                    await f.set(f.ref(db, 'arenas_aprovadas/' + id), null);
-                    await f.set(f.ref(db, 'arenas_vitrine/' + id), null);
-                    delete admArenas.aprovadas[id];
-                    toast('Aprovação retirada.');
-                } catch (er) {
-                    mostrarAlerta('O Firebase não deixou. Publique as regras novas (database.rules.json).', 'Tirar aprovação');
-                }
-                desenharArenasAdmin();
-            }
-        });
-    })();
     // ---------- CAIXA DO RACHA (Pro): mensalistas, diárias, gastos e saldo ----------
     // Fica em usuarios/<uid>/[rachas/<id>/]caixa (formato em Logica.resumoCaixa).
     let caixa = {};
@@ -3739,16 +3400,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const pz = document.getElementById('btn-personalizar'); if (pz) pz.addEventListener('click', abrirPersonalizar);
         const lg = document.querySelector('.app-header .app-logo'); if (lg && lg.addEventListener) lg.addEventListener('click', abrirPersonalizar);
         const su = document.getElementById('btn-suporte'); if (su) su.addEventListener('click', abrirSuporte);
-        const cx = document.getElementById('btn-caixa-suporte'); if (cx) cx.addEventListener('click', abrirCaixa);
-        const mt = document.getElementById('btn-metricas'); if (mt) mt.addEventListener('click', abrirMetricas);
-        const lc = document.getElementById('lista-caixa');
-        if (lc) lc.addEventListener('click', async (e) => {
-            const b = e.target.closest('[data-resolver]');
-            if (!b) return;
-            try { await window.firebaseFns.set(window.firebaseFns.ref(window.firebaseDb, 'suporte/' + b.dataset.resolver + '/ok'), true); toast('Marcado como resolvido'); }
-            catch (er) { toast('Não foi possível atualizar', 'erro'); }
-            carregarCaixa();
-        });
     })();
 
     // ---------- RANKING (soma da artilharia de todos os campeonatos finalizados) ----------

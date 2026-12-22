@@ -57,7 +57,7 @@
 .ad-rot { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--tinta-3); }
 .ad-pista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--r-3); }
 .ad-pista::-webkit-scrollbar { display: none; }
-.ad-slide { flex: 0 0 100%; scroll-snap-align: start; aspect-ratio: 3 / 1; }
+.ad-slide { flex: 0 0 100%; scroll-snap-align: start; aspect-ratio: 4 / 1; }
 .ad-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ad-pontos { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .ad-pontos i { width: 7px; height: 7px; border-radius: 9px; background: var(--linha-forte); transition: width .25s var(--mov), background .2s; }
@@ -173,7 +173,7 @@
     .vt-topo { padding-bottom: 30px; } .vt-abre { padding-top: 34px; } .barra { min-height: 72px; }
     .vt-filtros { margin-inline: 0; padding-inline: 0; margin-top: 18px; }
     .vt-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 26px; }
-    .ad-pista { max-height: 260px; }
+    .ad-pista { max-height: 300px; }
     .vt-dono .dentro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 40px; } .vt-dono p { max-width: 60ch; } .vt-dono-acoes { grid-area: 1 / 2 / 3; margin: 0; }
     .rs-pc { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 40px; align-items: start; padding-block: 24px 40px; }
     .rs-capa { aspect-ratio: 16 / 10; max-height: 520px; border-radius: var(--r-3); } .rs-capa.sem-foto { border-radius: var(--r-3); }

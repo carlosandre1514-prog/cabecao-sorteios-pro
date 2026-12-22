@@ -1,5 +1,5 @@
 // presenca.js — lista de presença por link (presenca.html?c=CODIGO). Quem tem o link responde sem criar conta.
-import { db, ref, onValue, set, update, $, esc, codigo, entrarAnonimo, contar, ligarConvite, aplicarVisual, avisar, vazio } from './publica.js?v=76cb62fecc';
+import { db, ref, onValue, set, update, $, esc, codigo, entrarAnonimo, contar, ligarConvite, aplicarVisual, avisar, vazio } from './publica.js?v=ba19bb1c4c';
 
 const chaveEu = 'cabecao_presenca_eu_' + codigo;
 const lerEu = () => { try { return localStorage.getItem(chaveEu); } catch (e) { return null; } };
