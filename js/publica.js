@@ -66,7 +66,7 @@ export function aplicarVisual(v) {
     if (v.cor && v.cor !== 'verde') { raiz.style.setProperty('--racha-a', c.a); raiz.style.setProperty('--racha-b', c.b); raiz.setAttribute('data-racha', v.cor); }
     else raiz.removeAttribute('data-racha');
     const custom = /^data:image\/(png|jpe?g|webp);base64,/.test(v.escudo || '');
-    $('escudo').src = custom ? v.escudo : 'img/marca.svg';
+    $('escudo').src = custom ? v.escudo : 'img/marca.webp';
     $('escudo').classList.toggle('escudo', custom);
 }
 

@@ -51,7 +51,7 @@ function bloquearTelaApp(titulo, mensagem, link) {
     wrap.className = 'tela-bloqueio gramado';
     wrap.setAttribute('role', 'alertdialog');
     const logo = document.createElement('img');
-    logo.src = 'img/marca.svg'; logo.alt = '';
+    logo.src = 'img/marca.webp'; logo.alt = '';
     const h = document.createElement('h2');
     h.textContent = titulo;
     const p = document.createElement('p');

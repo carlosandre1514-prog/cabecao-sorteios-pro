@@ -62,7 +62,7 @@
             // cartão final: fecha no X e segue o que a pessoa ia fazer
             const cartao = () => {
                 noFim = true; clearInterval(t); try { v.pause(); } catch (e) { /* ok */ }
-                box.innerHTML = `<div class="as-fim"><img src="img/marca.svg" alt="" width="104" height="101"><h2>${titulo}</h2><p>No Pro não passa anúncio, o elenco não tem limite e o caixa do racha fica organizado.</p>
+                box.innerHTML = `<div class="as-fim"><img src="img/marca.webp" alt="" width="98" height="110"><h2>${titulo}</h2><p>No Pro não passa anúncio, o elenco não tem limite e o caixa do racha fica organizado.</p>
                     <button type="button" class="btn btn-ouro" data-pro>Conhecer o Pro</button><button type="button" class="btn-texto" data-sair>${sair}</button></div><button type="button" class="as-bt as-x" data-sair aria-label="${fecharRotulo}">${XIS}</button>`;
                 box.onclick = (e) => { if (e.target.closest('[data-sair]')) fechar(''); else if (e.target.closest('[data-pro]')) { jaViu = onde === 'sorteio'; fechar('pro'); } };
                 box.querySelector('.as-x').focus();

@@ -446,7 +446,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 /* ---------- entrada: abertura, login, aceite, avisos de versão ---------- */
 .splash { position: fixed; inset: 0; z-index: 9000; display: grid; place-content: center; justify-items: center; gap: 16px; background: linear-gradient(rgba(5, 15, 9, .5), rgba(5, 15, 9, .15) 60%, rgba(5, 15, 9, .6)), var(--foto-entrada) 50% 60% / cover no-repeat #050f09; color: #f4f8f1; transition: opacity .32s; }
 .splash.saindo { opacity: 0; pointer-events: none; }
-.splash img { width: 104px; }
+.splash img { width: 100px; }
 .splash-nome { font-size: 24px; font-weight: 830; font-stretch: 112%; }
 .splash-nome span, .auth-marca span { color: var(--ouro); }
 .splash-3d { position: absolute; inset: 0; display: none; }
@@ -463,7 +463,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .auth-fundo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 15, 9, .62), rgba(5, 15, 9, .12) 55%, rgba(5, 15, 9, .5)); }
 @keyframes chega-perto { from { scale: 1.09; } }
 .auth-topo { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: max(30px, env(safe-area-inset-top, 0px)) 20px 26px; text-align: center; }
-.auth-logo { width: 92px; }
+.auth-logo { width: 88px; }
 .auth-marca { font-size: clamp(27px, 7.6vw, 36px); font-weight: 830; font-stretch: 113%; margin-top: 8px; }
 .auth-slogan { font-size: 16px; color: #cfe3d6; max-width: 26ch; line-height: 1.35; }
 .auth-card { position: relative; width: 100%; max-width: 480px; margin: 0 auto; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-4) var(--r-4) 0 0; background: var(--papel); color: var(--tinta); animation: sobe .5s var(--mov); }
@@ -502,7 +502,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .aceite-card h2 { font-size: 24px; font-weight: 820; }
 .aceite-card > p:not(.aviso-fora) { color: var(--tinta-2); font-size: 15px; }
 .tela-bloqueio { --foto: var(--foto-entrada); --foto-lugar: 50% 60%; --veu: var(--veu-topo); position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
-.tela-bloqueio img { width: 96px; } .tela-bloqueio h2 { font-size: 28px; font-weight: 820; } .tela-bloqueio p { max-width: 34ch; color: var(--sobre-campo-2); }
+.tela-bloqueio img { width: 90px; } .tela-bloqueio h2 { font-size: 28px; font-weight: 820; } .tela-bloqueio p { max-width: 34ch; color: var(--sobre-campo-2); }
 .aviso-versao { position: relative; z-index: 70; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 12px; background: var(--ouro); color: var(--sobre-ouro); font-size: var(--t-2); }
 .aviso-versao :is(.btn-texto, .icon-btn) { color: inherit; }
 @media (min-width: 900px) {
@@ -528,7 +528,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .as-pular.pode { background: #fff; color: #10211a; animation: chega .25s var(--mov); }
 .as-som { position: absolute; right: 14px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 .as-fim { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 80px 28px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; background: linear-gradient(rgba(5, 15, 9, .78), rgba(5, 15, 9, .5)), var(--foto-entrada) 50% 60% / cover no-repeat #050f09; animation: chega .35s var(--mov); }
-.as-fim img { width: 104px; height: auto; } .as-fim h2 { font-size: 32px; font-weight: 830; font-stretch: 112%; line-height: 1.06; } .as-fim p { max-width: 32ch; font-size: 17px; color: #d5e2da; } .as-fim .btn { min-width: min(300px, 100%); margin-top: 10px; } .as-fim .btn-texto { min-height: 48px; color: #fff; }
+.as-fim img { width: 98px; height: auto; } .as-fim h2 { font-size: 32px; font-weight: 830; font-stretch: 112%; line-height: 1.06; } .as-fim p { max-width: 32ch; font-size: 17px; color: #d5e2da; } .as-fim .btn { min-width: min(300px, 100%); margin-top: 10px; } .as-fim .btn-texto { min-height: 48px; color: #fff; }
 .as-x { position: absolute; right: 14px; top: calc(21px + env(safe-area-inset-top, 0px)); }
 .f3d-camada { position: fixed; inset: 0; z-index: 1400; opacity: 0; transition: opacity .3s; cursor: pointer; background: #050f09; color: #fff; }
 .f3d-campeao { background: linear-gradient(rgba(5, 15, 9, .7), rgba(5, 15, 9, .35)), var(--foto-entrada) 50% 60% / cover no-repeat #050f09; }

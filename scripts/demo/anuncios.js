@@ -59,10 +59,10 @@ h1{position:absolute;left:44px;right:44px;top:150px;font-size:45px;font-weight:8
 #cel{position:absolute;left:50%;top:158px;width:${L + 22}px;height:${A + 22}px;margin-left:-${(L + 22) / 2}px;padding:11px;border-radius:56px;background:linear-gradient(135deg,#5a625e,#0b0e0d 20%,#0b0e0d 80%,#454d49);box-shadow:0 0 0 2px #000,0 70px 110px -20px #000,0 0 140px rgba(255,196,60,.16);transform-origin:50% 0}
 #tela{position:relative;width:${L}px;height:${A}px;border-radius:45px;overflow:hidden;background:#080b09}#tela img{position:absolute;inset:0;width:${L}px;height:${A}px;visibility:hidden}
 #dedo{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;background:rgba(255,255,255,.34);border:2.5px solid #fff}
-#fim{display:grid;place-content:center;justify-items:center;text-align:center;padding-bottom:40px}#fim img{width:138px}#fim strong{margin-top:20px;font-size:31px;font-weight:850;line-height:1.05}#fim strong em{font-style:normal;color:#ffc42e}#fim span{margin-top:14px;font-size:20px;font-weight:600;line-height:1.3;color:#dfe9e3}
+#fim{display:grid;place-content:center;justify-items:center;text-align:center;padding-bottom:40px}#fim img{width:132px}#fim strong{margin-top:20px;font-size:31px;font-weight:850;line-height:1.05}#fim strong em{font-style:normal;color:#ffc42e}#fim span{margin-top:14px;font-size:20px;font-weight:600;line-height:1.3;color:#dfe9e3}
 </style><div class="k ft" id="f1"></div><div class="k ft" id="f2"></div><div class="k" id="veu"></div><div class="k" id="po"></div>
 <div class="k" id="cena1">${r.gancho}</div><div class="k" id="cena2"><div id="frase"><span></span></div><div class="k" id="janela"><div id="cel"><div id="tela">${passos.filter((x) => x.f).map((x) => `<img src="/_f/${x.f}">`).join('')}<div id="dedo"></div></div></div></div></div>
-<div class="k" id="fim"><img src="/img/marca.svg"><strong>Cabeção<br>Sorteios <em>Pro</em></strong><span>${r.fim}</span></div>
+<div class="k" id="fim"><img src="/img/marca.webp"><strong>Cabeção<br>Sorteios <em>Pro</em></strong><span>${r.fim}</span></div>
 <script>const R=${JSON.stringify({ frases: r.frases, camera: r.camera })},P=${JSON.stringify(passos)},$=(i)=>document.getElementById(i);
 const c=(x)=>Math.max(0,Math.min(1,x)),io=(x)=>(x=c(x),x*x*(3-2*x)),ex=(x)=>1-Math.pow(1-c(x),4);
 const imgs=[...document.querySelectorAll('#tela img')],F=P.filter(x=>x.f),D=P.filter(x=>x.dedo);

@@ -1,7 +1,7 @@
 /* legal.css — termos de uso e política de privacidade (peças em cabecao.css) */
 main { max-width: 760px; margin: 0 auto; padding: 28px max(18px, env(safe-area-inset-left, 0px)) 64px; }
 .topo { display: flex; align-items: center; gap: 12px; padding: max(10px, env(safe-area-inset-top, 0px)) max(18px, calc((100vw - 724px) / 2)) 10px; }
-.topo img { width: 40px; height: 39px; } .topo b { font-weight: 800; } .topo a { margin-left: auto; color: var(--sobre-campo); padding: 12px 0; font-weight: 650; font-size: 15px; }
+.topo img { width: 36px; height: 40px; } .topo b { font-weight: 800; } .topo a { margin-left: auto; color: var(--sobre-campo); padding: 12px 0; font-weight: 650; font-size: 15px; }
 h1 { font-size: clamp(32px, 8vw, 44px); font-weight: 830; font-stretch: 112%; line-height: 1.04; }
 .data { margin: 8px 0 22px; font-size: 14px; color: var(--tinta-2); }
 h2 { font-size: 22px; font-weight: 790; line-height: 1.2; margin: 38px 0 10px; }

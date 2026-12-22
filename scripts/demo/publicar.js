@@ -94,7 +94,7 @@ html[data-tema=escuro] :is(.capa,.tira,.par) img{box-shadow:0 0 0 1.5px #3e4a43,
 @media(prefers-reduced-motion:reduce){.tira img,.capa img{transition:none}}
 </style>
 <header class="topo gramado"><div class="dentro">
-<div class="marca"><img src="${base}img/marca.svg" alt="">Projeto Cabeção 2.0</div>
+<div class="marca"><img src="${base}img/marca.webp" alt="">Projeto Cabeção 2.0</div>
 <h1>A versão nova, para você testar</h1>
 <p>Toque em qualquer tela para abrir e usar. Os nomes e valores são inventados, e nada sai daqui. <b>O que está no ar hoje continua igual.</b></p>
 <div class="op tema" role="group" aria-label="Tema das telas"><button type="button" data-tema-op="escuro">Tema escuro</button><button type="button" data-tema-op="claro">Tema claro</button></div>

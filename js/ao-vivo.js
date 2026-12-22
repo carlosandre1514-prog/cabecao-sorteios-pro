@@ -1,5 +1,5 @@
 // ao-vivo.js — placar ao vivo por link (ao-vivo.html?c=CODIGO). Só leitura, sem login.
-import { db, ref, onValue, $, esc, lista, codigo, contar, ligarConvite, aplicarVisual, vazio } from './publica.js?v=ab4f37394a';
+import { db, ref, onValue, $, esc, lista, codigo, contar, ligarConvite, aplicarVisual, vazio } from './publica.js?v=7c512e2649';
 
 contar('ao_vivo_visita');
 ligarConvite('ao_vivo_cta');

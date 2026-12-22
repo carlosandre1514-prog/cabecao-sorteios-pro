@@ -8,7 +8,7 @@
         if (raiz && raiz.setProperty) { raiz.setProperty('--racha-a', c.a); raiz.setProperty('--racha-b', c.b); }
         if (el && el.toggleAttribute) el.toggleAttribute('data-racha', !!visualRacha.cor && visualRacha.cor !== 'verde');
         const logo = document.querySelector('.app-header .app-logo');
-        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.svg'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
+        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.webp'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
         const sub = document.getElementById('sub-racha');
         if (sub) sub.textContent = visualRacha.nome || nomeRachaAtivo();
     }
@@ -87,7 +87,7 @@
             const prev = $m('#vis-preview');
             if (prev) {
                 prev.style.backgroundColor = temp.cor && temp.cor !== 'verde' ? `color-mix(in srgb, ${c.b} 46%, #050f0a)` : '';
-                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.svg'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
+                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.webp'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
             }
             m.querySelectorAll('.vis-cor').forEach(b => b.classList.toggle('on', b.dataset.cor === temp.cor));
             const vm = $m('#vis-modo');

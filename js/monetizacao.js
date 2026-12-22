@@ -196,7 +196,7 @@
             <div class="modal-content pro-modal" role="dialog" aria-modal="true" aria-labelledby="pro-titulo">
                 <div class="pro-topo gramado">
                     <button type="button" class="pro-close icon-btn" id="pro-fechar" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
-                    <img src="img/marca.svg" alt="" width="64" height="62">
+                    <img src="img/marca.webp" alt="" width="60" height="67">
                     <h2 id="pro-titulo">Cabeção <em>Pro</em></h2>
                     <p id="pro-motivo"></p>
                 </div>

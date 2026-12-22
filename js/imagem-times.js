@@ -60,8 +60,14 @@
             const img = new Image();
             img.onload = () => res(img);
             img.onerror = () => res(null);
-            img.src = src || 'img/marca.svg';
+            img.src = src || 'img/marca.webp';
         });
+    }
+
+    // cabe no quadrado, sem esticar
+    function desenharLogo(ctx, logo, x, y, lado) {
+        const w = logo.width || lado, h = logo.height || lado, e = lado / Math.max(w, h);
+        ctx.drawImage(logo, x + (lado - w * e) / 2, y + (lado - h * e) / 2, w * e, h * e);
     }
 
     async function gerar(times, opcoes) {
@@ -89,7 +95,7 @@
 
         // cabeçalho
         const logo = await carregarLogo(opcoes.escudo);
-        if (logo) ctx.drawImage(logo, M, 52, 124, 124 * (logo.height || 1) / (logo.width || 1));
+        if (logo) desenharLogo(ctx, logo, M, 52, 124);
         const xt = logo ? M + 152 : M;
         ctx.fillStyle = COR.ouro; ctx.font = `750 32px ${FONTE}`;
         ctx.fillText('Times sorteados', xt, 88);
@@ -179,7 +185,7 @@
 
         // cabeçalho
         const logo = await carregarLogo(opcoes.escudo);
-        if (logo) ctx.drawImage(logo, M, 52, 124, 124 * (logo.height || 1) / (logo.width || 1));
+        if (logo) desenharLogo(ctx, logo, M, 52, 124);
         const xt = logo ? M + 152 : M;
         ctx.fillStyle = COR.ouro; ctx.font = `750 32px ${FONTE}`;
         ctx.fillText('Resultado do racha', xt, 88);

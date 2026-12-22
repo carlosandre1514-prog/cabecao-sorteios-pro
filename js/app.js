@@ -2052,7 +2052,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // cartão final: fecha no X e segue o que a pessoa ia fazer
             const cartao = () => {
                 noFim = true; clearInterval(t); try { v.pause(); } catch (e) { /* ok */ }
-                box.innerHTML = `<div class="as-fim"><img src="img/marca.svg" alt="" width="104" height="101"><h2>${titulo}</h2><p>No Pro não passa anúncio, o elenco não tem limite e o caixa do racha fica organizado.</p>
+                box.innerHTML = `<div class="as-fim"><img src="img/marca.webp" alt="" width="98" height="110"><h2>${titulo}</h2><p>No Pro não passa anúncio, o elenco não tem limite e o caixa do racha fica organizado.</p>
                     <button type="button" class="btn btn-ouro" data-pro>Conhecer o Pro</button><button type="button" class="btn-texto" data-sair>${sair}</button></div><button type="button" class="as-bt as-x" data-sair aria-label="${fecharRotulo}">${XIS}</button>`;
                 box.onclick = (e) => { if (e.target.closest('[data-sair]')) fechar(''); else if (e.target.closest('[data-pro]')) { jaViu = onde === 'sorteio'; fechar('pro'); } };
                 box.querySelector('.as-x').focus();
@@ -2086,7 +2086,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (raiz && raiz.setProperty) { raiz.setProperty('--racha-a', c.a); raiz.setProperty('--racha-b', c.b); }
         if (el && el.toggleAttribute) el.toggleAttribute('data-racha', !!visualRacha.cor && visualRacha.cor !== 'verde');
         const logo = document.querySelector('.app-header .app-logo');
-        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.svg'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
+        if (logo && 'src' in logo) { logo.src = visualRacha.escudo || 'img/marca.webp'; if (logo.classList) logo.classList.toggle('escudo', !!visualRacha.escudo); }
         const sub = document.getElementById('sub-racha');
         if (sub) sub.textContent = visualRacha.nome || nomeRachaAtivo();
     }
@@ -2165,7 +2165,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const prev = $m('#vis-preview');
             if (prev) {
                 prev.style.backgroundColor = temp.cor && temp.cor !== 'verde' ? `color-mix(in srgb, ${c.b} 46%, #050f0a)` : '';
-                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.svg'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
+                prev.innerHTML = `<img src="${temp.escudo || 'img/marca.webp'}" alt=""><div><b>${escapeHtml(nome)}</b><small>Times sorteados · placar ao vivo</small></div>`;
             }
             m.querySelectorAll('.vis-cor').forEach(b => b.classList.toggle('on', b.dataset.cor === temp.cor));
             const vm = $m('#vis-modo');
