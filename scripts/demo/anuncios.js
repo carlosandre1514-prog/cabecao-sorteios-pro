@@ -1,7 +1,7 @@
 // anuncios.js — grava o material do anúncio: 3 vídeos de 10 segundos do app de verdade funcionando (dados inventados).
 //   node scripts/demo/montar.js pasta && python3 -m http.server 8802 -d pasta
 //   NODE_PATH=$(npm root -g) node scripts/demo/anuncios.js http://localhost:8802 saida [tela|fotos]      (precisa do ffmpeg)
-// sem "tela": o app num celular sobre a foto do campo (720 x 1280). Com "tela": só a tela do app (1080 x 1920) e 5 fotos dela.
+// sem "tela": o app num celular sobre a foto do campo (720 x 1280). Com "tela": só a tela do app (1080 x 1920) e as fotos das telas (1440 x 2560), uma por arquivo.
 const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const [, , BASE, SAIDA, MODO] = process.argv, TELA = /^(tela|fotos)$/.test(MODO || ''), DURA = 10000;
 const VP = TELA ? { viewport: { width: 405, height: 720 }, deviceScaleFactor: 1080 / 405 } : { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 }, [L, A] = TELA ? [1080, 1920] : [720, 1280];
@@ -24,15 +24,20 @@ const ROTEIROS = {
         vai: async (t) => { await t.espera(500); await cam(t.p, .66); await t.espera(1500); await cam(t.p, .82, -270); await t.espera(900); await t.toque('[data-cx-pagar]'); await t.espera(1700); await t.toque('[data-cx-pagar]'); await t.espera(1700); await cam(t.p, .64); await t.espera(600); } }
 };
 const naAba = (id, mais) => `document.querySelector('[data-tab="${id}"]').click();${mais || ''}`, TODOS = "document.getElementById('btn-marcar-todos').click();";
+const ENTRAR = "scrollTo(0, document.querySelector('.entrar').getBoundingClientRect().top + scrollY - 14);", ESCOLHE = "document.querySelector('.nome-op:not(:disabled)').click();";
 const FOTOS = [
-    ['1-lista-por-link', '/presenca.html?c=RACHA234', "scrollTo(0, document.querySelector('.entrar').getBoundingClientRect().top + scrollY - 14)"],
-    ['2-quem-veio', '/index.html', naAba('tab-sorteio', TODOS + "document.querySelectorAll('.chk-presenca')[3].click();document.querySelectorAll('.chk-presenca')[7].click()")],
-    ['3-times-sorteados', '/index.html', naAba('tab-sorteio', TODOS + "document.getElementById('btn-sortear').click()")],
-    ['4-placar-ao-vivo', '/ao-vivo.html?c=PLACAR23', ''],
-    ['5-caixa', '/index.html', naAba('tab-financeiro')]
+    ['01-inicio', '/index.html', ''],
+    ['02-lista-escolher-o-nome', '/presenca.html?c=RACHA234', ENTRAR],
+    ['03-lista-vou-ou-nao-vou', '/presenca.html?c=RACHA234', ESCOLHE],
+    ['04-lista-confirmado', '/presenca.html?c=RACHA234', ESCOLHE + "setTimeout(() => document.querySelector('[data-confirmar=vou]').click(), 600)"],
+    ['05-marcar-quem-veio', '/index.html', naAba('tab-sorteio', TODOS + "document.querySelectorAll('.chk-presenca')[3].click();document.querySelectorAll('.chk-presenca')[7].click()")],
+    ['06-times-sorteados', '/index.html', naAba('tab-sorteio', TODOS + "document.getElementById('btn-sortear').click()")],
+    ['07-jogo-cronometro', '/index.html', naAba('tab-campeonato')],
+    ['08-placar-ao-vivo', '/ao-vivo.html?c=PLACAR23', ''],
+    ['09-caixa', '/index.html', naAba('tab-financeiro')]
 ];
 const fotografar = (b) => FOTOS.map(async ([nome, pag, faz]) => {
-    const c = await b.newContext({ ...VP, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block' }); await c.route(/^https:\/\//, (x) => x.abort());
+    const c = await b.newContext({ ...VP, deviceScaleFactor: 1440 / 405, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block' }); await c.route(/^https:\/\//, (x) => x.abort());
     const p = await c.newPage(); await p.goto(BASE + pag); await p.waitForTimeout(3000);
     await p.evaluate(faz); await p.waitForTimeout(4500);
     await p.evaluate(() => document.querySelectorAll('a[href$="menu.html"], .toast').forEach((x) => x.remove()));

@@ -98,7 +98,7 @@ html[data-tema=escuro] :is(.capa,.tira,.par) img{box-shadow:0 0 0 1.5px #3e4a43,
 <h1>A versão nova, para você testar</h1>
 <p>Toque em qualquer tela para abrir e usar. Os nomes e valores são inventados, e nada sai daqui. <b>O que está no ar hoje continua igual.</b></p>
 <div class="op tema" role="group" aria-label="Tema das telas"><button type="button" data-tema-op="escuro">Tema escuro</button><button type="button" data-tema-op="claro">Tema claro</button></div>
-<div class="capa">${link(org[2][0], img('sp-inicio', 'Tela de início do Cabeção Sorteios Pro', 1))}${link(org[2][3], img('sp-jogo', 'Tela do jogo com placar e cronômetro', 1))}${link(cli[2][1], img('ar-reservar', 'Página de reserva da arena', 1))}</div>
+<div class="capa">${link(org[2][0], img('sp-inicio', 'Tela de início do Cabeção Sorteios Pro', 1))}${link(org[2].find((t) => t[0] === 'sp-jogo'), img('sp-jogo', 'Tela do jogo com placar e cronômetro', 1))}${link(cli[2][1], img('ar-reservar', 'Página de reserva da arena', 1))}</div>
 </div></header>
 <main>
 ${GRUPOS.map(([t, s, l]) => `<section class="faixa"><div class="dentro"><div class="cab"><div><h2>${t}</h2><p class="subtext">${s}</p></div>${setas(t)}</div><div class="tira" tabindex="0" role="group" aria-label="Telas: ${t}">${l.map((x) => link(x)).join('')}</div></div></section>`).join('\n')}
