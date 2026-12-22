@@ -16,6 +16,7 @@
     const atual = () => (pref === 'auto' ? (mq && mq.matches ? 'escuro' : 'claro') : pref);
     function aplicar() {
         raiz.dataset.tema = atual();
+        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = atual() === 'escuro' ? '#06130c' : '#06301f';   // barra do celular
         document.querySelectorAll('[data-tema-op]').forEach(b => { const on = b.dataset.temaOp === pref; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     }
     function definir(p) {

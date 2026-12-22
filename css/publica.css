@@ -1,7 +1,7 @@
 /* publica.css — páginas que abrem por link (lista de presença e placar ao vivo) */
 .publica { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .dentro { max-width: 1040px; margin: 0 auto; padding-inline: max(var(--lado), env(safe-area-inset-left, 0px)); }
-.topo { padding: env(safe-area-inset-top, 0px) 0 26px; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 48px, transparent 48px 96px); }
+.topo { padding: env(safe-area-inset-top, 0px) 0 26px; --foto: var(--foto-topo); --foto-lugar: 60% 100%; --veu: var(--veu-forte); }
 .marca-racha { display: flex; align-items: center; gap: 14px; padding: 16px 0; }
 .marca-racha > div { flex: 1; min-width: 0; }
 .marca-racha img { width: 56px; height: 56px; object-fit: contain; flex: none; }
@@ -83,7 +83,6 @@ main.dentro { padding-top: 16px; padding-bottom: 26px; }
 .time-placar .camisa { width: 72px; height: 72px; }
 .time-nome { font-weight: 760; font-size: 17px; min-height: 40px; display: grid; place-items: center; }
 .autores { font-size: 13px; line-height: 1.35; color: var(--sobre-campo-2); min-height: 18px; }
-.placar-box .placar-num::before { content: ''; position: absolute; z-index: 0; left: 50%; top: 50%; width: 196px; height: 196px; translate: -50% -50%; border-radius: 50%; border: 1.5px solid var(--cal); opacity: .6; pointer-events: none; }
 .placar-box .placar-num > * { position: relative; }
 .placar-box .placar-num { position: relative; display: flex; align-items: center; padding-top: 4px; }
 .placar-box .placar-num input { width: 1.25ch; min-width: 56px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: clamp(76px, 25vw, 112px); line-height: .95; text-align: center; font-stretch: 68%; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -127,6 +126,7 @@ main.dentro { padding-top: 16px; padding-bottom: 26px; }
 .rodape { padding: 20px 16px 26px; text-align: center; font-size: 14px; color: var(--tinta-2); }
 .rodape a { display: inline-block; padding: 8px 2px; }
 @media (min-width: 800px) {
+    .topo { --foto-lugar: 50% 66%; --veu: linear-gradient(90deg, var(--campo), color-mix(in srgb, var(--campo) 66%, transparent) 50%, color-mix(in srgb, var(--campo) 24%, transparent)); }
     .marca-racha { padding: 24px 0 18px; } .marca-racha img { width: 68px; height: 68px; } .marca-racha h1 { font-size: 34px; }
     main.vivo:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; } main.vivo .largo { grid-column: 1 / -1; } main.vivo > .vazio { grid-column: 1 / -1; }
     .convite { grid-template-columns: 64px minmax(0, 1fr) auto; } .convite .btn { grid-column: auto; margin: 0; }

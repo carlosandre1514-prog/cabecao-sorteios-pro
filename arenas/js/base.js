@@ -4,7 +4,6 @@
 //   Base.toast('Salvo')                aviso rápido; toast(msg, 'erro') em vermelho
 //   Base.abrirSheet(titulo, html, fn)  painel que sobe de baixo (no computador, janela no centro)
 //   await Base.confirmar({...})        pergunta de sim ou não dentro da página
-//   Base.ligarVideo(seletor)           vídeo mudo de fundo, parado para quem pediu menos animação
 // Precisa de js/ui.js (sheets e camisa) e css/cabecao.css.
 // =====================================================================
 (function () {
@@ -121,15 +120,6 @@
 
     const ocupado = (b, sim) => { if (!b) return; b.disabled = sim; if (sim) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); };
 
-    function ligarVideo(seletor) {
-        const v = document.querySelector(seletor || '.ent-video');
-        if (!v) return;
-        v.muted = true;
-        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); return; }
-        const p = v.play && v.play();
-        if (p && p.catch) p.catch(() => {});
-    }
-
     // copia um texto; devolve false se o aparelho não deixar
     async function copiar(t) {
         try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* tenta do jeito antigo */ }
@@ -146,5 +136,5 @@
         { id: 'casa-sorteios', nome: 'Cabeção Sorteios Pro', img: 'img/banner-sorteios.webp', link: '../conheca.html' },
         { id: 'casa-arenas', nome: 'Cabeção Arenas', img: 'img/banner-arenas.webp', link: 'apresentacao.html' }
     ];
-    window.Base = { BANNERS, $, esc, ic, toast, abrirSheet, fecharSheet, confirmar, ocupado, ligarVideo, copiar, fotoSegura, logoSeguro, quando };
+    window.Base = { BANNERS, $, esc, ic, toast, abrirSheet, fecharSheet, confirmar, ocupado, copiar, fotoSegura, logoSeguro, quando };
 })();

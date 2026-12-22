@@ -1,8 +1,9 @@
-/* entrada.css — tela de entrar (cliente, dono da arena e administração): vídeo do gramado + cartão */
-.entrada { position: relative; min-height: 100dvh; display: grid; grid-template-rows: minmax(min-content, 1fr) auto; background: #041d12; color: #f2f7ef; }
-.ent-palco { position: absolute; inset: 0 0 34%; overflow: hidden; }
-.ent-palco video { width: 100%; height: 100%; object-fit: cover; }
-.ent-palco::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 29, 18, .68), rgba(4, 29, 18, .18) 55%, rgba(4, 29, 18, .72)); }
+/* entrada.css — tela de entrar (cliente, dono da arena e administração): foto do campo à noite + cartão */
+.entrada { position: relative; min-height: 100dvh; display: grid; grid-template-rows: minmax(min-content, 1fr) auto; background: #050f09; color: #f4f8f1; }
+.ent-palco { position: absolute; inset: 0 0 39%; overflow: hidden; }
+.ent-palco::before { content: ''; position: absolute; inset: 0; background: var(--foto-entrada) 50% 100% / cover no-repeat; animation: chega-perto 18s ease-out both; }
+@keyframes chega-perto { from { scale: 1.09; } }
+.ent-palco::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 15, 9, .66), rgba(5, 15, 9, .16) 55%, rgba(5, 15, 9, .7)); }
 .ent-topo { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: max(28px, env(safe-area-inset-top, 0px)) 20px 26px; text-align: center; }
 .ent-topo img { width: 86px; height: auto; }
 .ent-topo h1 { margin-top: 10px; font-size: clamp(30px, 8.4vw, 38px); font-weight: 830; font-stretch: 113%; }
@@ -27,7 +28,7 @@
 @media (min-width: 900px) {
     .entrada { grid-template: 1fr / minmax(0, 1fr) 500px; }
     .ent-palco { inset: 0 500px 0 0; }
-    .ent-topo img { width: 130px; } .ent-topo h1 { font-size: 50px; } .ent-topo p { font-size: 20px; }
+    .ent-topo { padding-bottom: 46vh; } .ent-topo img { width: 130px; } .ent-topo h1 { font-size: 50px; } .ent-topo p { font-size: 20px; }
     .ent-card { display: grid; align-content: center; max-width: none; border-radius: 0; padding: 40px 52px; animation: none; }
 }
 
@@ -43,7 +44,7 @@
 .senha-forca li.ok { color: var(--bom); font-weight: 650; }
 
 /* telas de espera e de aviso, no campo verde */
-.espera { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+.espera { --foto: var(--foto-entrada); --foto-lugar: 50% 60%; --veu: var(--veu-leve); min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
 .espera .spinner { border-color: rgba(255, 255, 255, .25); border-top-color: var(--ouro); }
 .espera h1 { font-size: 28px; font-weight: 820; font-stretch: 110%; }
 .espera p { max-width: 34ch; color: var(--sobre-campo-2); }

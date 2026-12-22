@@ -39,12 +39,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let offsetServidor = 0;      // diferença entre o relógio do celular e o do Firebase (para o link bater certo)
     let ultimoEncerrado = false; // último estado "encerrado" publicado no link (o cronômetro reaproveita)
 
-    // --- ESTRELAS: campo digitável (0,1 a 5) + botões −/+ de 0,1 em 0,1 ---
+    // --- ESTRELAS: tocar ou arrastar nas 5 estrelas (de meia em meia), botões −/+ de 0,1 em 0,1 e campo digitável ---
+    const nomeDoNivel = n => (n < 1.5 ? 'Começando' : n < 2.5 ? 'Esforçado' : n < 3.5 ? 'Na média' : n < 4.5 ? 'Joga bem' : 'Craque');
     function ligarSeletorEstrelas(pref, ler, gravarTemp) {
         const input = document.getElementById('input-estrelas-' + pref);
         const menos = document.getElementById('btn-' + pref + '-menos');
         const mais = document.getElementById('btn-' + pref + '-mais');
-        const mostrar = () => { if (input) input.value = ler().toFixed(1).replace('.', ','); };   // 3,5 (vírgula, como no Brasil)
+        const toque = document.getElementById('estrelas-' + pref), nome = document.getElementById('nivel-nome-' + pref);
+        const pintar = () => {
+            const n = ler();
+            if (toque) { if (toque.firstElementChild) toque.firstElementChild.style.setProperty('--n', n); toque.setAttribute('aria-valuenow', n); toque.setAttribute('aria-valuetext', n.toFixed(1).replace('.', ',') + ' estrelas, ' + nomeDoNivel(n)); }
+            if (nome) nome.textContent = nomeDoNivel(n);
+        };
+        const mostrar = () => { if (input) input.value = ler().toFixed(1).replace('.', ','); pintar(); };   // 3,5 (vírgula, como no Brasil)
         const mudar = delta => {
             const atual = Logica.normalizarEstrelas(input ? input.value : ler(), ler());
             gravarTemp(Logica.normalizarEstrelas(atual + delta, atual));
@@ -52,9 +59,20 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         if (menos) menos.addEventListener('click', () => mudar(-0.1));
         if (mais) mais.addEventListener('click', () => mudar(0.1));
+        if (toque) {
+            const noDedo = (e) => {
+                const r = toque.firstElementChild.getBoundingClientRect(); if (!r.width) return;
+                gravarTemp(Math.min(5, Math.max(0.5, Math.ceil((e.clientX - r.left) / r.width * 10) / 2))); mostrar();
+            };
+            let arrastando = false;
+            toque.addEventListener('pointerdown', (e) => { arrastando = true; try { toque.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } noDedo(e); });
+            toque.addEventListener('pointermove', (e) => { if (arrastando) noDedo(e); });
+            ['pointerup', 'pointercancel'].forEach(t => toque.addEventListener(t, () => { arrastando = false; }));
+            toque.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key]; if (d) { e.preventDefault(); mudar(d); } });
+        }
         if (input) {
             input.addEventListener('input', () => {
-                if (input.value.trim() !== '') gravarTemp(Logica.normalizarEstrelas(input.value, ler()));
+                if (input.value.trim() !== '') { gravarTemp(Logica.normalizarEstrelas(input.value, ler())); pintar(); }
             });
             input.addEventListener('change', mostrar); // ao sair do campo, arruma o valor (ex.: "9" vira 5,0)
         }
@@ -71,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const f = filtrosEstrelas[chave] = { min: '', max: '', opMin: '>=', opMax: '<=' };
         if (!box) return;
         box.className = 'filtro-estrelas';
-        box.innerHTML = `<details${box.closest && box.closest('.sheet') ? ' open' : ''}><summary>Filtrar por nível</summary>
+        box.innerHTML = `<details${box.closest && box.closest('.sheet') ? ' open' : ''}><summary>Filtrar por estrelas</summary>
             <div class="filtro-linha">
                 <select data-f="opMin" aria-label="Comparação mínima"><option value=">=">maior ou igual a</option><option value=">">maior que</option></select>
                 <input type="number" data-f="min" step="0.1" min="0" max="5" inputmode="decimal" placeholder="ex: 1,5">

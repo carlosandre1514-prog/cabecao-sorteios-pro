@@ -129,13 +129,13 @@
             const n = Number(j.estrelas || 3.0);
             return `<button type="button" class="jog" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
                 ${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}
-                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="jog-barra" aria-hidden="true"><i style="width:${Math.round(n / 5 * 100)}%"></i></span></span>
-                <span class="nivel" aria-label="Nível ${n.toFixed(1).replace('.', ',')}">${n.toFixed(1).replace('.', ',')}</span>
+                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="estrelas" style="--n:${n}" aria-hidden="true"></span></span>
+                <span class="nivel" aria-label="${n.toFixed(1).replace('.', ',')} estrelas">${n.toFixed(1).replace('.', ',')}</span>
             </button>`;
         };
         // goleiros primeiro, depois a linha: é assim que se monta um time
         const grupo = (titulo, lista) => (lista.length ? `<h3 class="grupo">${titulo} <span>${lista.length}</span></h3><div class="elenco">${lista.map(linha).join('')}</div>` : '');
-        container.innerHTML = grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
+        container.innerHTML = '<p class="elenco-dica">Toque no jogador para mudar as estrelas dele.</p>' + grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
     }
     function limparFiltrosElenco() {
         buscaElenco = ''; posicaoElenco = 'todos';

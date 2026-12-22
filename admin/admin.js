@@ -90,7 +90,7 @@
                 <div class="menu-marca"><img src="../img/marca.svg" alt=""><span>Administração</span></div>
                 <div class="menu-itens">${ABAS.map(([k, t, i]) => `<button type="button" data-aba="${k}">${ic(i)}<span>${t}</span><b class="menu-n hidden" data-n="${k}">0</b></button>`).join('')}</div>
                 <div class="menu-pe"><button type="button" data-conta>${ic('escudo')}<span>Conta e segurança</span></button></div></nav>
-            <div class="principal"><header class="topo gramado"><img src="../img/marca.svg" alt=""><div class="topo-txt"><h1 id="titulo"></h1><p>Projeto Cabeção</p></div><button type="button" class="icon-btn" data-conta aria-label="Conta e segurança">${ic('escudo')}</button></header>
+            <div class="principal"><header class="topo gramado liso"><img src="../img/marca.svg" alt=""><div class="topo-txt"><h1 id="titulo"></h1><p>Projeto Cabeção</p></div><button type="button" class="icon-btn" data-conta aria-label="Conta e segurança">${ic('escudo')}</button></header>
                 <main id="conteudo"></main></div></div>`;
         $('raiz').querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => ir(b.dataset.aba); });
         $('raiz').querySelectorAll('[data-conta]').forEach((b) => { b.onclick = conta; });

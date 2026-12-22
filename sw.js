@@ -8,7 +8,7 @@
 //
 // AO LANÇAR VERSÃO NOVA: troque VERSAO abaixo pelo mesmo ?v= usado no index.html.
 // =====================================================================
-const VERSAO = 'e2ccf782a4';
+const VERSAO = 'cd60684c18';
 const CACHE = 'cabecao-' + VERSAO;
 const FIREBASE = 'https://www.gstatic.com/firebasejs/11.0.0/';
 
@@ -17,6 +17,7 @@ const PRECACHE = [
     'termos-uso.html', 'politica-privacidade.html',
     'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',
     'css/cabecao.css?v=' + VERSAO, 'css/sorteios.css?v=' + VERSAO, 'css/publica.css?v=' + VERSAO, 'fonts/archivo-latin.woff2', 'img/marca.svg',
+    'img/fundos/entrada.webp', 'img/fundos/topo.webp', 'img/fundos/rede.webp', 'img/fundos/campo.webp',
     ...['tema', 'pwa', 'firebase-app', 'painel', 'logica', 'ui', 'apito', 'remoto', 'auth', 'app', 'monetizacao', 'metricas', 'imagem-times', 'publica', 'presenca', 'ao-vivo']
         .map(n => 'js/' + n + '.js?v=' + VERSAO),
     'js/vendor/qrcode.js?v=' + VERSAO,

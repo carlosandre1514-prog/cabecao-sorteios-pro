@@ -73,7 +73,7 @@
         $('ct-pedidos').innerHTML = itens.length ? itens.map((p) => {
             const [, m, d] = p.data.split('-'), zap = whatsArena[p.arena], passou = p.data < hoje;
             return `<article class="ct-pedido ${passou ? 'passou' : ''}">
-                <div class="ct-data ${passou ? '' : 'gramado'}"><b>${Number(d)}</b>${MESES[Number(m) - 1] || ''}</div>
+                <div class="ct-data ${passou ? '' : 'gramado liso'}"><b>${Number(d)}</b>${MESES[Number(m) - 1] || ''}</div>
                 <div class="ct-info">
                     <h3>${esc(p.nomeArena || 'Arena')}</h3>
                     <p>${esc(A.DIAS_LONGOS[A.diaSemana(p.data)])}, ${esc(p.hora)}${p.quadra ? ', ' + esc(p.quadra) : ''}${p.valor ? ' · ' + A.reais(p.valor).replace(',00', '') : ''}</p>
@@ -141,7 +141,6 @@
 
     function iniciar() {
         fb = window.fb;
-        Base.ligarVideo();
         ligarLogin(); ligarConta();
         fb.aoMudarLogin((u) => {
             if (parar) { parar(); parar = null; }

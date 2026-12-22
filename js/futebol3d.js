@@ -2,11 +2,10 @@
 // futebol3d.js — as animações 3D de futebol do app (Three.js, em js/vendor/)
 //
 //   abertura(el)        a bola cai e quica no gramado enquanto o app carrega
-//   estadio(el)         fundo do login: estádio à noite, refletores e a bola rolando
 //   gol(texto)          ao criar a conta: chute no ângulo, a rede balança e "GOL!"
 //   sorteio(times)      as fichas dos jogadores voam para os times
 //   campeao(nome)       troféu girando e papel picado no fim do campeonato
-//   bolaNoGramado(el)   a bola rolando da página de apresentação (conheca.html)
+//   bolaNoGramado(el)   a bola quicando por cima da foto do campo (páginas de apresentação)
 //
 // Tudo é opcional: sem WebGL, com "reduzir movimento" ligado ou se o Three.js não
 // carregar, as funções não fazem nada (as de tela cheia resolvem na hora) e o app
@@ -199,31 +198,11 @@ function materialBola(borda = 0x1f9d57) {
 }
 function novaBola(r, borda) { return new THREE.Mesh(new THREE.SphereGeometry(r, 72, 48), materialBola(borda)); }
 
-// gramado listrado (faixas na direção do comprimento)
-function gramadoTex(faixas = 8, a = '#205538', b = '#1c4a31') {
-    const t = canvas(64, 512, (g, w, h) => { for (let i = 0; i < faixas; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(0, i * h / faixas, w, h / faixas); } });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+// grama de verdade (foto do gramado, sem listras)
+function gramaTex(vezes) {
+    const t = new THREE.TextureLoader().load(new URL('../img/fundos/grama.webp', import.meta.url).href);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(vezes, vezes); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
-}
-
-// campo inteiro com as linhas (comprimento x = 40, largura z = 26)
-function campoTex() {
-    return canvas(1024, 666, (g, W, H) => {
-        const f = 12;
-        for (let i = 0; i < f; i++) { g.fillStyle = i % 2 ? '#1b4a30' : '#1f5536'; g.fillRect(i * W / f, 0, W / f + 1, H); }
-        const m = 26, sx = (W - 2 * m) / 40, sz = (H - 2 * m) / 26, X = x => m + x * sx, Z = z => m + z * sz;
-        g.strokeStyle = 'rgba(255,255,255,0.78)'; g.lineWidth = 4; g.fillStyle = 'rgba(255,255,255,0.85)';
-        g.strokeRect(X(0), Z(0), 40 * sx, 26 * sz);
-        g.beginPath(); g.moveTo(X(20), Z(0)); g.lineTo(X(20), Z(26)); g.stroke();
-        g.beginPath(); g.ellipse(X(20), Z(13), 3.6 * sx, 3.6 * sz, 0, 0, Math.PI * 2); g.stroke();
-        g.beginPath(); g.ellipse(X(20), Z(13), 5, 5, 0, 0, Math.PI * 2); g.fill();
-        for (const lado of [0, 1]) {
-            const x0 = lado ? 40 - 6.5 : 0, x1 = lado ? 40 - 2.5 : 0;
-            g.strokeRect(X(x0), Z(6), 6.5 * sx, 14 * sz);
-            g.strokeRect(X(x1), Z(9.5), 2.5 * sx, 7 * sz);
-            g.beginPath(); g.ellipse(X(lado ? 40 - 4.5 : 4.5), Z(13), 4, 4, 0, 0, Math.PI * 2); g.fill();
-        }
-    });
 }
 
 // trave com rede (boca virada para +x ou -x)
@@ -270,7 +249,7 @@ export async function abertura(el) {
     const desliga = ajustarTamanho(el, renderer, camera);
     cena.add(new THREE.HemisphereLight(0xcfe9d8, 0x0f1214, 1));
     const sol = new THREE.DirectionalLight(0xffffff, 1.3); sol.position.set(2, 5, 4); cena.add(sol);
-    const chao = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64), new THREE.MeshBasicMaterial({ map: brilho('rgba(45,167,98,0.5)'), transparent: true, depthWrite: false }));
+    const chao = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64), new THREE.MeshBasicMaterial({ map: brilho('rgba(0,0,0,0.55)'), transparent: true, depthWrite: false }));
     chao.rotation.x = -Math.PI / 2; cena.add(chao);
     const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: sombraTex(), transparent: true, depthWrite: false }));
     sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.01; cena.add(sombra);
@@ -303,76 +282,6 @@ export async function abertura(el) {
     });
 }
 
-// ---------------------------------------------------------------- 2) estádio (login)
-// devolve { parar } ; a câmera dá a volta devagar e o campo fica na parte de cima no celular
-export async function estadio(el) {
-    if (!el || !(await carregar())) return null;
-    const renderer = novoRenderer(el, 1.5);
-    const cena = new THREE.Scene();
-    cena.fog = new THREE.Fog(0x052a1b, 26, 70);
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 200);
-    let alto = true;
-    const desliga = ajustarTamanho(el, renderer, camera, (w, h) => {
-        alto = h > w * 1.05;
-        // celular em pé: o campo aparece no alto (o cartão do login fica embaixo); a lente abre
-        // na mesma proporção para o recorte não "dar zoom"
-        camera.fov = alto ? 64 : 40;
-        if (alto) camera.setViewOffset(w, h * 1.8, 0, h * 0.66, w, h); else camera.clearViewOffset();
-        camera.updateProjectionMatrix();
-    });
-
-    cena.add(new THREE.HemisphereLight(0xbfd8ff, 0x0b120d, 0.55));
-    const luzA = new THREE.DirectionalLight(0xffffff, 1.0); luzA.position.set(-18, 22, 14); cena.add(luzA);
-    const luzB = new THREE.DirectionalLight(0xdfefff, 0.7); luzB.position.set(18, 22, -14); cena.add(luzB);
-
-    // gramado em volta + campo com linhas
-    const fora = gramadoTex(10, '#163d27', '#143723'); fora.repeat.set(6, 4);
-    const chaoFora = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), new THREE.MeshLambertMaterial({ map: fora }));
-    chaoFora.rotation.x = -Math.PI / 2; chaoFora.position.y = -0.02; cena.add(chaoFora);
-    const campo = new THREE.Mesh(new THREE.PlaneGeometry(42.2, 28.2), new THREE.MeshLambertMaterial({ map: campoTex() }));
-    campo.rotation.x = -Math.PI / 2; cena.add(campo);
-
-    // traves nas duas pontas (boca para dentro do campo)
-    const tEsq = trave(-1); tEsq.position.x = -20; cena.add(tEsq);
-    const tDir = trave(1); tDir.position.x = 20; cena.add(tDir);
-
-    // refletores: torre + luzes que brilham + cone de luz bem fraco
-    const glow = brilho('rgba(255,255,240,1)');
-    const torreMat = new THREE.MeshLambertMaterial({ color: 0x2a3136 });
-    for (const [x, z] of [[-24, -18], [24, -18], [-24, 18], [24, 18]]) {
-        const torre = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 22, 8), torreMat);
-        torre.position.set(x, 11, z); cena.add(torre);
-        const painel = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.6, 0.4), new THREE.MeshBasicMaterial({ color: 0xfffbe6 }));
-        painel.position.set(x * 0.98, 22.4, z * 0.98); painel.lookAt(0, 0, 0); cena.add(painel);
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xfff6d8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-        s.scale.set(16, 16, 1); s.position.copy(painel.position); cena.add(s);
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(9, 24, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-        cone.position.set(x * 0.6, 11, z * 0.6); cone.lookAt(x, 30, z); cone.rotateX(Math.PI / 2); cena.add(cone);
-    }
-
-    // bola rolando pelo campo (um oito) com sombra
-    const R = 0.42, bola = novaBola(R); cena.add(bola);
-    const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: sombraTex(), transparent: true, depthWrite: false }));
-    sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.02; cena.add(sombra);
-    const antes = new THREE.Vector3(), eixo = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
-
-    const l = laco(el, (dt, t) => {
-        const s = t * 0.22;
-        const x = Math.sin(s) * 13, z = Math.sin(s * 2) * 6;
-        antes.copy(bola.position);
-        bola.position.set(x, R, z);
-        const mov = bola.position.clone().sub(antes); mov.y = 0;
-        const d = mov.length();
-        if (d > 1e-5) { eixo.crossVectors(cima, mov).normalize(); q.setFromAxisAngle(eixo, d / R); bola.quaternion.premultiply(q); }
-        sombra.position.set(x, 0.02, z);
-        const a = t * 0.05 + 0.6, raio = alto ? 36 : 36;
-        camera.position.set(Math.sin(a) * raio, alto ? 21 : 14, Math.cos(a) * raio);
-        camera.lookAt(0, 0, 0);
-        renderer.render(cena, camera);
-    });
-    return { parar() { l.parar(); desliga(); descartar(cena, renderer); } };
-}
-
 // ---------------------------------------------------------------- telas cheias
 function camadaCheia(classe, html) {
     const el = document.createElement('div');
@@ -395,12 +304,12 @@ export async function gol(texto = 'Bem-vindo ao time!') {
     const el = tela.querySelector('.f3d-palco');
     const renderer = novoRenderer(el, 1.75);
     const cena = new THREE.Scene();
-    cena.fog = new THREE.Fog(0x052a1b, 18, 50);
+    cena.fog = new THREE.Fog(0x050f09, 16, 40);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
     const desliga = ajustarTamanho(el, renderer, camera);
     cena.add(new THREE.HemisphereLight(0xcfe3ff, 0x0b120d, 0.8));
     const sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(4, 12, 8); cena.add(sol);
-    const grama = gramadoTex(10); grama.repeat.set(3, 3);
+    const grama = gramaTex(9);
     const chao = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ map: grama }));
     chao.rotation.x = -Math.PI / 2; cena.add(chao);
     // trave de frente para a câmera
@@ -588,16 +497,11 @@ export async function bolaNoGramado(el) {
     if (!el || !(await carregar())) return false;
     const renderer = novoRenderer(el);
     const cena = new THREE.Scene();
-    cena.fog = new THREE.Fog(0x07432c, 5.5, 13);
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
     let largo = false;
     ajustarTamanho(el, renderer, camera, (w) => { largo = w > 560; camera.updateProjectionMatrix(); });
     cena.add(new THREE.HemisphereLight(0xcfe9d8, 0x0f1214, 0.9));
     const sol = new THREE.DirectionalLight(0xffffff, 1.4); sol.position.set(3, 6, 4); cena.add(sol);
-    const grama = gramadoTex(), TAM = 30, REP = 6;
-    grama.repeat.set(1, REP);
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(TAM, TAM), new THREE.MeshLambertMaterial({ map: grama }));
-    chao.rotation.x = -Math.PI / 2; chao.position.z = -6; cena.add(chao);
     const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({ map: sombraTex(), transparent: true, depthWrite: false }));
     sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.01; cena.add(sombra);
     const R = 0.55, giro = new THREE.Group(); giro.position.y = R; cena.add(giro);
@@ -608,14 +512,14 @@ export async function bolaNoGramado(el) {
         mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
         my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
     }, { passive: true });
-    const VEL = 1.15, alvo = new THREE.Vector3(0, 0.55, 0);
+    const alvo = new THREE.Vector3(0, 0.55, 0);
     laco(el, (dt, t) => {
         ax += (mx - ax) * Math.min(1, dt * 3); ay += (my - ay) * Math.min(1, dt * 3);
-        bola.rotation.x += (VEL / R) * dt;
-        grama.offset.y -= VEL * dt * REP / TAM;
+        bola.rotation.x += dt * 1.5; bola.rotation.z += dt * 0.35;
         giro.rotation.y = ax * 0.6;
-        giro.position.y = R + Math.abs(Math.sin(t * 2.2)) * 0.035;
-        sombra.scale.setScalar(1 - (giro.position.y - R) * 2.2);
+        const pulo = Math.abs(Math.sin(t * 2.3));
+        giro.position.y = R + pulo * 0.42;
+        sombra.scale.setScalar(1 - pulo * 0.35); sombra.material.opacity = 1 - pulo * 0.45;
         camera.position.set(ax * 0.5, 1.15 - ay * 0.18, largo ? 4.2 : 4.6);
         camera.lookAt(alvo);
         renderer.render(cena, camera);
@@ -624,7 +528,7 @@ export async function bolaNoGramado(el) {
 }
 
 // ---------------------------------------------------------------- para o app (scripts comuns)
-window.Futebol3D = { carregar, abertura, estadio, gol, sorteio, campeao, bolaNoGramado, parado };
+window.Futebol3D = { carregar, abertura, gol, sorteio, campeao, bolaNoGramado, parado };
 window.dispatchEvent(new Event('futebol3d-pronto'));
 
 // abertura do app: a bola cai e quica enquanto o login é conferido

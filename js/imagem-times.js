@@ -2,15 +2,15 @@
 // imagem-times.js — gera uma IMAGEM dos times sorteados para mandar no grupo
 // do WhatsApp. O rodapé leva a marca do app: cada imagem enviada é um anúncio.
 //
-//   ImagemTimes.gerar(times, { titulo, subtitulo }) -> Promise<Blob PNG>
+//   ImagemTimes.gerar(times, { titulo, subtitulo }) -> Promise<Blob JPEG>
 //   ImagemTimes.compartilhar(times, opcoes) -> 'compartilhado' | 'baixado' | 'cancelado'
 //   ImagemTimes.gerarResumo / compartilharResumo(Logica.resumoCampeonato(h), opcoes)
 //     -> resumo do racha que acabou: campeão, números, tabela, artilharia e confrontos
 // =====================================================================
 (function () {
     const COR = {
-        fundo: '#07432c', card: '#0b5236', linha: 'rgba(255,255,255,0.16)', faixa: 'rgba(255,255,255,0.045)',
-        txt: '#f4f8f2', mudo: '#b9d1c3', ouro: '#ffc42e', tinta: '#0c3524'
+        fundo: '#07180f', card: 'rgba(6,17,10,0.84)', linha: 'rgba(255,255,255,0.15)',
+        txt: '#f4f8f2', mudo: '#bfd1c4', ouro: '#ffc42e', tinta: '#0c2a18'
     };
     // uma cor de faixa por time (repete se tiver mais de 8)
     const CORES = (window.UI && UI.CORES_TIMES) || [{ cor: '#1f9d57', letra: '#fff' }];
@@ -24,11 +24,16 @@
         if (texto) { ctx.fillStyle = letra; ctx.font = `800 14px ${FONTE}`; ctx.textAlign = 'center'; ctx.fillText(texto, 24, 32.5); }
         ctx.restore();
     }
-    // fundo de gramado com as faixas do corte e a marca de cal
-    function gramado(ctx, W, H, cor) {
-        ctx.fillStyle = (cor && cor.campo) || COR.fundo; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = COR.faixa; for (let x = 0; x < W; x += 216) ctx.fillRect(x, 0, 108, H);
-        ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W - 90, 60, 230, 0, Math.PI * 2); ctx.stroke();
+    // fundo: a foto do campo visto de cima, escurecida para a letra ficar legível
+    async function gramado(ctx, W, H) {
+        ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
+        const f = await carregarLogo('img/fundos/campo.webp');
+        if (!f) return;
+        const e = Math.max(W / f.width, H / f.height), w = f.width * e, h = f.height * e;
+        ctx.drawImage(f, (W - w) / 2, (H - h) / 2, w, h);
+        const v = ctx.createLinearGradient(0, 0, 0, H);
+        v.addColorStop(0, 'rgba(5,15,9,.86)'); v.addColorStop(Math.min(.5, 260 / H), 'rgba(5,15,9,.42)'); v.addColorStop(1 - Math.min(.4, 200 / H), 'rgba(5,15,9,.42)'); v.addColorStop(1, 'rgba(5,15,9,.88)');
+        ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     }
     const letras = () => (document.fonts && document.fonts.load ? Promise.all([document.fonts.load(`800 40px Archivo`), document.fonts.load(`500 28px Archivo`)]).catch(() => {}) : Promise.resolve());
 
@@ -80,7 +85,7 @@
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
 
-        gramado(ctx, W, H);
+        await gramado(ctx, W, H);
 
         // cabeçalho
         const logo = await carregarLogo(opcoes.escudo);
@@ -117,7 +122,7 @@
                     if (!j.isGoleiro) numero++;
                     const yl = y + TOPO_CARD + k * ALT_LINHA + 34;
                     if (k > 0) { ctx.fillStyle = COR.linha; ctx.fillRect(x + 26, yl - 36, larguraCard - 52, 2); }
-                    if (j.isGoleiro) camisa(ctx, x + 20, yl - 31, 42, '#17211d', '#ffd257');
+                    if (j.isGoleiro) camisa(ctx, x + 20, yl - 31, 42, '#3d4c45', '#ffd257');
                     else { ctx.fillStyle = COR.mudo; ctx.font = `700 26px ${FONTE}`; const n = String(numero); ctx.fillText(n, x + 41 - ctx.measureText(n).width / 2, yl); }
                     ctx.fillStyle = COR.txt; ctx.font = `${j.isGoleiro ? 750 : 600} 30px ${FONTE}`;
                     ctx.fillText(cortar(ctx, j.nome, larguraCard - 110), x + 80, yl);
@@ -137,10 +142,10 @@
         const marca = 'Sorteado com Cabeção Sorteios Pro';
         ctx.fillText(marca, (W - ctx.measureText(marca).width) / 2, yr + 46);
         ctx.fillStyle = COR.mudo; ctx.font = `500 24px ${FONTE}`;
-        const conv = opcoes.convite || 'Times equilibrados pelo nível, placar e artilharia ao vivo';
+        const conv = opcoes.convite || 'Times equilibrados pelas estrelas, placar e artilharia ao vivo';
         ctx.fillText(conv, (W - ctx.measureText(conv).width) / 2, yr + 86);
 
-        return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Falha ao gerar a imagem')), 'image/png'));
+        return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Falha ao gerar a imagem')), 'image/jpeg', 0.9));
     }
 
     // ---------- RESUMO DO RACHA (depois do fim): campeão, tabela, artilharia, confrontos ----------
@@ -170,7 +175,7 @@
         const canvas = document.createElement('canvas');
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
-        gramado(ctx, W, H);
+        await gramado(ctx, W, H);
 
         // cabeçalho
         const logo = await carregarLogo(opcoes.escudo);
@@ -302,7 +307,7 @@
         const conv = 'Sorteio equilibrado · placar, tabela e artilharia ao vivo';
         ctx.fillText(conv, (W - ctx.measureText(conv).width) / 2, yr + 86);
 
-        return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Falha ao gerar a imagem')), 'image/png'));
+        return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Falha ao gerar a imagem')), 'image/jpeg', 0.9));
     }
 
     async function compartilhar(times, opcoes) {
@@ -313,9 +318,9 @@
     }
 
     async function enviarImagem(blob, prefixo, texto) {
-        const nome = prefixo + '-' + new Date().toISOString().slice(0, 10) + '.png';
+        const nome = prefixo + '-' + new Date().toISOString().slice(0, 10) + '.jpg';
         let arquivo = null;
-        try { arquivo = new File([blob], nome, { type: 'image/png' }); } catch (e) { /* navegador antigo */ }
+        try { arquivo = new File([blob], nome, { type: 'image/jpeg' }); } catch (e) { /* navegador antigo */ }
         if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
             try {
                 await navigator.share({ files: [arquivo], text: texto });

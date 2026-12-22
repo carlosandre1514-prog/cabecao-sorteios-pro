@@ -46,7 +46,7 @@ body[data-mov="volta"] .tab-content.active { animation-name: tela-volta; }
 
 /* ---------- início ---------- */
 #tab-inicio { padding: 0; max-width: none; }
-.ini-hero { padding: 10px var(--lado) 0; background-image: radial-gradient(circle at 50% 100%, transparent 118px, var(--cal) 119px 120.5px, transparent 121.5px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 48px, transparent 48px 96px); }
+.ini-hero { --foto: var(--foto-topo); --foto-lugar: 72% 100%; --veu: var(--veu-topo); padding: 10px var(--lado) 0; }
 .ini-dentro { max-width: 620px; margin: 0 auto; display: grid; gap: 14px; min-height: 330px; align-content: space-between; }
 .ini-ola { font-size: 15px; color: var(--sobre-campo-2); font-weight: 600; }
 .ini-titulo { font-size: clamp(30px, 9vw, 44px); font-weight: 820; font-stretch: 114%; letter-spacing: -.02em; line-height: 1.04; }
@@ -125,8 +125,8 @@ body[data-mov="volta"] .tab-content.active { animation-name: tela-volta; }
 @media (hover: hover) { .jog:hover { background: var(--papel-2); } }
 .jog-txt { flex: 1; min-width: 0; }
 .jog-txt b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jog-barra { display: block; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--papel-3); overflow: hidden; }
-.jog-barra i { display: block; height: 100%; border-radius: 9px; background: var(--ouro); }
+.jog .estrelas { margin-top: 3px; }
+.elenco-dica { margin: -4px 2px 0; font-size: var(--t-2); color: var(--tinta-2); }
 .jog .nivel { min-width: 34px; justify-content: flex-end; font-size: 18px; font-stretch: 85%; }
 .fab { position: fixed; z-index: 55; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); display: none; align-items: center; gap: 8px; min-height: 54px; padding: 0 22px 0 18px; border-radius: 99px; background: var(--marca); color: var(--sobre-marca); font-weight: 750; font-size: 16px; box-shadow: var(--sombra-2); }
 body[data-aba="tab-jogadores"] .fab { display: inline-flex; animation: chega .28s var(--mov); }
@@ -148,7 +148,8 @@ body[data-aba="tab-jogadores"] .fab { display: inline-flex; animation: chega .28
 .figurinha label:active, button.figurinha:active { transform: scale(.96); }
 .figurinha .camisa { width: 54px; height: 54px; transition: transform .22s var(--mov); }
 .figurinha b { font-size: 14px; line-height: 1.2; font-weight: 680; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.figurinha small { font-size: 13px; color: var(--tinta-3); }
+.figurinha small { display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 650; color: var(--tinta-2); }
+.figurinha small .i { width: 13px; height: 13px; color: var(--ouro-forte); }
 .figurinha input:not(:checked) + label .camisa { --cor: transparent; --letra: var(--tinta-3); --borda: var(--linha-forte); }
 .figurinha input:not(:checked) + label .cm-sombra { opacity: 0; }
 .figurinha input:not(:checked) + label b { color: var(--tinta-2); }
@@ -176,15 +177,12 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .time-card header div:first-of-type { flex: 1; min-width: 0; line-height: 1.2; }
 .time-card header b { font-size: 18px; font-weight: 800; }
 .time-card header small { display: block; font-size: 13px; color: var(--tinta-2); }
-.tc-nivel { width: 74px; text-align: right; }
+.tc-nivel { display: grid; justify-items: end; gap: 2px; }
+.tc-nivel .estrelas { --t: 15px; }
 .tc-nivel .nivel { font-size: 20px; font-stretch: 84%; font-weight: 800; }
-.tc-nivel span { display: block; height: 5px; border-radius: 9px; background: var(--linha); overflow: hidden; }
-.tc-nivel i { display: block; height: 100%; background: var(--ouro-forte); }
-.campinho { flex: 1; align-content: space-between; position: relative; display: grid; gap: 10px; padding: 16px 8px 12px; background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 34px, transparent 34px 68px); }
-.campinho::before { content: ''; position: absolute; inset: 7px; border: 1.5px solid var(--cal); border-radius: 4px; pointer-events: none; }
-.campinho::after { content: ''; position: absolute; left: 24%; right: 24%; bottom: 7px; height: 62px; border: 1.5px solid var(--cal); border-bottom: 0; pointer-events: none; }
+.campinho { flex: 1; align-content: space-between; position: relative; display: grid; gap: 10px; padding: 16px 8px 12px; --foto: var(--foto-campo); --foto-lugar: 50% 100%; --foto-tam: 112% auto; }
 .campinho ul { display: flex; justify-content: space-evenly; gap: 4px; position: relative; z-index: 1; }
-.campinho li { display: grid; justify-items: center; width: 84px; min-width: 0; text-align: center; }
+.campinho li { display: grid; justify-items: center; flex: 0 1 112px; min-width: 0; text-align: center; }
 .campinho .camisa { width: 44px; height: 44px; }
 .campinho li > span:last-child { max-width: 100%; margin-top: 1px; padding: 1px 7px; border-radius: 6px; background: rgba(2, 22, 13, .62); color: #fff; font-size: 13px; font-weight: 620; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .campinho .cp-sem { width: auto; align-self: end; min-height: 58px; align-content: center; font-size: 13px; color: var(--sobre-campo-2); }
@@ -232,7 +230,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 
 /* ---------- jogo: placar de estádio ---------- */
 #tab-campeonato { padding-top: 0; }
-.placar { margin: 0 calc(var(--lado) * -1) 14px; padding: 4px var(--lado) 20px; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 48px, transparent 48px 96px); }
+.placar { margin: 0 calc(var(--lado) * -1) 14px; padding: 4px var(--lado) 20px; --foto: var(--foto-topo); --foto-lugar: 60% 100%; --veu: var(--veu-forte); }
 .placar-topo { display: flex; align-items: center; gap: 8px; }
 .placar-topo .selo { background: rgba(255, 255, 255, .14); color: var(--sobre-campo); }
 .placar-topo #btn-jogo-opcoes { margin-left: auto; margin-right: -10px; }
@@ -254,7 +252,6 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .time-placar select option { color: #10211a; background: #fff; }
 .time-nome { font-weight: 760; font-size: 17px; min-height: 40px; display: grid; place-items: center; }
 .autores { font-size: 13px; line-height: 1.35; color: var(--sobre-campo-2); min-height: 18px; }
-.placar-box .placar-num::before { content: ''; position: absolute; z-index: 0; left: 50%; top: 50%; width: 196px; height: 196px; translate: -50% -50%; border-radius: 50%; border: 1.5px solid var(--cal); opacity: .6; pointer-events: none; }
 .placar-box .placar-num > * { position: relative; }
 .placar-box .placar-num { position: relative; display: flex; align-items: center; padding-top: 4px; }
 .placar-box .placar-num input { width: 1.25ch; min-width: 56px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: clamp(76px, 25vw, 112px); line-height: .95; text-align: center; font-stretch: 68%; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -332,7 +329,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .hist-txt small, .hist-txt span { font-size: 13px; color: var(--tinta-2); }
 .hist-txt b { font-size: 19px; line-height: 1.2; font-weight: 780; }
 #tab-historico .tela-sub, #tab-ranking .tela-sub { margin-bottom: 14px; }
-.campeao { margin: -16px calc(var(--lado) * -1) 16px; padding: 22px var(--lado) 24px; text-align: center; background-image: radial-gradient(circle at 50% 66px, transparent 92px, var(--cal) 93px 94.5px, transparent 95.5px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 48px, transparent 48px 96px); }
+.campeao { margin: -16px calc(var(--lado) * -1) 16px; padding: 22px var(--lado) 24px; text-align: center; --foto: var(--foto-entrada); --foto-lugar: 50% 74%; --veu: var(--veu-topo); }
 .campeao .camisa { width: 108px; height: 108px; }
 .campeao > p:first-of-type { color: var(--ouro); font-weight: 720; font-size: 17px; margin-top: 4px; }
 .campeao h2 { font-size: 40px; font-weight: 830; font-stretch: 114%; line-height: 1; }
@@ -344,7 +341,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 
 /* ---------- caixa ---------- */
 #tab-financeiro { padding-top: 0; }
-.caixa-topo { margin: 0 calc(var(--lado) * -1) 16px; padding: 4px var(--lado) 22px; }
+.caixa-topo { --veu: var(--veu-topo); margin: 0 calc(var(--lado) * -1) 16px; padding: 4px var(--lado) 22px; }
 .caixa-topo > * { max-width: 620px; margin-inline: auto; }
 .mes-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .mes-nav button { display: grid; place-items: center; width: 48px; height: 48px; }
@@ -415,7 +412,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 
 /* ---------- plano Pro ---------- */
 .pro-modal { padding: 0; max-width: 460px; overflow: hidden; }
-.pro-topo { position: relative; padding: 26px 24px 22px; text-align: center; background-image: radial-gradient(circle at 50% 58px, transparent 66px, var(--cal) 67px 68.5px, transparent 69.5px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 48px, transparent 48px 96px); }
+.pro-topo { position: relative; padding: 26px 24px 22px; text-align: center; --foto: var(--foto-topo); --foto-lugar: 60% 100%; --veu: var(--veu-topo); }
 .pro-topo img { display: block; margin: 0 auto; }
 .pro-close { position: absolute; top: 8px; right: 8px; }
 .pro-topo h2 { margin-top: 18px; font-size: 32px; font-weight: 830; font-stretch: 112%; }
@@ -446,7 +443,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .patro-img { height: 34px; border-radius: 6px; }
 
 /* ---------- entrada: abertura, login, aceite, avisos de versão ---------- */
-.splash { position: fixed; inset: 0; z-index: 9000; display: grid; place-content: center; justify-items: center; gap: 16px; background: #07432c; color: #f2f7ef; transition: opacity .32s; }
+.splash { position: fixed; inset: 0; z-index: 9000; display: grid; place-content: center; justify-items: center; gap: 16px; background: linear-gradient(rgba(5, 15, 9, .5), rgba(5, 15, 9, .15) 60%, rgba(5, 15, 9, .6)), var(--foto-entrada) 50% 60% / cover no-repeat #050f09; color: #f4f8f1; transition: opacity .32s; }
 .splash.saindo { opacity: 0; pointer-events: none; }
 .splash img { width: 104px; }
 .splash-nome { font-size: 24px; font-weight: 830; font-stretch: 112%; }
@@ -456,13 +453,14 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .splash.com-3d .splash-3d { display: block; }
 .splash.com-3d :is(img, .spinner) { display: none; }
 .splash.com-3d .splash-nome { position: absolute; left: 0; right: 0; bottom: 18vh; text-align: center; }
-.splash-3d canvas, .auth-fundo canvas { width: 100% !important; height: 100% !important; display: block; }
+.splash-3d canvas { width: 100% !important; height: 100% !important; display: block; }
 .carregando-dados { position: fixed; z-index: 800; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px; border-radius: 99px; background: var(--papel); box-shadow: var(--sombra-2); font-size: var(--t-2); font-weight: 650; white-space: nowrap; }
 .carregando-dados .spinner { width: 22px; height: 22px; border-width: 3px; }
-.auth-screen { position: fixed; inset: 0; z-index: 700; display: grid; grid-template-rows: minmax(min-content, 1fr) auto; overflow-y: auto; background: #07432c; color: #f2f7ef; }
-.auth-fundo { position: fixed; inset: 0 0 38%; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 56px, transparent 56px 112px), radial-gradient(circle at 50% 100%, transparent 128px, rgba(255, 255, 255, .24) 129px 131px, transparent 132px), #07432c; }
-.auth-screen.com-3d .auth-fundo { background: #07432c; }
-.auth-fundo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 42, 27, .72), rgba(5, 42, 27, .1) 60%, rgba(5, 42, 27, .5)); }
+.auth-screen { position: fixed; inset: 0; z-index: 700; display: grid; grid-template-rows: minmax(min-content, 1fr) auto; overflow-y: auto; background: #050f09; color: #f4f8f1; }
+.auth-fundo { position: fixed; inset: 0 0 39%; overflow: hidden; }
+.auth-fundo::before { content: ''; position: absolute; inset: 0; background: var(--foto-entrada) 50% 100% / cover no-repeat; animation: chega-perto 18s ease-out both; }
+.auth-fundo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 15, 9, .62), rgba(5, 15, 9, .12) 55%, rgba(5, 15, 9, .5)); }
+@keyframes chega-perto { from { scale: 1.09; } }
 .auth-topo { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: max(30px, env(safe-area-inset-top, 0px)) 20px 26px; text-align: center; }
 .auth-logo { width: 92px; }
 .auth-marca { font-size: clamp(27px, 7.6vw, 36px); font-weight: 830; font-stretch: 113%; margin-top: 8px; }
@@ -502,14 +500,14 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .aceite-card { width: 100%; max-width: 520px; padding: 26px 22px calc(22px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-4) var(--r-4) 0 0; background: var(--papel); display: grid; gap: 14px; animation: sobe .4s var(--mov); }
 .aceite-card h2 { font-size: 24px; font-weight: 820; }
 .aceite-card > p:not(.aviso-fora) { color: var(--tinta-2); font-size: 15px; }
-.tela-bloqueio { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.tela-bloqueio { --foto: var(--foto-entrada); --foto-lugar: 50% 60%; --veu: var(--veu-topo); position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
 .tela-bloqueio img { width: 96px; } .tela-bloqueio h2 { font-size: 28px; font-weight: 820; } .tela-bloqueio p { max-width: 34ch; color: var(--sobre-campo-2); }
 .aviso-versao { position: relative; z-index: 70; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 12px; background: var(--ouro); color: var(--sobre-ouro); font-size: var(--t-2); }
 .aviso-versao :is(.btn-texto, .icon-btn) { color: inherit; }
 @media (min-width: 900px) {
     .auth-screen { grid-template: 1fr / minmax(0, 1fr) 520px; align-items: stretch; }
     .auth-fundo { inset: 0 520px 0 0; }
-    .auth-logo { width: 132px; } .auth-marca { font-size: 48px; } .auth-slogan { font-size: 20px; }
+    .auth-topo { padding-bottom: 46vh; } .auth-logo { width: 132px; } .auth-marca { font-size: 48px; } .auth-slogan { font-size: 20px; }
     .auth-card { display: grid; align-content: center; max-width: none; border-radius: 0; padding: 40px 56px; animation: none; }
     .tela-aceite { place-items: center; } .aceite-card { border-radius: var(--r-4); }
 }
@@ -520,7 +518,8 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
 .as-tag { position: absolute; left: 14px; top: max(14px, env(safe-area-inset-top, 0px)); padding: 4px 11px; border-radius: 6px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 13px; font-weight: 650; }
 .as-pular { position: absolute; right: 14px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 0 20px; border-radius: 99px; background: #fff; color: #10211a; font-weight: 720; }
 .as-pular:disabled { background: rgba(0, 0, 0, .6); color: #fff; }
-.f3d-camada { position: fixed; inset: 0; z-index: 1400; opacity: 0; transition: opacity .3s; cursor: pointer; background: #052a1b; color: #fff; }
+.f3d-camada { position: fixed; inset: 0; z-index: 1400; opacity: 0; transition: opacity .3s; cursor: pointer; background: #050f09; color: #fff; }
+.f3d-campeao { background: linear-gradient(rgba(5, 15, 9, .7), rgba(5, 15, 9, .35)), var(--foto-entrada) 50% 60% / cover no-repeat #050f09; }
 .f3d-entrou { opacity: 1; } .f3d-saindo { opacity: 0; }
 .f3d-palco { position: absolute; inset: 0; }
 .f3d-palco canvas { width: 100% !important; height: 100% !important; display: block; }
@@ -569,7 +568,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
     .ini-dentro > .btn, .ini-botoes { max-width: 460px; }
     .ini-placar { max-width: 620px; }
     .roteiro { max-width: 760px; }
-    .ini-hero { background-image: radial-gradient(circle at 82% 50%, transparent 128px, var(--cal) 129px 131px, transparent 132px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 64px, transparent 64px 128px); }
+    .ini-hero { --foto-lugar: 50% 78%; --veu: linear-gradient(90deg, var(--campo) 4%, color-mix(in srgb, var(--campo) 45%, transparent) 55%, transparent); }
     .ini-grade { padding: 24px 32px; }
     .fab { bottom: 32px; right: 40px; }
     .barra-acao { left: var(--menu); bottom: 0; padding: 26px 32px 22px; justify-content: center; }
@@ -580,7 +579,7 @@ body[data-aba="tab-sorteio"] .app-container { padding-bottom: calc(190px + env(s
     #tab-campeonato .placar { grid-row: 1 / 6; margin: 0; border-radius: var(--r-3); padding: 16px 28px 28px; }
     #tab-campeonato .acesso { margin: 0; } #seg-jogo { margin: 0; }
     #tab-financeiro { padding-top: 24px; }
-    .caixa-topo { margin: 0 0 16px; padding: 14px 28px 28px; border-radius: var(--r-3); }
+    .caixa-topo { --veu: var(--veu-topo); margin: 0 0 16px; padding: 14px 28px 28px; border-radius: var(--r-3); }
     .caixa-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
     #tab-mais, #tab-perfil, #tab-rachas, #tab-ranking, #tab-hist-detalhe, #tab-historico { max-width: 780px; }
     .carregando-dados { left: calc(50% + var(--menu) / 2); }

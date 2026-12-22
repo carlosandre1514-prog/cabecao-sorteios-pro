@@ -10,10 +10,10 @@ const ROTEIROS = {
 (async () => {
     const b = await chromium.launch();
     await Promise.all(Object.entries(ROTEIROS).map(async ([nome, [url, roteiro]]) => {
-        const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light', serviceWorkers: 'block' });
+        const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block' });
         await c.route(/^https:\/\//, (r) => r.abort());
         const p = await c.newPage(); await p.goto(BASE + url); await p.waitForTimeout(2600);
-        await p.addStyleTag({ content: '.dedo{position:fixed;z-index:9999;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(15,33,25,.28);border:2px solid rgba(255,255,255,.85);pointer-events:none;animation:dedo .55s both}@keyframes dedo{0%{opacity:0;transform:scale(1.7)}45%{opacity:1;transform:scale(1)}65%{transform:scale(.82)}100%{opacity:0}}' });
+        await p.addStyleTag({ content: '.dedo{position:fixed;z-index:9999;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid rgba(255,255,255,.85);pointer-events:none;animation:dedo .55s both}@keyframes dedo{0%{opacity:0;transform:scale(1.7)}45%{opacity:1;transform:scale(1)}65%{transform:scale(.82)}100%{opacity:0}}' });
         const quadros = [], cdp = await c.newCDPSession(p);
         cdp.on('Page.screencastFrame', (f) => { quadros.push([f.metadata.timestamp, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
         await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 780, maxHeight: 1560 });
@@ -40,7 +40,7 @@ const ROTEIROS = {
     }));
     // telas paradas
     for (const [nome, url, sel] of [['calendario', '/arenas/painel.html', '[data-calendario]'], ['agenda', '/arenas/painel.html', null], ['pagina', '/arenas/reservar.html?a=arena-cabecao', null], ['caixa', '/arenas/painel.html#caixa', null]]) {
-        const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+        const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark', serviceWorkers: 'block' });
         await c.route(/^https:\/\//, (r) => r.abort()); const p = await c.newPage(); await p.goto(BASE + url); await p.waitForTimeout(2600);
         if (nome === 'agenda') { await p.evaluate(() => document.querySelector('.ag-dias button:nth-child(3)').click()); await p.waitForTimeout(600); await p.evaluate(() => scrollTo(0, 0)); }
         if (sel) { await p.click(sel); await p.waitForTimeout(900); }

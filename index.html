@@ -7,12 +7,12 @@
     <title>Cabeção Sorteios Pro</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="img/icon-192.png">
-    <meta name="theme-color" content="#07432c">
+    <meta name="theme-color" content="#06301f">
     <meta name="description" content="Organize o racha do convite ao apito final: lista de presença, sorteio equilibrado, placar, artilharia e caixa.">
     <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="js/tema.js?v=e2ccf782a4"></script>
-    <link rel="stylesheet" href="css/cabecao.css?v=e2ccf782a4">
-    <link rel="stylesheet" href="css/sorteios.css?v=e2ccf782a4">
+    <script src="js/tema.js?v=cd60684c18"></script>
+    <link rel="stylesheet" href="css/cabecao.css?v=cd60684c18">
+    <link rel="stylesheet" href="css/sorteios.css?v=cd60684c18">
 </head>
 <body data-aba="tab-inicio">
     <!-- ÍCONES (um traço só, 24px). Uso: <svg class="i"><use href="#i-nome"/></svg> -->
@@ -85,7 +85,7 @@
         <span id="carregando-texto">Carregando seus dados...</span>
     </div>
 
-    <!-- LOGIN / CADASTRO: estádio 3D ao fundo (js/futebol3d.js) e o cartão com as abas -->
+    <!-- LOGIN / CADASTRO: foto do campo à noite e o cartão com as abas -->
     <div id="auth-screen" class="auth-screen hidden">
         <div id="auth-fundo" class="auth-fundo" aria-hidden="true"></div>
         <div class="auth-topo">
@@ -128,7 +128,7 @@
     </div>
 
     <div class="app-container">
-        <header class="app-header gramado">
+        <header class="app-header gramado liso">
             <div class="header-content">
                 <button type="button" class="icon-btn hidden" id="btn-voltar" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
                 <img src="img/marca.svg" alt="" class="app-logo">
@@ -156,7 +156,7 @@
                 <button type="button" class="chip on" data-pos="todos">Todos</button>
                 <button type="button" class="chip" data-pos="linha">Linha</button>
                 <button type="button" class="chip" data-pos="goleiro">Goleiros</button>
-                <button type="button" class="chip" id="chip-nivel"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Nível</button>
+                <button type="button" class="chip" id="chip-nivel"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Estrelas</button>
             </div>
             <div class="tela-cab">
                 <p class="tela-sub" id="elenco-resumo">Nenhum jogador</p>
@@ -180,7 +180,7 @@
                 <button type="button" class="chip on" data-pres="todos">Todos</button>
                 <button type="button" class="chip" data-pres="presentes">Presentes</button>
                 <button type="button" class="chip" data-pres="fora">Fora</button>
-                <button type="button" class="chip" id="chip-nivel-presenca"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Nível</button>
+                <button type="button" class="chip" id="chip-nivel-presenca"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Estrelas</button>
             </div>
             <div class="tela-cab">
                 <p class="tela-sub" id="presenca-resumo-tela">Ninguém marcado</p>
@@ -344,13 +344,14 @@
                     </div>
                 </div>
                 <div class="campo">
-                    <span class="rotulo">Nível</span>
+                    <span class="rotulo">Estrelas <span class="nivel-nome" id="nivel-nome-cad">Na média</span></span>
+                    <div class="estrelas-toque" id="estrelas-cad" role="slider" tabindex="0" aria-label="Estrelas do jogador" aria-valuemin="0.1" aria-valuemax="5" aria-valuenow="3"><span class="estrelas" style="--n:3"></span></div>
                     <div class="stepper">
-                        <button type="button" id="btn-cad-menos" aria-label="Diminuir nível"><svg class="i"><use href="#i-minus"/></svg></button>
-                        <div class="valor"><svg class="i i-cheio"><use href="#i-star"/></svg><input type="text" id="input-estrelas-cad" value="3,0" inputmode="decimal" maxlength="3" autocomplete="off" aria-label="Nível do jogador"></div>
-                        <button type="button" id="btn-cad-mais" aria-label="Aumentar nível"><svg class="i"><use href="#i-plus"/></svg></button>
+                        <button type="button" id="btn-cad-menos" aria-label="Diminuir"><svg class="i"><use href="#i-minus"/></svg></button>
+                        <div class="valor"><svg class="i i-cheio"><use href="#i-star"/></svg><input type="text" id="input-estrelas-cad" value="3,0" inputmode="decimal" maxlength="3" autocomplete="off" aria-label="Número de estrelas"></div>
+                        <button type="button" id="btn-cad-mais" aria-label="Aumentar"><svg class="i"><use href="#i-plus"/></svg></button>
                     </div>
-                    <span class="dica">De 0,1 a 5. É o que equilibra os times no sorteio.</span>
+                    <span class="dica">Toque ou arraste nas estrelas. O − e o + acertam de 0,1 em 0,1. É isso que equilibra os times no sorteio.</span>
                 </div>
                 <div class="sheet-acoes"><button type="button" id="btn-add-jogador" class="btn btn-primary">Adicionar jogador</button></div>
             </div>
@@ -358,7 +359,7 @@
                 <div class="campo">
                     <label for="lista-lote">Lista do grupo</label>
                     <textarea id="lista-lote" rows="7" placeholder="1. Carlos&#10;2. André&#10;3. João"></textarea>
-                    <span class="dica">Um nome por linha. Números, Pix e links são ignorados. Todos entram na linha com nível 3.</span>
+                    <span class="dica">Um nome por linha. Números, Pix e links são ignorados. Todos entram na linha com 3 estrelas.</span>
                 </div>
                 <div class="sheet-acoes"><button type="button" id="btn-importar-lote" class="btn btn-primary">Adicionar todos</button></div>
             </div>
@@ -386,12 +387,14 @@
                 </div>
             </div>
             <div class="campo">
-                <span class="rotulo">Nível</span>
+                <span class="rotulo">Estrelas <span class="nivel-nome" id="nivel-nome-edit">Na média</span></span>
+                <div class="estrelas-toque" id="estrelas-edit" role="slider" tabindex="0" aria-label="Estrelas do jogador" aria-valuemin="0.1" aria-valuemax="5" aria-valuenow="3"><span class="estrelas" style="--n:3"></span></div>
                 <div class="stepper">
-                    <button type="button" id="btn-edit-menos" aria-label="Diminuir nível"><svg class="i"><use href="#i-minus"/></svg></button>
-                    <div class="valor"><svg class="i i-cheio"><use href="#i-star"/></svg><input type="text" id="input-estrelas-edit" value="3,0" inputmode="decimal" maxlength="3" autocomplete="off" aria-label="Nível do jogador"></div>
-                    <button type="button" id="btn-edit-mais" aria-label="Aumentar nível"><svg class="i"><use href="#i-plus"/></svg></button>
+                    <button type="button" id="btn-edit-menos" aria-label="Diminuir"><svg class="i"><use href="#i-minus"/></svg></button>
+                    <div class="valor"><svg class="i i-cheio"><use href="#i-star"/></svg><input type="text" id="input-estrelas-edit" value="3,0" inputmode="decimal" maxlength="3" autocomplete="off" aria-label="Número de estrelas"></div>
+                    <button type="button" id="btn-edit-mais" aria-label="Aumentar"><svg class="i"><use href="#i-plus"/></svg></button>
                 </div>
+                <span class="dica">Toque ou arraste nas estrelas. O − e o + acertam de 0,1 em 0,1.</span>
             </div>
             <div class="sheet-acoes">
                 <button type="button" id="btn-salvar-edicao" class="btn btn-primary">Salvar</button>
@@ -405,7 +408,7 @@
         <div class="sheet-painel">
             <div class="sheet-alca"></div>
             <div class="sheet-cab">
-                <h2 id="t-filtro-elenco">Filtrar por nível</h2>
+                <h2 id="t-filtro-elenco">Filtrar por estrelas</h2>
                 <button type="button" class="icon-btn" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
             </div>
             <div id="filtro-elenco"></div>
@@ -470,7 +473,7 @@
         <div class="sheet-fundo" data-fechar></div>
         <div class="sheet-painel">
             <div class="sheet-alca"></div>
-            <div class="sheet-cab"><h2 id="t-filtro-presenca">Filtrar por nível</h2><button type="button" class="icon-btn" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="sheet-cab"><h2 id="t-filtro-presenca">Filtrar por estrelas</h2><button type="button" class="icon-btn" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
             <div id="filtro-presenca"></div>
             <div class="sheet-acoes"><button type="button" class="btn btn-primary" data-fechar>Ver jogadores</button></div>
         </div>
@@ -616,19 +619,19 @@
         </div>
     </nav>
 
-    <script type="module" src="js/firebase-app.js?v=e2ccf782a4"></script>
+    <script type="module" src="js/firebase-app.js?v=cd60684c18"></script>
     <!-- ordem importa: logica -> remoto -> auth -> app -> monetizacao -->
-    <script type="module" src="js/futebol3d.js?v=e2ccf782a4"></script>
-    <script src="js/painel.js?v=e2ccf782a4"></script>
-    <script src="js/logica.js?v=e2ccf782a4"></script>
-    <script src="js/ui.js?v=e2ccf782a4"></script>
-    <script src="js/apito.js?v=e2ccf782a4"></script>
-    <script src="js/remoto.js?v=e2ccf782a4"></script>
-    <script src="js/auth.js?v=e2ccf782a4"></script>
-    <script src="js/app.js?v=e2ccf782a4"></script>
-    <script src="js/monetizacao.js?v=e2ccf782a4"></script>
-    <script src="js/metricas.js?v=e2ccf782a4"></script>
-    <script src="js/imagem-times.js?v=e2ccf782a4"></script>
-    <script src="js/pwa.js?v=e2ccf782a4"></script>
+    <script type="module" src="js/futebol3d.js?v=cd60684c18"></script>
+    <script src="js/painel.js?v=cd60684c18"></script>
+    <script src="js/logica.js?v=cd60684c18"></script>
+    <script src="js/ui.js?v=cd60684c18"></script>
+    <script src="js/apito.js?v=cd60684c18"></script>
+    <script src="js/remoto.js?v=cd60684c18"></script>
+    <script src="js/auth.js?v=cd60684c18"></script>
+    <script src="js/app.js?v=cd60684c18"></script>
+    <script src="js/monetizacao.js?v=cd60684c18"></script>
+    <script src="js/metricas.js?v=cd60684c18"></script>
+    <script src="js/imagem-times.js?v=cd60684c18"></script>
+    <script src="js/pwa.js?v=cd60684c18"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@
 
         if (jogadores.length === 0) {
             container.innerHTML = `<div class="vazio">${ic('users')}<h3>Cadastre o elenco primeiro</h3>
-                <p>O sorteio usa os jogadores do elenco e o nível de cada um.</p>
+                <p>O sorteio usa os jogadores do elenco e as estrelas de cada um.</p>
                 <button type="button" class="btn btn-primary" data-ir-elenco>Ir para o elenco</button></div>`;
             container.onclick = (e) => { if (e.target.closest('[data-ir-elenco]')) irParaAba('tab-jogadores'); };
             return;
@@ -38,7 +38,7 @@
             const id = escapeHtml(String(j.id)), nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
             return `<div class="figurinha">
                 <input type="checkbox" class="chk-presenca" id="p-${id}" data-id="${id}" ${j.presente ? 'checked' : ''}>
-                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro · ' : ''}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
+                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro ' : ''}${ic('star', 'i-cheio')}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
             </div>`;
         }).join('') + '</div>';
         container.onchange = (e) => {
@@ -207,7 +207,7 @@
         const medias = sorteioAtual.map(t => t.jogadores.length ? t.somaEstrelas / t.jogadores.length : 0);
         const dif = medias.length ? Math.max(...medias) - Math.min(...medias) : 0;
         const sub = document.getElementById('resultado-sub');
-        if (sub) sub.textContent = `${dif < 0.05 ? 'Todos no mesmo nível' : `Diferença de nível: ${fmt(dif)}`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
+        if (sub) sub.textContent = `${dif < 0.05 ? 'Times iguais nas estrelas' : `Só ${fmt(dif)} estrela de diferença`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
 
         sorteioAtual.forEach((t, i) => {
             const cor = window.UI ? UI.CORES_TIMES[i % UI.CORES_TIMES.length] : { nome: '', cor: '', letra: '' };
@@ -215,7 +215,7 @@
             card.className = 'time-card';
             if (card.style && card.style.setProperty) card.style.setProperty('--ordem', i);
             card.innerHTML = `<header>${window.UI ? UI.camisa('', { cor }) : ''}<div><b>${escapeHtml(t.nome)}</b><small>${cor.nome}</small></div>
-                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span><i style="width:${Math.round(medias[i] / 5 * 100)}%"></i></span></div></header>
+                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span class="estrelas" style="--n:${medias[i].toFixed(2)}" aria-hidden="true"></span></div></header>
                 ${window.UI ? campinho(t, cor) : `<ul>${t.jogadores.map(j => `<li>${escapeHtml(j.nome)}</li>`).join('')}</ul>`}`;
             container.appendChild(card);
         });

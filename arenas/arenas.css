@@ -10,7 +10,7 @@
 .marca-ar img { width: 36px; height: auto; }
 .rodape { padding: 22px 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 14px; color: var(--tinta-2); }
 .rodape a { display: inline-block; padding: 7px 2px; }
-.espera { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+.espera { --foto: var(--foto-entrada); --foto-lugar: 50% 60%; --veu: var(--veu-leve); min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
 .espera .spinner { border-color: rgba(255, 255, 255, .25); border-top-color: var(--ouro); }
 .espera h1 { font-size: 28px; font-weight: 820; font-stretch: 110%; }
 .espera p { max-width: 34ch; color: var(--sobre-campo-2); }
@@ -20,7 +20,7 @@
 .so-pc { display: none; }
 
 /* ---------- 2. vitrine ---------- */
-.vt-topo { padding: env(safe-area-inset-top, 0px) 0 18px; }
+.vt-topo { --foto: var(--foto-arena); --foto-lugar: 50% 62%; --veu: var(--veu-topo); padding: env(safe-area-inset-top, 0px) 0 18px; }
 .vt-abre { padding-top: 18px; }
 .vt-abre h1 { max-width: 13em; font-size: clamp(33px, 9.4vw, 58px); font-weight: 840; font-stretch: 112%; line-height: 1.02; }
 .vt-abre .busca { max-width: 560px; margin-top: 20px; }
@@ -37,7 +37,7 @@
 .vt-osso + .vt-osso { animation-delay: .15s; }
 @keyframes osso { to { opacity: .45; } }
 .vt-card { position: relative; animation: chega .4s var(--mov) backwards; animation-delay: calc(var(--i) * 50ms); }
-.vt-foto { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-3); overflow: hidden; }
+.vt-foto { --foto: var(--foto-arena); --foto-lugar: 50% 70%; position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-3); overflow: hidden; }
 .vt-foto > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .5s var(--mov); }
 .vt-logo { position: absolute; left: 12px; bottom: 12px; width: 52px; height: 52px; padding: 5px; border-radius: 14px; object-fit: contain; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
 .vt-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin-top: 13px; }
@@ -66,11 +66,11 @@
 .vt-dono h2 { font-size: clamp(25px, 7vw, 36px); font-weight: 830; font-stretch: 112%; }
 .vt-dono p { max-width: 46ch; margin-top: 8px; font-size: 17px; }
 .vt-dono-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 18px; }
-.vt-escuro { background: #07432c; color: #fff; min-height: 54px; padding-inline: 24px; }
+.vt-escuro { background: #06301f; color: #fff; min-height: 54px; padding-inline: 24px; }
 .vt-dono .btn-texto { color: inherit; text-decoration: underline; }
 
 /* ---------- 3. reservar ---------- */
-.rs-capa { position: relative; aspect-ratio: 4 / 3; max-height: 56dvh; width: 100%; overflow: hidden; }
+.rs-capa { --foto: var(--foto-arena); --foto-lugar: 50% 70%; position: relative; aspect-ratio: 4 / 3; max-height: 56dvh; width: 100%; overflow: hidden; }
 .rs-gal { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .rs-gal::-webkit-scrollbar { display: none; }
 .rs-gal img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
@@ -96,8 +96,8 @@
 .dia small { font-size: 13px; font-weight: 600; color: var(--bom); white-space: nowrap; }
 .dia.cheio small, .dia.fechado small { color: var(--tinta-3); font-weight: 500; }
 .dia.fechado b { color: var(--tinta-3); }
-.dia.on { background: var(--campo); color: var(--sobre-campo-2); }
-.dia.on b, .dia.on small { color: var(--sobre-campo); }
+.dia.on { background: var(--marca); color: var(--sobre-marca); }
+.dia.on b, .dia.on small { color: var(--sobre-marca); }
 .rs-quadras { margin-top: 0; }
 .rs-periodo { margin: 16px 0 8px; font-size: 14px; font-weight: 650; color: var(--tinta-2); }
 .rs-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
@@ -107,7 +107,7 @@
 .rs-hora:active:not(:disabled) { transform: scale(.96); }
 .rs-hora:disabled { background: var(--papel-3); box-shadow: none; color: var(--tinta-3); }
 .rs-hora:disabled b { font-weight: 600; } .rs-hora:disabled small { color: var(--tinta-3); font-weight: 500; }
-.rs-hora.on { background: var(--campo); box-shadow: none; color: var(--sobre-campo); } .rs-hora.on small { color: var(--sobre-campo-2); }
+.rs-hora.on { background: var(--marca); box-shadow: none; color: var(--sobre-marca); } .rs-hora.on small { color: inherit; opacity: .84; }
 @media (hover: hover) { .rs-hora:hover:not(:disabled, .on) { background: var(--marca-suave); } }
 .rs-horas.entra .rs-hora { animation: chega .3s var(--mov) backwards; }
 .rs-horas.entra .rs-hora:nth-child(2) { animation-delay: 30ms; } .rs-horas.entra .rs-hora:nth-child(3) { animation-delay: 60ms; } .rs-horas.entra .rs-hora:nth-child(n + 4) { animation-delay: 90ms; }
@@ -119,13 +119,13 @@
 .rs-pag { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linha); font-size: 15px; }
 .rs-pag b { color: var(--tinta); }
 /* pedido (dentro do painel que sobe) */
-.pd-resumo { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 14px 16px; border-radius: var(--r-2); }
+.pd-resumo { --foto-lugar: 100% 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 14px 16px; border-radius: var(--r-2); }
 .pd-resumo b { font-size: 19px; font-weight: 800; }
 .pd-resumo span { font-size: 15px; color: var(--sobre-campo-2); }
 .pd-resumo strong { grid-area: 1 / 2 / 3; font-size: 25px; font-weight: 800; font-stretch: 86%; font-variant-numeric: tabular-nums; }
 .pd-ok { width: 100%; min-height: 56px; margin-top: 18px; font-size: 17px; }
 /* pedido enviado: ingresso */
-.ing-tela { min-height: 100dvh; padding: calc(26px + env(safe-area-inset-top, 0px)) 0 40px; }
+.ing-tela { --foto: var(--foto-entrada); --foto-lugar: 50% 100%; --veu: var(--veu-topo); min-height: 100dvh; padding: calc(26px + env(safe-area-inset-top, 0px)) 0 40px; }
 .ing-tela .dentro { max-width: 460px; }
 .ing-tela h1 { font-size: 33px; font-weight: 840; font-stretch: 112%; text-align: center; }
 .ing-tela h1 + p { margin: 8px auto 0; max-width: 32ch; text-align: center; color: var(--sobre-campo-2); }
@@ -144,11 +144,12 @@
 .ing-status { display: flex; align-items: center; gap: 10px; margin: 10px 14px 14px; padding: 13px 14px; border-radius: var(--r-2); background: var(--aviso-suave); color: var(--aviso); font-weight: 680; font-size: 15px; }
 .ing-status.sim { background: var(--bom-suave); color: var(--bom); } .ing-status.nao { background: var(--erro-suave); color: var(--erro); }
 .ing-status .ponto { width: 9px; height: 9px; margin-inline: 5px; border-radius: 50%; background: currentColor; animation: osso .8s ease-in-out infinite alternate; }
+.ing-tela .btn-cal { background: rgba(5, 24, 15, .78); }
 .ing-acoes { display: grid; gap: 10px; margin-top: 18px; }
 .ing-pag { margin-top: 18px; font-size: 14px; text-align: center; color: var(--sobre-campo-2); }
 
 /* ---------- 4. conta ---------- */
-.ct-topo { padding: env(safe-area-inset-top, 0px) 0 24px; }
+.ct-topo { --foto: var(--foto-arena); --foto-lugar: 50% 45%; --veu: var(--veu-forte); padding: env(safe-area-inset-top, 0px) 0 24px; }
 .ct-topo .marca-ar { gap: 4px; margin-left: -8px; font-size: 16px; font-weight: 700; }
 .ct-eu { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
 .ct-eu .camisa { width: 76px; height: 76px; --cor: #f4f6f1; --letra: #0c3524; }
@@ -185,7 +186,7 @@
     .rs-marca .rs-tit:first-child { margin-top: 0; }
     .rs-marca .dias { margin-inline: -24px; padding-inline: 24px; }
     .rs-marca .chips { margin-inline: -24px; padding-inline: 24px; }
-    .rs-marca .dia { background: var(--papel-2); box-shadow: none; } .rs-marca .dia.on { background: var(--campo); }
+    .rs-marca .dia { background: var(--papel-2); box-shadow: none; } .rs-marca .dia.on { background: var(--marca); }
     .rs-tags { grid-template-columns: repeat(3, 1fr); }
     .ct-grade { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
     .ct-topo { padding-bottom: 32px; }

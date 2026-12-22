@@ -112,12 +112,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let offsetServidor = 0;      // diferença entre o relógio do celular e o do Firebase (para o link bater certo)
     let ultimoEncerrado = false; // último estado "encerrado" publicado no link (o cronômetro reaproveita)
 
-    // --- ESTRELAS: campo digitável (0,1 a 5) + botões −/+ de 0,1 em 0,1 ---
+    // --- ESTRELAS: tocar ou arrastar nas 5 estrelas (de meia em meia), botões −/+ de 0,1 em 0,1 e campo digitável ---
+    const nomeDoNivel = n => (n < 1.5 ? 'Começando' : n < 2.5 ? 'Esforçado' : n < 3.5 ? 'Na média' : n < 4.5 ? 'Joga bem' : 'Craque');
     function ligarSeletorEstrelas(pref, ler, gravarTemp) {
         const input = document.getElementById('input-estrelas-' + pref);
         const menos = document.getElementById('btn-' + pref + '-menos');
         const mais = document.getElementById('btn-' + pref + '-mais');
-        const mostrar = () => { if (input) input.value = ler().toFixed(1).replace('.', ','); };   // 3,5 (vírgula, como no Brasil)
+        const toque = document.getElementById('estrelas-' + pref), nome = document.getElementById('nivel-nome-' + pref);
+        const pintar = () => {
+            const n = ler();
+            if (toque) { if (toque.firstElementChild) toque.firstElementChild.style.setProperty('--n', n); toque.setAttribute('aria-valuenow', n); toque.setAttribute('aria-valuetext', n.toFixed(1).replace('.', ',') + ' estrelas, ' + nomeDoNivel(n)); }
+            if (nome) nome.textContent = nomeDoNivel(n);
+        };
+        const mostrar = () => { if (input) input.value = ler().toFixed(1).replace('.', ','); pintar(); };   // 3,5 (vírgula, como no Brasil)
         const mudar = delta => {
             const atual = Logica.normalizarEstrelas(input ? input.value : ler(), ler());
             gravarTemp(Logica.normalizarEstrelas(atual + delta, atual));
@@ -125,9 +132,20 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         if (menos) menos.addEventListener('click', () => mudar(-0.1));
         if (mais) mais.addEventListener('click', () => mudar(0.1));
+        if (toque) {
+            const noDedo = (e) => {
+                const r = toque.firstElementChild.getBoundingClientRect(); if (!r.width) return;
+                gravarTemp(Math.min(5, Math.max(0.5, Math.ceil((e.clientX - r.left) / r.width * 10) / 2))); mostrar();
+            };
+            let arrastando = false;
+            toque.addEventListener('pointerdown', (e) => { arrastando = true; try { toque.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } noDedo(e); });
+            toque.addEventListener('pointermove', (e) => { if (arrastando) noDedo(e); });
+            ['pointerup', 'pointercancel'].forEach(t => toque.addEventListener(t, () => { arrastando = false; }));
+            toque.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key]; if (d) { e.preventDefault(); mudar(d); } });
+        }
         if (input) {
             input.addEventListener('input', () => {
-                if (input.value.trim() !== '') gravarTemp(Logica.normalizarEstrelas(input.value, ler()));
+                if (input.value.trim() !== '') { gravarTemp(Logica.normalizarEstrelas(input.value, ler())); pintar(); }
             });
             input.addEventListener('change', mostrar); // ao sair do campo, arruma o valor (ex.: "9" vira 5,0)
         }
@@ -144,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const f = filtrosEstrelas[chave] = { min: '', max: '', opMin: '>=', opMax: '<=' };
         if (!box) return;
         box.className = 'filtro-estrelas';
-        box.innerHTML = `<details${box.closest && box.closest('.sheet') ? ' open' : ''}><summary>Filtrar por nível</summary>
+        box.innerHTML = `<details${box.closest && box.closest('.sheet') ? ' open' : ''}><summary>Filtrar por estrelas</summary>
             <div class="filtro-linha">
                 <select data-f="opMin" aria-label="Comparação mínima"><option value=">=">maior ou igual a</option><option value=">">maior que</option></select>
                 <input type="number" data-f="min" step="0.1" min="0" max="5" inputmode="decimal" placeholder="ex: 1,5">
@@ -1648,13 +1666,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const n = Number(j.estrelas || 3.0);
             return `<button type="button" class="jog" data-acao="editar" data-id="${escapeHtml(String(j.id))}">
                 ${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}
-                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="jog-barra" aria-hidden="true"><i style="width:${Math.round(n / 5 * 100)}%"></i></span></span>
-                <span class="nivel" aria-label="Nível ${n.toFixed(1).replace('.', ',')}">${n.toFixed(1).replace('.', ',')}</span>
+                <span class="jog-txt"><b>${escapeHtml(j.nome)}</b><span class="estrelas" style="--n:${n}" aria-hidden="true"></span></span>
+                <span class="nivel" aria-label="${n.toFixed(1).replace('.', ',')} estrelas">${n.toFixed(1).replace('.', ',')}</span>
             </button>`;
         };
         // goleiros primeiro, depois a linha: é assim que se monta um time
         const grupo = (titulo, lista) => (lista.length ? `<h3 class="grupo">${titulo} <span>${lista.length}</span></h3><div class="elenco">${lista.map(linha).join('')}</div>` : '');
-        container.innerHTML = grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
+        container.innerHTML = '<p class="elenco-dica">Toque no jogador para mudar as estrelas dele.</p>' + grupo('Goleiros', visiveis.filter(j => j.isGoleiro)) + grupo('Linha', visiveis.filter(j => !j.isGoleiro));
     }
     function limparFiltrosElenco() {
         buscaElenco = ''; posicaoElenco = 'todos';
@@ -1810,7 +1828,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (jogadores.length === 0) {
             container.innerHTML = `<div class="vazio">${ic('users')}<h3>Cadastre o elenco primeiro</h3>
-                <p>O sorteio usa os jogadores do elenco e o nível de cada um.</p>
+                <p>O sorteio usa os jogadores do elenco e as estrelas de cada um.</p>
                 <button type="button" class="btn btn-primary" data-ir-elenco>Ir para o elenco</button></div>`;
             container.onclick = (e) => { if (e.target.closest('[data-ir-elenco]')) irParaAba('tab-jogadores'); };
             return;
@@ -1833,7 +1851,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const id = escapeHtml(String(j.id)), nivel = Number(j.estrelas || 3.0).toFixed(1).replace('.', ',');
             return `<div class="figurinha">
                 <input type="checkbox" class="chk-presenca" id="p-${id}" data-id="${id}" ${j.presente ? 'checked' : ''}>
-                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro · ' : ''}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
+                <label for="p-${id}">${avatarHtml(j.nome, { goleiro: !!j.isGoleiro })}<b>${escapeHtml(j.nome)}</b><small>${j.isGoleiro ? 'Goleiro ' : ''}${ic('star', 'i-cheio')}${nivel}</small><span class="fig-ok" aria-hidden="true">${ic('check')}</span></label>
             </div>`;
         }).join('') + '</div>';
         container.onchange = (e) => {
@@ -2002,7 +2020,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const medias = sorteioAtual.map(t => t.jogadores.length ? t.somaEstrelas / t.jogadores.length : 0);
         const dif = medias.length ? Math.max(...medias) - Math.min(...medias) : 0;
         const sub = document.getElementById('resultado-sub');
-        if (sub) sub.textContent = `${dif < 0.05 ? 'Todos no mesmo nível' : `Diferença de nível: ${fmt(dif)}`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
+        if (sub) sub.textContent = `${dif < 0.05 ? 'Times iguais nas estrelas' : `Só ${fmt(dif)} estrela de diferença`}${contadorSorteios > 1 ? ` · ${contadorSorteios}º sorteio` : ''}`;
 
         sorteioAtual.forEach((t, i) => {
             const cor = window.UI ? UI.CORES_TIMES[i % UI.CORES_TIMES.length] : { nome: '', cor: '', letra: '' };
@@ -2010,7 +2028,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = 'time-card';
             if (card.style && card.style.setProperty) card.style.setProperty('--ordem', i);
             card.innerHTML = `<header>${window.UI ? UI.camisa('', { cor }) : ''}<div><b>${escapeHtml(t.nome)}</b><small>${cor.nome}</small></div>
-                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span><i style="width:${Math.round(medias[i] / 5 * 100)}%"></i></span></div></header>
+                    <div class="tc-nivel"><strong class="nivel">${fmt(medias[i])}</strong><span class="estrelas" style="--n:${medias[i].toFixed(2)}" aria-hidden="true"></span></div></header>
                 ${window.UI ? campinho(t, cor) : `<ul>${t.jogadores.map(j => `<li>${escapeHtml(j.nome)}</li>`).join('')}</ul>`}`;
             container.appendChild(card);
         });

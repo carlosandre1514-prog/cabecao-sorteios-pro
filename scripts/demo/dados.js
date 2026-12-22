@@ -60,8 +60,8 @@ export function sementes() {
     const func = (abre, fecha) => { const f = {}; for (let d = 0; d < 7; d++) f[d] = { abre, fecha, fechado: false }; return f; };
     const arenas = [
         ['arena-cabecao', 'Arena Cabeção', 'Morada Nova/CE', 'Av. Principal, 1200, Centro', 'dono1', [['Quadra 1', 'Society', 100, 120], ['Quadra 2', 'Society', 100, 120], ['Quadra de areia', 'Areia', 80, 90]], 'society', ['Vestiário', 'Estacionamento', 'Bar', 'Iluminação LED']],
-        ['bola-de-ouro', 'Quadra Bola de Ouro', 'Morada Nova/CE', 'Rua das Flores, 45, Planalto', 'dono2', [['Quadra coberta', 'Futsal', 70, 85]], 'futsal', ['Coberta', 'Vestiário']],
-        ['pe-na-areia', 'Arena Pé na Areia', 'Russas/CE', 'Rodovia BR-116, km 160', 'dono3', [['Areia 1', 'Areia', 90, 100], ['Areia 2', 'Areia', 90, 100]], 'areia', ['Futevôlei', 'Bar', 'Ducha']],
+        ['bola-de-ouro', 'Quadra Bola de Ouro', 'Morada Nova/CE', 'Rua das Flores, 45, Planalto', 'dono2', [['Quadra coberta', 'Futsal', 70, 85]], 'bola', ['Coberta', 'Vestiário']],
+        ['pe-na-areia', 'Arena Pé na Areia', 'Russas/CE', 'Rodovia BR-116, km 160', 'dono3', [['Areia 1', 'Areia', 90, 100], ['Areia 2', 'Areia', 90, 100]], 'cerca', ['Futevôlei', 'Bar', 'Ducha']],
         ['camp-dos-amigos', 'Campo dos Amigos', 'Limoeiro do Norte/CE', 'Rua Projetada, s/n, Bom Nome', 'dono4', [['Campo society', 'Society', 110, 130]], 'noite', ['Estacionamento', 'Churrasqueira']]
     ];
     db.arenas = {}; db.arenas_vitrine = {}; db.arenas_aprovadas = {}; db.arenas_de = {}; db.arenas_ocupacao = {}; db.arenas_fixas_pub = {}; db.arenas_miniaturas = {}; db.arenas_fotos = {}; db.arenas_acessos = {}; db.arenas_galeria = {};
@@ -77,7 +77,7 @@ export function sementes() {
         // ocupação dos próximos dias
         for (let d = 0; d < 10; d++) { const o = {}; qs.forEach((_, k) => { for (let h = 8; h < 23; h++) if (rnd() < (h >= 18 ? 0.55 : 0.12)) o['q' + (k + 1) + '_' + String(h).padStart(2, '0') + '00'] = 1; }); (db.arenas_ocupacao[id] = db.arenas_ocupacao[id] || {})[iso(d)] = o; }
     });
-    db.arenas_galeria['arena-cabecao'] = { 1: FOTOS.areia, 2: FOTOS.noite, 3: FOTOS.futsal };
+    db.arenas_galeria['arena-cabecao'] = { 1: FOTOS.cerca, 2: FOTOS.campo, 3: FOTOS.bola };
     const gente = [['Rafael Lima', '5588995550111'], ['Marcos Paulo', '5588995550112'], ['Antônio José', '5588995550113'], ['Seu Chico', '5588995550114'], ['Turma do Banco', '5588995550115'], ['Escolinha Craque', '5588995550116'], ['Diego Souza', '5588995550117'], ['Racha da Firma', '5588995550118']];
     const id = 'arena-cabecao', fixas = {};
     [[3, '20:00', 'q1', 4], [4, '20:00', 'q1', 7], [2, '19:00', 'q2', 5], [5, '21:00', 'q2', 3], [6, '16:00', 'q3', 2]].forEach(([d, hora, quadra, g], i) => { fixas['f' + (i + 1)] = { quadra, dia: d, hora, nome: gente[g][0], fone: gente[g][1], valor: quadra === 'q3' ? 90 : 120, inicio: iso(-60), freq: 'semanal', em: Date.now() - 60 * dia }; });

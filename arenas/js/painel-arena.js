@@ -536,7 +536,7 @@
             ${st.arena.aceitaPedidos === false ? '<p class="aviso-faixa ouro">Os pedidos pelo link estão desligados. <button type="button" class="btn-texto" data-sec="pagina">Ligar</button></p>' : ''}
             ${lista.length ? `<div class="peds">${lista.map((p) => `
                 <article class="ped card">
-                    <div class="ped-cab"><div class="ped-data ${p.data < hoje ? 'passou' : 'gramado'}"><small>${A.DIAS[A.diaSemana(p.data)]}</small><b>${Number(p.data.slice(8))}</b></div>
+                    <div class="ped-cab"><div class="ped-data ${p.data < hoje ? 'passou' : 'gramado liso'}"><small>${A.DIAS[A.diaSemana(p.data)]}</small><b>${Number(p.data.slice(8))}</b></div>
                         <div class="ped-txt"><h2>${esc(p.hora)}, ${esc(nomeQ(p.quadra))}</h2><p>${esc(p.nome)}</p><p class="subtext">${esc(A.formatarFone(p.fone))} · ${haQuanto(p.em)}</p></div>
                         ${p.valor ? `<strong class="ped-valor">${R(p.valor)}</strong>` : ''}</div>
                     ${p.obs ? `<p class="ped-obs">${esc(p.obs)}</p>` : ''}
@@ -713,7 +713,6 @@
     // =================================================================== início
     function iniciar() {
         fb = window.fb;
-        Base.ligarVideo();
         ligarLogin();
         window.ConfigArena.ligar({ st, fb, R, ir, ehPC, num, virgula, maiuscula, linkPublico, compartilharLink, erroTxt, falhou });
         fb.aoMudarLogin(async (user) => {

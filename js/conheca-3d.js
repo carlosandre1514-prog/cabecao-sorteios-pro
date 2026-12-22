@@ -1,7 +1,7 @@
 // =====================================================================
 // conheca-3d.js — cenas 3D da página de apresentação (Three.js)
 //
-//   1) Abertura: bola rolando no gramado (futebol3d.js → bolaNoGramado).
+//   1) Abertura: bola quicando sobre a foto do campo (futebol3d.js → bolaNoGramado).
 //   2) Sorteio: 12 fichas de jogador que se juntam e se separam em 3 times.
 //
 // Cuidados: só desenha quando a cena está na tela e a aba está aberta (bateria);
@@ -96,13 +96,13 @@ function cenaSorteio(THREE, el) {
     cena.add(new THREE.HemisphereLight(0xffffff, 0x223322, 1.1));
     const sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(2, 7, 5); cena.add(sol);
 
-    // mesa de gramado escura, com a linha do meio-campo
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = '#16251c'; g.fillRect(0, 0, 512, 256);
-    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 3;
-    g.strokeRect(8, 8, 496, 240); g.beginPath(); g.arc(256, 128, 46, 0, Math.PI * 2); g.stroke();
+    // o campo visto de cima (foto deitada e escurecida)
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const g = c.getContext('2d'); g.fillStyle = '#0c1a10'; g.fillRect(0, 0, 1024, 512);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const foto = new Image();
+    foto.onload = () => { g.save(); g.translate(512, 256); g.rotate(Math.PI / 2); g.drawImage(foto, -341, -512, 682, 1024); g.restore(); g.fillStyle = 'rgba(5,15,9,.34)'; g.fillRect(0, 0, 1024, 512); tex.needsUpdate = true; primeiro(); };
+    foto.src = new URL('../img/fundos/campo.webp', import.meta.url).href;
     const mesa = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshLambertMaterial({ map: tex }));
     mesa.rotation.x = -Math.PI / 2; cena.add(mesa);
 

@@ -1,5 +1,5 @@
 /* admin.css — o que só a Administração tem (a estrutura vem de arenas/painel.css) */
-.adm-login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; }
+.adm-login { --foto: var(--foto-entrada); --foto-lugar: 50% 60%; --veu: var(--veu-leve); min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; }
 .adm-login .ent-card { display: grid; gap: 10px; max-width: 400px; padding: 28px 24px 24px; border-radius: var(--r-4); box-shadow: var(--sombra-3); }
 .adm-login img { margin: 0 auto; } .adm-login h1 { margin-bottom: 10px; text-align: center; font-size: 26px; font-weight: 820; font-stretch: 110%; }
 .adm-chips { margin: 0 calc(var(--lado) * -1) 14px; }

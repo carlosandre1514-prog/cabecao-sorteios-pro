@@ -12,7 +12,7 @@ const aba = (t) => ['[data-tab="' + t + '"]'], mais = (s) => ['#btn-conta', s];
 const GRUPOS = [
     ['Organizador do racha', 'Cabeção Sorteios Pro: o app de quem monta a pelada.', [
         ['sp-inicio', 'Início', 'O próximo passo do racha', 'index.html'],
-        ['sp-elenco', 'Elenco', 'Jogadores e níveis', 'index.html', aba('tab-jogadores')],
+        ['sp-elenco', 'Elenco', 'Jogadores e estrelas', 'index.html', aba('tab-jogadores')],
         ['sp-sorteio', 'Sorteio', 'Marcar quem veio e sortear', 'index.html', aba('tab-sorteio')],
         ['sp-jogo', 'Jogo', 'Cronômetro, gols e tabela', 'index.html', aba('tab-campeonato')],
         ['sp-caixa', 'Caixa', 'Mensalistas e diárias', 'index.html', aba('tab-financeiro')],
@@ -52,16 +52,19 @@ const GRUPOS = [
 ];
 const PARES = [['sp-jogo', 'Jogo'], ['sp-times', 'Times sorteados'], ['ar-reservar', 'Reservar quadra'], ['ar-agenda', 'Agenda da arena'], ['ad-resumo', 'Administração']];
 const usadas = new Set([...GRUPOS.flatMap((g) => g[2].map((t) => t[0])), ...PARES.flatMap(([f]) => [f, 'antes-' + f])]);
-usadas.forEach((f) => { if (!fs.existsSync(path.join(APP, 'telas', f + '.webp'))) throw new Error('falta a foto ' + f); });
+usadas.forEach((f) => [f, ...(f.startsWith('antes-') ? [] : ['escuro/' + f])].forEach((n) => { if (!fs.existsSync(path.join(APP, 'telas', n + '.webp'))) throw new Error('falta a foto ' + n); }));
 
 const corpo = (base) => {
-    const img = (f, alt, cedo) => `<img src="${base}telas/${f}.webp" width="585" height="1266" alt="${alt}"${cedo ? '' : ' loading="lazy"'}>`;
+    // cada tela tem a foto clara e a escura; aparece a do tema escolhido (a versão antiga só existe em uma)
+    const uma = (f, alt, classe) => `<img${classe} src="${base}telas/${f}.webp" width="585" height="1266" alt="${alt}" loading="lazy">`;
+    const img = (f, alt) => f.startsWith('antes-') ? uma(f, alt, '') : uma(f, alt, ' class="so-claro"') + uma('escuro/' + f, alt, ' class="so-escuro"');
     const link = ([f, nome, sub, url, toques], dentro) => `<a href="${base}${url}"${toques ? ` data-toques='${JSON.stringify(toques)}'` : ''}>${dentro || `${img(f, '')}<b>${nome}</b><span>${sub}</span>`}</a>`;
     const [org, , cli] = GRUPOS;
     return `<link rel="stylesheet" href="${base}css/cabecao.css">
 <script src="${base}js/tema.js"></script>
 <style>
-.topo{padding-block:calc(env(safe-area-inset-top,0px) + 28px) 0;margin-top:calc(-1*env(safe-area-inset-top,0px));overflow:clip}
+html[data-tema=escuro] .so-claro,html:not([data-tema=escuro]) .so-escuro{display:none!important}
+.topo{--foto:var(--foto-entrada);--foto-lugar:50% 60%;--veu:var(--veu-topo);padding-block:calc(env(safe-area-inset-top,0px) + 28px) 0;margin-top:calc(-1*env(safe-area-inset-top,0px));overflow:clip}
 .topo,.faixa{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .dentro{max-width:1160px;margin-inline:auto;min-width:0}
 .marca{display:flex;align-items:center;gap:12px;font-weight:750;font-size:17px}.marca img{width:40px;height:40px}
@@ -70,6 +73,7 @@ h1{margin:26px 0 12px;max-width:15ch;font-size:clamp(34px,8.5vw,52px);font-stret
 .capa{display:flex;justify-content:center;gap:clamp(8px,2.4vw,24px);margin-top:30px;height:clamp(250px,64vw,430px)}
 .capa a{flex:0 1 230px;min-width:0;align-self:flex-start}.capa a:nth-child(odd){margin-top:34px}
 .capa img,.tira img,.par img{display:block;width:100%;height:auto;border-radius:clamp(14px,3.4vw,24px);background:var(--papel-3);box-shadow:0 0 0 5px #0b0f0d,0 18px 40px -14px rgba(0,0,0,.6)}
+html[data-tema=escuro] :is(.capa,.tira,.par) img{box-shadow:0 0 0 1.5px #3e4a43,0 0 0 5px #0b0f0d,0 18px 40px -14px #000}
 .faixa{padding-block:34px 6px}.faixa h2{font-size:24px}.faixa .dentro>p{margin-top:4px;color:var(--tinta-2)}
 .cab{display:flex;align-items:end;gap:12px}.cab>div{flex:1;min-width:0}.cab button{display:none}
 .tira{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*max(5vw,16px));padding:20px max(5vw,16px) 18px;scroll-padding-inline:max(5vw,16px);scrollbar-width:none}
@@ -81,8 +85,9 @@ h1{margin:26px 0 12px;max-width:15ch;font-size:clamp(34px,8.5vw,52px);font-stret
 .fim{margin-top:26px;padding-block:28px calc(40px + env(safe-area-inset-bottom,0px));background:var(--papel)}
 .fim h2{margin-bottom:12px;font-size:20px}.fim h2:not(:first-child){margin-top:28px}
 .op{display:flex;flex-wrap:wrap;gap:8px}.op button,.op a{min-height:46px;padding:11px 18px;border-radius:12px;background:var(--papel-3);color:var(--tinta);font-weight:700;font-size:15px;text-decoration:none}.op .on{background:var(--marca);color:var(--sobre-marca)}
+.topo .tema{margin-top:20px}.topo .tema button{background:rgba(255,255,255,.12);color:var(--sobre-campo);box-shadow:inset 0 0 0 1.5px var(--cal)}html[data-tema=escuro] .topo [data-tema-op=escuro],html:not([data-tema=escuro]) .topo [data-tema-op=claro]{background:var(--sobre-campo);color:#0c2a18}
 .fim p{max-width:60ch;margin-top:14px;font-size:15px;color:var(--tinta-2)}
-@media(min-width:900px){.topo .dentro{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:40px;align-content:start}.topo .marca,.topo h1,.topo p{grid-column:1}.topo p{align-self:start}.capa{grid-column:2;grid-row:1/span 4;margin-top:0;height:420px}h1{margin-top:64px}}
+@media(min-width:900px){.topo .dentro{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:40px;align-content:start}.topo .marca,.topo h1,.topo p,.topo .tema{grid-column:1}.topo p{align-self:start}.capa{grid-column:2;grid-row:1/span 5;margin-top:0;height:420px}h1{margin-top:64px}}
 @media(min-width:760px){.cab button{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--papel-3)}}
 @media(hover:hover){.tira a:hover img,.capa a:hover img{transform:translateY(-4px)}.tira img,.capa img{transition:transform .2s}}
 @media(prefers-reduced-motion:reduce){.tira img,.capa img{transition:none}}
@@ -91,6 +96,7 @@ h1{margin:26px 0 12px;max-width:15ch;font-size:clamp(34px,8.5vw,52px);font-stret
 <div class="marca"><img src="${base}img/marca.svg" alt="">Projeto Cabeção 2.0</div>
 <h1>A versão nova, para você testar</h1>
 <p>Toque em qualquer tela para abrir e usar. Os nomes e valores são inventados, e nada sai daqui. <b>O que está no ar hoje continua igual.</b></p>
+<div class="op tema" role="group" aria-label="Tema das telas"><button type="button" data-tema-op="escuro">Tema escuro</button><button type="button" data-tema-op="claro">Tema claro</button></div>
 <div class="capa">${link(org[2][0], img('sp-inicio', 'Tela de início do Cabeção Sorteios Pro', 1))}${link(org[2][3], img('sp-jogo', 'Tela do jogo com placar e cronômetro', 1))}${link(cli[2][1], img('ar-reservar', 'Página de reserva da arena', 1))}</div>
 </div></header>
 <main>
@@ -98,7 +104,6 @@ ${GRUPOS.map(([t, s, l]) => `<section class="faixa"><div class="dentro"><div cla
 <section class="faixa"><div class="dentro"><div class="cab"><div><h2>Antes e agora</h2><p class="subtext">A versão que está no ar ao lado da nova.</p></div>${setas('antes e agora')}</div><div class="tira" tabindex="0" role="group" aria-label="Antes e agora">${PARES.map(([f, n]) => `<figure class="par"><div><span><small>Antes</small>${img('antes-' + f, n + ', versão antiga')}</span><span><small>Agora</small>${img(f, n + ', versão nova')}</span></div><figcaption>${n}</figcaption></figure>`).join('')}</div></div></section>
 </main>
 <footer class="faixa fim"><div class="dentro">
-<h2>Ver em claro ou escuro</h2><div class="op"><button type="button" data-tema-op="auto">Igual ao celular</button><button type="button" data-tema-op="claro">Claro</button><button type="button" data-tema-op="escuro">Escuro</button></div>
 <h2>Textos legais</h2><div class="op"><a href="${base}termos-uso.html">Termos de uso</a><a href="${base}politica-privacidade.html">Privacidade</a></div>
 <h2>Mexeu em tudo?</h2><div class="op"><button type="button" id="zerar">Recomeçar a demonstração</button></div>
 <p id="zerado" role="status">O botão preto na lateral esquerda só existe aqui: ele traz você de volta para este menu. WhatsApp, Pix e cartão também não abrem de verdade na demonstração.</p>
@@ -121,7 +126,7 @@ function setas(t) { const s = (n, d, p) => `<button type="button" data-seta="${n
 
 const TITULO = 'Projeto Cabeção 2.0';
 fs.writeFileSync(path.join(DEST, 'index.html'), `<title>${TITULO}</title>
-<meta name="claude:search" content="Demonstração navegável do Projeto Cabeção: aplicativo para organizar racha de futebol, reserva de quadras, painel do dono da arena e administração. A pessoa toca na foto de uma tela e abre a tela funcionando, com dados inventados. Visual verde de gramado, com fotos de telas de celular em faixas que passam para o lado. Também serve como protótipo, mostruário de telas ou comparação de antes e depois.">
+<meta name="claude:search" content="Demonstração navegável do Projeto Cabeção: aplicativo para organizar racha de futebol, reserva de quadras, painel do dono da arena e administração. A pessoa toca na foto de uma tela e abre a tela funcionando, com dados inventados. Fotos de campo de futebol à noite, tema claro e escuro, com fotos de telas de celular em faixas que passam para o lado. Também serve como protótipo, mostruário de telas ou comparação de antes e depois.">
 <meta name="claude:viewport-fit-sides" content="cover">
 ${corpo('app/')}
 `);

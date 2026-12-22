@@ -25,6 +25,7 @@
 .trilha h3 { padding-top: 9px; font-size: 20px; font-weight: 780; } .trilha p { margin-top: 3px; color: var(--tinta-2); }
 
 @media (min-width: 860px) {
+    .hero { --foto-pg: var(--foto-arena); --lugar-pg: 50% 60%; --veu-pg: linear-gradient(90deg, rgba(5, 15, 9, .86), rgba(5, 15, 9, .5) 46%, rgba(5, 15, 9, .1)); }
     .prova { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 60px; align-items: center; } .pv-quadro { padding: 30px; } .pv-grade > i { height: 60px; }
     .passos.tres { grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: space-between; padding-inline: 20px; }
     .trilha { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; } .trilha li { padding: 60px 0 0; } .trilha li:not(:last-child)::before { left: 56px; right: -20px; top: 21px; bottom: auto; width: auto; height: 2px; }
