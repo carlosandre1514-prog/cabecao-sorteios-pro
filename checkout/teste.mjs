@@ -1,7 +1,7 @@
 // Testes do checkout Asaas (checkout/worker.js) com Asaas, Google e Firebase falsos.
 // Rode com:  node checkout/teste.mjs
 import assert from 'assert';
-import worker, { cpfValido, avaliarPagamento, novoVencimento, precoPlano, vencimentoCobranca, uidDoToken, _limparCacheChaves, _limparTentativas, passouDoLimite, cabecalhosCors } from './worker.js';
+import worker, { cpfValido, avaliarPagamento, novoVencimento, precoPlano, vencimentoCobranca, uidDoToken, _limparCacheChaves, _limparTentativas, passouDoLimite, cabecalhosCors, diasVencidos, diaUTC, _limparLimpeza } from './worker.js';
 
 const PROJETO = 'studio-7737408264-35a36';
 const DIA = 86400000;
@@ -26,7 +26,7 @@ async function tokenLogin(uid, extra = {}) {
 
 // ---- "internet" falsa
 function mundo() {
-    _limparTentativas();
+    _limparTentativas(); _limparLimpeza();
     const db = { configuracoes: { monetizacao: { preco_mensal: 9.9, preco_anual: 59.9 } } };
     const asaas = { clientes: [], pagamentos: {} };
     const painel = [];
@@ -60,11 +60,12 @@ function mundo() {
         throw new Error('URL inesperada: ' + url);
     };
     const env = { ASAAS_API_KEY: 'chave-asaas', ASAAS_WEBHOOK_TOKEN: 'segredo-webhook', FIREBASE_SERVICE_ACCOUNT: CONTA, PAINEL_CHAVE: 'pk_x' };
+    const agendado = () => worker.scheduled({}, env, {}, buscar);
     const chamar = async (caminho, { metodo = 'POST', corpo, cab = {} } = {}) => {
         const r = await worker.fetch(new Request('https://robo.workers.dev' + caminho, { method: metodo, headers: { 'Content-Type': 'application/json', ...cab }, body: corpo ? JSON.stringify(corpo) : undefined }), env, {}, buscar);
         return { status: r.status, j: await r.json().catch(() => ({})) };
     };
-    return { db, asaas, painel, chamar };
+    return { db, asaas, painel, chamar, env, agendado };
 }
 const CPF = '529.982.247-25';   // CPF de exemplo válido (dígitos conferem)
 
@@ -194,3 +195,48 @@ await t('segurança: CORS só para o site do app e limite de cobranças por cont
     assert.strictEqual(passouDoLimite('u1', t0 + 10 * 60 * 1000 + 5), false, 'depois de 10 min libera');
     _limparTentativas();
 });
+
+// ---- registro de acesso (Marco Civil da Internet, art. 15)
+await t('acesso: anota só conta, IP, data e hora do servidor', async () => {
+    const { db, chamar } = mundo();
+    const antes = Date.now();
+    const r = await chamar('/acesso', { corpo: { ip: '1.1.1.1', em: 5, uid: 'outro' }, cab: { Authorization: 'Bearer ' + await tokenLogin('uidteste1'), 'CF-Connecting-IP': '2804:14c::9', 'X-Forwarded-For': '9.9.9.9' } });
+    assert.strictEqual(r.status, 200);
+    const [dia] = Object.keys(db.registros_acesso);
+    const [reg] = Object.values(db.registros_acesso[dia]);
+    assert.deepStrictEqual(Object.keys(reg).sort(), ['em', 'ip', 'uid']);
+    assert.ok(reg.uid === 'uidteste1' && reg.ip === '2804:14c::9' && Date.parse(reg.em) >= antes && reg.em.startsWith(dia));
+});
+await t('acesso: sem login, com login falso ou sem IP não grava nada', async () => {
+    const { db, chamar } = mundo(), ip = { 'CF-Connecting-IP': '200.1.2.3' };
+    assert.strictEqual((await chamar('/acesso', { cab: ip })).status, 401);
+    assert.strictEqual((await chamar('/acesso', { cab: { ...ip, Authorization: 'Bearer ' + (await tokenLogin('uidteste1')).slice(0, -8) + 'AAAAAAAA' } })).status, 401);
+    assert.strictEqual((await chamar('/acesso', { cab: { Authorization: 'Bearer ' + await tokenLogin('uidteste1') } })).status, 400);
+    assert.ok(!db.registros_acesso);
+});
+await t('acesso: 20 por hora por conta, sem gastar o limite de cobranças', async () => {
+    const { db, chamar } = mundo(), cab = { 'CF-Connecting-IP': '200.1.2.3', Authorization: 'Bearer ' + await tokenLogin('uidteste1') };
+    for (let i = 0; i < 20; i++) assert.strictEqual((await chamar('/acesso', { cab })).status, 200);
+    assert.strictEqual((await chamar('/acesso', { cab })).status, 429);
+    assert.strictEqual(Object.values(db.registros_acesso).reduce((n, d) => n + Object.keys(d).length, 0), 20, 'nenhum registro por cima do outro');
+    assert.strictEqual((await chamar('/checkout', { corpo: { plano: 'mensal', nome: 'Fulano Teste', cpf: CPF }, cab })).status, 200);
+});
+await t('acesso: nunca apaga antes de 6 meses e apaga depois', async () => {
+    assert.deepStrictEqual(diasVencidos(['2027-01-01', '2026-06-30', '2026-06-29', '2026-07-01', 'x'], Date.parse('2027-01-01T12:00:00Z')), ['2026-06-29']);
+    for (let d = 0; d < 366; d++) {   // em qualquer dia do ano, o que tem 6 meses de calendário ou menos fica
+        const hoje = Date.UTC(2027, 0, 1 + d, 23, 59), seis = new Date(hoje); seis.setUTCMonth(seis.getUTCMonth() - 6);
+        assert.deepStrictEqual(diasVencidos([diaUTC(seis)], hoje), []);
+    }
+    const velho = diaUTC(Date.now() - 200 * DIA), novo = diaUTC(Date.now() - 100 * DIA);
+    const cab = { 'CF-Connecting-IP': '200.1.2.3', Authorization: 'Bearer ' + await tokenLogin('uidteste1') };
+    let m = mundo(); m.db.registros_acesso = { [velho]: { a: 1 }, [novo]: { a: 1 } };
+    await m.chamar('/acesso', { cab });
+    assert.ok(!m.db.registros_acesso[velho] && m.db.registros_acesso[novo], 'limpa quando alguém entra');
+    m = mundo(); m.db.registros_acesso = { [velho]: { a: 1 }, [novo]: { a: 1 } };
+    await m.agendado();
+    assert.deepStrictEqual(Object.keys(m.db.registros_acesso), [novo], 'limpa pelo agendamento');
+    m = mundo(); m.env.GUARDAR_REGISTROS = 'sim'; m.db.registros_acesso = { [velho]: { a: 1 } };
+    await m.agendado();
+    assert.ok(m.db.registros_acesso[velho], 'com pedido de autoridade, não apaga');
+});
+console.log('\n' + ok + ' testes do robô passaram.');

@@ -8,6 +8,8 @@
 //                    e devolve o endereço da página de pagamento (Pix ou cartão)
 //   POST /webhook    o Asaas avisa que o pagamento entrou; o robô CONSULTA o pagamento no Asaas,
 //                    confere status e valor e libera o Pro em planos/<uid> (nunca libera 2 vezes)
+//   POST /acesso     o app avisa que uma conta entrou; o robô anota data, hora, IP e código da conta em
+//                    registros_acesso/<dia> (Marco Civil da Internet, art. 15) e apaga o que passou de 6 meses
 //   GET  /           "ok" (para conferir se está no ar)
 //
 // Segredos (Worker → Configurações → Variáveis e segredos), nunca no código:
@@ -17,6 +19,8 @@
 //   PAINEL_CHAVE              (opcional) chave pk_ do projeto no Painel Admin: registra a venda e a assinatura
 // Variáveis (opcionais):
 //   ASAAS_URL     padrão https://api.asaas.com/v3  (teste: https://api-sandbox.asaas.com/v3)
+//   GUARDAR_REGISTROS  (opcional) "sim" = não apaga os registros de acesso vencidos. Só para quando uma
+//                      autoridade pedir para guardar por mais tempo (Marco Civil, art. 15, § 2º)
 //   ORIGENS       (opcional) sites que podem chamar o /checkout; padrão https://carlosandre1514-prog.github.io
 //
 // O CPF e o nome de quem paga vão só para o Asaas (ele exige para emitir a cobrança).
@@ -147,9 +151,9 @@ async function tokenAdmin(env, buscar) {
     tokenFirebase = { valor: j.access_token, ate: Date.now() + 50 * 60 * 1000 };
     return j.access_token;
 }
-async function banco(env, buscar, metodo, caminho, dados) {
+async function banco(env, buscar, metodo, caminho, dados, consulta = '') {
     const t = await tokenAdmin(env, buscar);
-    const r = await buscar(`${BANCO}/${caminho}.json`, {
+    const r = await buscar(`${BANCO}/${caminho}.json${consulta}`, {
         method: metodo, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
         body: dados === undefined ? undefined : JSON.stringify(dados)
     });
@@ -245,6 +249,43 @@ async function webhook(req, env, buscar) {
     return json({ ok: true, liberado: r.uid, ate });
 }
 
+// ---------------------------------------------------------------- /acesso
+// Registro de acesso: data, hora, IP e o código da conta. Nada de nome, e-mail, CPF ou o que a pessoa fez.
+// Só este robô lê e grava: registros_acesso não tem permissão nas regras do banco.
+const DIAS_REGISTRO = 184;   // 6 meses (o maior intervalo de 6 meses tem 184 dias)
+export const diaUTC = (ms) => new Date(ms).toISOString().slice(0, 10);
+// dias que já passaram dos 6 meses, contando a partir do FIM do dia
+export function diasVencidos(dias, agora) {
+    const corte = diaUTC(agora - (DIAS_REGISTRO + 1) * DIA);
+    return dias.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < corte).sort();
+}
+let limpezaFeita = '';
+export function _limparLimpeza() { limpezaFeita = ''; }
+export async function apagarVencidos(env, buscar, agora = Date.now()) {
+    if (String(env.GUARDAR_REGISTROS || '').trim().toLowerCase() === 'sim') return 0;
+    const dias = Object.keys(await banco(env, buscar, 'GET', 'registros_acesso', undefined, '?shallow=true') || {});
+    const vencidos = diasVencidos(dias, agora);
+    const agoraVao = vencidos.slice(0, 30);   // o plano grátis deixa 50 chamadas por vez; o resto sai na próxima
+    for (const d of agoraVao) await banco(env, buscar, 'DELETE', 'registros_acesso/' + d);
+    if (agoraVao.length === vencidos.length) limpezaFeita = diaUTC(agora);
+    return agoraVao.length;
+}
+async function acesso(req, env, ctx, buscar, CORS) {
+    const token = String(req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    const uid = await uidDoToken(token, PROJETO, Date.now(), buscar);
+    if (!uid) return json({ ok: false }, 401, CORS);
+    if (passouDoLimite('acesso:' + uid, Date.now(), 20, 60 * 60 * 1000)) return json({ ok: false }, 429, CORS);
+    const ip = String(req.headers.get('CF-Connecting-IP') || '');   // quem escreve este cabeçalho é a Cloudflare, não o aparelho
+    if (!/^[0-9a-fA-F.:]{3,45}$/.test(ip)) return json({ ok: false }, 400, CORS);
+    const agora = Date.now();   // hora do servidor: o relógio do celular não conta
+    await banco(env, buscar, 'PUT', `registros_acesso/${diaUTC(agora)}/${agora}-${crypto.randomUUID().slice(0, 8)}`, { uid, ip, em: new Date(agora).toISOString() });
+    if (limpezaFeita !== diaUTC(agora)) {
+        const p = apagarVencidos(env, buscar, agora).catch((e) => console.error('limpeza: ' + (e && e.message)));
+        if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+    }
+    return json({ ok: true }, 200, CORS);
+}
+
 // ---------------------------------------------------------------- entrada
 export default {
     async fetch(req, env, ctx, buscar = fetch) {
@@ -253,13 +294,16 @@ export default {
         try {
             if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
             if (url.pathname === '/checkout' && req.method === 'POST') return await checkout(req, env, buscar, CORS);
+            if (url.pathname === '/acesso' && req.method === 'POST') return await acesso(req, env, ctx, buscar, CORS);
             if (url.pathname === '/webhook' && req.method === 'POST') return await webhook(req, env, buscar);
             // aberto no navegador (qualquer endereço): mostra que o robô está no ar
             if (req.method === 'GET' || req.method === 'HEAD') return new Response('ok', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
             return json({ erro: 'não encontrado' }, 404);
         } catch (e) {
             console.error(e && e.message);
-            return json({ erro: 'Não consegui falar com o pagamento agora. Tente de novo.' }, 500, url.pathname === '/checkout' ? CORS : {});
+            return json({ erro: 'Não consegui falar com o pagamento agora. Tente de novo.' }, 500, url.pathname === '/webhook' ? {} : CORS);
         }
-    }
+    },
+    // gatilho agendado (Cloudflare → Configurações → Eventos de gatilho): apaga os vencidos mesmo sem ninguém abrir o app
+    async scheduled(ev, env, ctx, buscar = fetch) { await apagarVencidos(env, buscar); }
 };
