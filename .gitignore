@@ -18,3 +18,5 @@ android/local.properties
 *service-account*.json
 *-firebase-adminsdk-*.json
 .dev.vars
+
+.wrangler/

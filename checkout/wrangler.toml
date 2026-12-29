@@ -1,0 +1,10 @@
+# Publicação automática do robô: a Cloudflare lê esta pasta no GitHub e atualiza o Worker sozinha.
+# Os segredos NÃO ficam aqui: continuam só no Worker (Configurações → Variáveis e segredos).
+name = "cabecao-checkout"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+keep_vars = true          # não apaga as variáveis criadas no painel
+
+[triggers]
+crons = ["0 6 * * *"]     # uma vez por dia: apaga os registros de acesso com mais de 6 meses
