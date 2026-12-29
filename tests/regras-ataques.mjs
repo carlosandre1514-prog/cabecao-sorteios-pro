@@ -338,6 +338,16 @@ await t('quem vende: CPF e endereço só para quem tem conta, e só o administra
     await assertSucceeds(set(ref(adm, 'configuracoes/legal/documento'), null));
 });
 
+await t('registros de acesso (IP): ninguém lê, grava ou apaga pelo app, nem o administrador nem o dono da conta', async () => {
+    await semRegras((d) => set(ref(d, 'registros_acesso/2026-12-23/x'), { uid: 'u1', ip: '200.1.2.3', em: '2026-12-23T00:00:00Z' }));
+    for (const d of [db('admReal', { email: ADM }), db('u1', { email: 'u1@x.com' }), db(null)]) {
+        await assertFails(get(ref(d, 'registros_acesso')));
+        await assertFails(get(ref(d, 'registros_acesso/2026-12-23/x')));
+        await assertFails(set(ref(d, 'registros_acesso/2026-12-23/y'), { uid: 'u1' }));
+        await assertFails(set(ref(d, 'registros_acesso/2026-12-23'), null));
+    }
+});
+
 console.log(`\n${ok} passaram, ${falhou} falharam`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);

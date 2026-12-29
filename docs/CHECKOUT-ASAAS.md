@@ -99,6 +99,27 @@ No Asaas: **Integrações → Webhooks → Adicionar webhook**:
   do webhook está diferente do `ASAAS_WEBHOOK_TOKEN`. Você sempre pode liberar na mão no painel de admin.
 - **Pix não aparece na página de pagamento**: falta cadastrar uma chave Pix no Asaas (passo 1.2).
 
+## Registro de acessos (Marco Civil da Internet, art. 15)
+
+O mesmo robô guarda, por 6 meses, a **data, a hora, o IP e o código da conta** de quem entra no app, no
+Cabeção Arenas ou na administração. Fica em `registros_acesso/<dia>` no Firebase. Pelo app ninguém lê nem
+apaga, nem o administrador: só o robô e quem entra no console do Firebase. Não precisa colar regras novas.
+
+**Ligar (uma vez):**
+
+1. Cloudflare → Worker `cabecao-checkout` → **Editar código**: apague tudo, cole o `checkout/worker.js` de
+   novo (o link está no passo 3) e toque em **Implantar**. Os segredos continuam lá.
+2. No mesmo Worker, em **Configurações**, adicione um **gatilho Cron** com `0 6 * * *` (uma vez por dia).
+   Ele apaga o que passou de 6 meses mesmo que ninguém abra o app.
+3. Abra o app com a sua conta e veja se apareceu `registros_acesso` no Firebase → Realtime Database.
+
+**Se chegar um pedido de autoridade:** fale com um advogado antes de entregar qualquer coisa; em regra os
+registros só são entregues com ordem judicial. Se o pedido for para **guardar por mais tempo**, crie no
+Worker a variável `GUARDAR_REGISTROS` = `sim`: a limpeza para até você apagar a variável.
+
+**O que não entra:** quem só abre um link sem conta (lista de presença, placar ao vivo, pedido de reserva)
+e quem está sem internet.
+
 ## Play Store
 
 Vender o Pro por fora da Play Store (pelo site ou pelo APK que você distribui) não tem problema.
